@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.git
+.venv
+.vscode
+node_modules
+dist
+*.log
+*.zip
+*serviceAccount*.json
+*firebase-adminsdk*.json
+data/state.json
+data/config.json
+data/users.json

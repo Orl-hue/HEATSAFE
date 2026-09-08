@@ -1,0 +1,369 @@
+import React, { useEffect, useState } from 'react';
+import { Icon } from '../lib/icons.jsx';
+import { useToast } from '../hooks/useToast.jsx';
+import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
+import { useAuth } from '../hooks/useAuth.jsx';
+import { fetchSettings, saveSettings, sendTestEmail, changePassword } from '../lib/api.js';
+
+function Switch({ on, onToggle, disabled = false, label = 'Toggle setting' }) {
+  return (
+    <button type="button" disabled={disabled} aria-label={label}
+      className={`switch${on ? ' on' : ''}`}
+      onClick={disabled ? undefined : onToggle}
+      role="switch"
+      aria-checked={on}
+      aria-disabled={disabled}
+      style={disabled ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+    >
+      <span className="knob" />
+    </button>
+  );
+}
+
+export default function Settings() {
+  const showToast = useToast();
+  const { settings, saveThresholds } = useHeatsafe();
+  const { username, role } = useAuth();
+
+  // Account / password change
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  // Thresholds — now backed by real state (state.settings via /api/state),
+  // instead of local-only values that "Save changes" just toasted.
+  const [dangerTh, setDangerTh] = useState(settings.dangerThreshold ?? 42);
+  const [extremeTh, setExtremeTh] = useState(settings.extremeThreshold ?? 52);
+  const [predInterval, setPredInterval] = useState(settings.predictionInterval ?? 30);
+  const [sampInterval, setSampInterval] = useState(settings.samplingInterval ?? 60);
+  const [savingThresholds, setSavingThresholds] = useState(false);
+  const [sendingTest, setSendingTest] = useState(false);
+
+  // Sync sliders once real settings arrive from the backend (initial poll
+  // may resolve after this component has already mounted with defaults).
+  const [thresholdsHydrated, setThresholdsHydrated] = useState(false);
+  useEffect(() => {
+    if (thresholdsHydrated) return;
+    if (settings && (settings.dangerThreshold !== undefined)) {
+      setDangerTh(settings.dangerThreshold);
+      setExtremeTh(settings.extremeThreshold);
+      setPredInterval(settings.predictionInterval);
+      setSampInterval(settings.samplingInterval);
+      setThresholdsHydrated(true);
+    }
+  }, [settings, thresholdsHydrated]);
+
+  // Notifications
+  const [notifDanger, setNotifDanger] = useState(true);
+  const [notifExtreme, setNotifExtreme] = useState(true);
+  const [notifLowBattery, setNotifLowBattery] = useState(false);
+
+  // Email recipients — a single free-form list the admin fully controls
+  // (add / toggle / delete). No fixed or role-based recipients.
+  const [extraEmail, setExtraEmail] = useState('');
+  const [extraRecipients, setExtraRecipients] = useState([]);
+  const [recipientsHydrated, setRecipientsHydrated] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      if (role !== 'administrator') return;
+      try {
+        const data = await fetchSettings();
+        if (data.notifications) {
+          const n = data.notifications;
+          setNotifDanger(Boolean(n.dangerAlerts));
+          setNotifExtreme(Boolean(n.extremeAlerts));
+          setNotifLowBattery(Boolean(n.lowBatteryAlerts));
+        }
+        if (data.recipients) {
+          const r = data.recipients;
+          if (Array.isArray(r.extra)) {
+            // Normalize both formats: plain strings (older saved config,
+            // always treated as enabled) and the current { email, enabled }
+            // shape.
+            const normalized = r.extra
+              .map((entry) => {
+                if (typeof entry === 'string') {
+                  return entry ? { email: entry, enabled: true } : null;
+                }
+                if (entry && typeof entry === 'object' && entry.email) {
+                  return { email: entry.email, enabled: entry.enabled !== false };
+                }
+                return null;
+              })
+              .filter(Boolean);
+            setExtraRecipients(normalized);
+          }
+          setRecipientsHydrated(true);
+        }
+      } catch (err) {
+        console.warn('Unable to load settings:', err);
+      }
+    })();
+  }, [role]);
+
+  async function handleSaveThresholds() {
+    const danger = Number(dangerTh);
+    const extreme = Number(extremeTh);
+
+    if (extreme <= danger) {
+      showToast('Extreme threshold must be higher than danger threshold');
+      return;
+    }
+
+    setSavingThresholds(true);
+    try {
+      await saveThresholds({
+        dangerThreshold: danger,
+        extremeThreshold: extreme,
+        predictionInterval: Number(predInterval),
+        samplingInterval: Number(sampInterval)
+      });
+      showToast('Thresholds saved successfully');
+    } catch (err) {
+      console.warn(err);
+      showToast('Unable to save thresholds — check your connection');
+    } finally {
+      setSavingThresholds(false);
+    }
+  }
+
+  async function handleSaveNotifications() {
+    try {
+      await saveSettings({ notifications: { dangerAlerts: notifDanger, extremeAlerts: notifExtreme, predictionAlerts: false, lowBatteryAlerts: notifLowBattery } });
+      showToast('Notification settings saved successfully');
+    } catch (err) {
+      console.warn(err);
+      showToast('Unable to save notification settings');
+    }
+  }
+
+  async function handleSendTestEmail() {
+    setSendingTest(true);
+    try {
+      const result = await sendTestEmail();
+      if (result.ok) {
+        showToast(`SMTP accepted ${result.recipients.length} recipient(s); delivery is unconfirmed`);
+      } else {
+        showToast(result.reason || 'Email not sent — check SMTP configuration');
+      }
+    } catch (err) {
+      console.warn(err);
+      showToast('Unable to reach the server to send test email');
+    } finally {
+      setSendingTest(false);
+    }
+  }
+
+  async function handleChangePassword() {
+    if (newPassword.length < 12) {
+      showToast('New password must be at least 12 characters');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showToast('New password and confirmation do not match');
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      await changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      showToast('Password updated successfully');
+    } catch (err) {
+      showToast(err.message || 'Unable to update password');
+    } finally {
+      setChangingPassword(false);
+    }
+  }
+
+  function addExtraRecipient() {
+    const email = extraEmail.trim().toLowerCase();
+    if (!email) {
+      showToast('Enter an email address to add');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showToast('Enter a valid email address');
+      return;
+    }
+    if (extraRecipients.some((r) => r.email === email)) {
+      showToast('That recipient is already added');
+      return;
+    }
+    // New recipients start enabled, same default state a freshly-checked
+    // fixed recipient would have.
+    setExtraRecipients((prev) => [...prev, { email, enabled: true }]);
+    setExtraEmail('');
+  }
+
+  function toggleExtraRecipient(email) {
+    setExtraRecipients((prev) =>
+      prev.map((r) => (r.email === email ? { ...r, enabled: !r.enabled } : r))
+    );
+  }
+
+  function removeExtraRecipient(email) {
+    setExtraRecipients((prev) => prev.filter((r) => r.email !== email));
+  }
+
+  async function handleSaveRecipients() {
+    const extras = extraRecipients.map((r) => ({
+      email: r.email.trim().toLowerCase(),
+      enabled: r.enabled,
+    }));
+    try {
+      // Explicitly clear any legacy admin/facilities/nurse keys an older
+      // save might have left in config.json — resolveRecipients() no
+      // longer reads them, but zeroing them out here keeps config.json
+      // itself honest about there being no fixed recipients anymore,
+      // rather than leaving stale (possibly real) addresses sitting
+      // inertly on disk.
+      await saveSettings({ recipients: { admin: false, facilities: false, nurse: false, extra: extras } });
+      showToast('Email recipients saved successfully');
+    } catch (err) {
+      console.warn(err);
+      showToast('Unable to save email recipients');
+    }
+  }
+
+  return (
+    <div className="page active">
+      <div className="page-head">
+        <div><h1>Settings</h1><p>Configure thresholds, notifications, recipients, and account security</p></div>
+      </div>
+      {role !== 'administrator' && <p>Only administrators may change system settings. Your account security controls are below.</p>}
+      <div className="grid grid-2" hidden={role !== 'administrator'} inert={role !== 'administrator'} style={role !== 'administrator' ? { display: 'none' } : undefined}>
+        <div className="card settings-group">
+          <h3>Thresholds</h3>
+          <div className="settings-card-body">
+            <div className="field">
+              <label htmlFor="danger-threshold">Danger heat index threshold <span className="range-val">{dangerTh} °C</span></label>
+              <input id="danger-threshold" type="range" min="30" max="55" value={dangerTh} onChange={(e) => setDangerTh(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="extreme-threshold">Extreme danger threshold <span className="range-val">{extremeTh} °C</span></label>
+              <input id="extreme-threshold" type="range" min="40" max="60" value={extremeTh} onChange={(e) => setExtremeTh(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="prediction-interval">Prediction interval <span className="range-val">{predInterval} min</span></label>
+              <input id="prediction-interval" type="range" min="10" max="120" step="10" value={predInterval} onChange={(e) => setPredInterval(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="sampling-interval">Sampling interval <span className="range-val">{sampInterval} sec</span></label>
+              <input id="sampling-interval" type="range" min="10" max="300" step="10" value={sampInterval} onChange={(e) => setSampInterval(e.target.value)} />
+            </div>
+          </div>
+          <div className="settings-footer">
+            <button className="tb-btn" onClick={handleSaveThresholds} disabled={savingThresholds}>
+              <Icon name="check" />{savingThresholds ? 'Saving…' : 'Save changes'}
+            </button>
+          </div>
+        </div>
+
+        <div className="card settings-group">
+          <h3>Email recipients</h3>
+          <div className="settings-card-body">
+            <div className="recipient-add">
+              <input
+                aria-label="New notification recipient email"
+                type="email"
+                placeholder="name@institution.edu"
+                value={extraEmail}
+                onChange={(e) => setExtraEmail(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addExtraRecipient(); } }}
+              />
+              <button className="tb-btn" type="button" onClick={addExtraRecipient}><Icon name="plus" />Add</button>
+            </div>
+            {/* Every recipient is added by hand and fully controlled here
+                — toggle on/off without deleting, or remove entirely. No
+                fixed or role-based recipients. */}
+            {extraRecipients.length === 0 && (
+              <p style={{ fontSize: 12, color: 'var(--text-faint)', margin: '4px 0 12px' }}>
+                No recipients yet — add an address above.
+              </p>
+            )}
+            <div className="toggle-list">
+              {extraRecipients.map((r) => (
+                <div className="switch-row" key={r.email}>
+                  <span>{r.email}</span>
+                  <div className="recipient-row-actions">
+                    <Switch label={`Enable recipient ${r.email}`} on={r.enabled} onToggle={() => toggleExtraRecipient(r.email)} />
+                    <button
+                      type="button"
+                      className="recipient-remove-btn"
+                      aria-label={`Remove ${r.email}`}
+                      title={`Remove ${r.email}`}
+                      onClick={() => removeExtraRecipient(r.email)}
+                    >
+                      <Icon name="x" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="settings-footer">
+            <button className="tb-btn" onClick={handleSaveRecipients}><Icon name="check" />Save recipients</button>
+          </div>
+        </div>
+
+        <div className="card settings-group">
+          <h3>Notifications</h3>
+          <div className="settings-card-body">
+            <div className="toggle-list">
+              <div className="switch-row"><span>Danger alerts</span><Switch label="Danger email alerts" on={notifDanger} onToggle={() => setNotifDanger(v => !v)} /></div>
+              <div className="switch-row"><span>Extreme danger alerts</span><Switch label="Extreme danger email alerts" on={notifExtreme} onToggle={() => setNotifExtreme(v => !v)} /></div>
+              <div className="switch-row">
+                <span>Prediction alerts <small style={{ color: 'var(--text-faint)' }}>(disabled until validated)</small></span>
+                <Switch label="Prediction alerts — unavailable until validated" on={false} disabled />
+              </div>
+              <div className="switch-row"><span>Low battery email alerts <small>(not implemented; check Sensor nodes)</small></span><Switch label="Low battery email alerts — not implemented" on={false} disabled /></div>
+            </div>
+          </div>
+          <div className="settings-footer">
+            <button className="tb-btn" onClick={handleSaveNotifications}><Icon name="check" />Save notification settings</button>
+            <button className="tb-btn ghost" onClick={handleSendTestEmail} disabled={sendingTest}>
+              <Icon name="mail" />{sendingTest ? 'Sending…' : 'Send test email'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Kept out of the 2-column grid on purpose — with 4 environmental
+          settings cards already filling that grid evenly, a 5th card
+          would strand itself alone in a half-empty row. Account security
+          is also a distinct concern from thresholds/notifications, so
+          giving it its own section (same pattern Dashboard uses for
+          "Network status") reads more intentional than padding the grid. */}
+      <div className="section-title"><Icon name="user" />Account security</div>
+      <div className="card settings-group" style={{ maxWidth: 420 }}>
+        <div className="settings-card-body">
+          <div className="field">
+            <label htmlFor="signed-in-user">Signed in as</label>
+            <input id="signed-in-user" type="text" value={username || ''} disabled />
+          </div>
+          <div className="field">
+            <label htmlFor="current-password">Current password</label>
+            <input id="current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="new-password">New password</label>
+            <input id="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+          </div>
+          <div className="field" style={{ marginBottom: 0 }}>
+            <label htmlFor="confirm-password">Confirm new password</label>
+            <input id="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+          </div>
+        </div>
+        <div className="settings-footer">
+          <button className="tb-btn" onClick={handleChangePassword} disabled={changingPassword || !currentPassword || !newPassword}>
+            <Icon name="check" />{changingPassword ? 'Updating…' : 'Update password'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

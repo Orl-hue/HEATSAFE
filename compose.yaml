@@ -1,0 +1,15 @@
+services:
+  heatsafe:
+    build: .
+    env_file: .env
+    ports:
+      - "3000:3000"
+    volumes:
+      - heatsafe-data:/var/lib/heatsafe
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+
+volumes:
+  heatsafe-data:

@@ -1,0 +1,49 @@
+{
+  "name": "heatsafe",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "server": "node server.js",
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test --experimental-test-isolation=none",
+    "evaluate:forecast": "node scripts/evaluate-forecast.js",
+    "backup:verify": "node scripts/backup.js verify",
+    "backup:restore": "node scripts/backup.js restore",
+    "check": "vite build && node --test --experimental-test-isolation=none",
+    "preview": "vite preview",
+    "simulate": "node \"scripts/simulate-telemetry.js\"",
+    "generate-data": "node \"scripts/generate-training-data.js\"",
+    "train": "node \"scripts/train-model.js\"",
+    "reset-admin-password": "node \"scripts/reset-admin-password.js\""
+  },
+  "dependencies": {
+    "chart.js": "^4.4.3",
+    "dotenv": "^16.6.1",
+    "firebase-admin": "^14.2.0",
+    "leaflet": "^1.9.4",
+    "ml-random-forest": "^2.1.0",
+    "nodemailer": "^6.9.14",
+    "react": "^19.1.0",
+    "react-chartjs-2": "^5.2.0",
+    "react-dom": "^19.1.0",
+    "react-leaflet": "^5.0.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^7.0.0"
+  },
+  "description": "",
+  "main": "server.js",
+  "directories": {
+    "lib": "lib"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

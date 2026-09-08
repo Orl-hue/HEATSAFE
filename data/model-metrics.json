@@ -1,0 +1,10 @@
+{
+  "mae": 1.144,
+  "rmse": 1.473,
+  "r2": 0.9626,
+  "trainSize": 4000,
+  "testSize": 5260,
+  "nEstimators": 20,
+  "trainedAt": "2026-08-06T07:49:14.609Z",
+  "dataSource": "SYNTHETIC (see scripts/generate-training-data.js) -- replace with real PAGASA historical data before final defense"
+}

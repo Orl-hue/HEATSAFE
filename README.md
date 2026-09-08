@@ -1,0 +1,111 @@
+# HEATSAFE
+
+HEATSAFE is a Node.js and React heat-index monitoring dashboard with authenticated administration, ESP32/BME280 telemetry ingestion, email alerts, local JSON persistence, and an optional server-side Firebase mirror.
+
+## Requirements
+
+- Node.js 22.12 or newer
+- npm 10 or newer
+- A persistent writable directory when deployed
+- HTTPS at the reverse proxy or hosting platform
+
+## Local development
+
+```powershell
+npm ci
+npm run build
+npm start
+```
+
+Open `http://localhost:3000`. Without environment variables, local development seeds `admin` / `heatsafe123` and accepts `dev-sensor-key-change-me` for device requests. Those fallbacks are rejected when `NODE_ENV=production`.
+
+Run all checks with:
+
+```powershell
+npm run check
+npm audit
+```
+
+## Production deployment
+
+1. Copy `.env.example` to `.env` and replace every required placeholder. Generate secrets with:
+
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+
+2. Keep `DATA_DIR` on a persistent disk. The included container uses `/var/lib/heatsafe` and a named Docker volume.
+3. Build and start one application replica:
+
+   ```powershell
+   docker compose up --build -d
+   ```
+
+4. Terminate TLS at a trusted reverse proxy or managed hosting platform. The production session cookie is HTTPS-only. Set `TRUST_PROXY=1` only when that trusted proxy replaces, rather than merely appends, the client forwarding header.
+5. Configure the platform health check as `GET /api/ready`. `GET /api/health` is the liveness endpoint.
+
+This JSON persistence design supports one application replica. For horizontal scaling, replace the state, configuration, and user files with a shared transactional database before increasing the replica count.
+
+Do not deploy by uploading the whole working directory. In particular, never upload `.env`, `serviceAccountKey.json`, `data/users.json`, or other local state. The Docker build excludes them.
+
+### Firebase (optional)
+
+Firebase access now occurs only through the server-side Admin SDK; the browser does not connect directly to Realtime Database. Mount the service-account JSON as a platform secret, set `GOOGLE_APPLICATION_CREDENTIALS` and `FIREBASE_DATABASE_URL`, and deploy the private rules before enabling the mirror:
+
+```powershell
+firebase deploy --only database --project YOUR_PROJECT_ID
+```
+
+The included `database.rules.json` denies direct client reads and writes. Firebase Admin SDK requests continue to work with service-account credentials.
+
+### Existing persistent data
+
+`ADMIN_USERNAME` and `ADMIN_PASSWORD` seed only an empty data directory. If `users.json` already exists, use the current password and change it under **Settings → Account**. Do not assume changing `.env` replaces an existing password.
+
+If the existing password is unavailable, set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `DATA_DIR` for that deployment, then run `npm run reset-admin-password` once from the application host.
+
+## Device authentication
+
+Every device must send the production `SENSOR_API_KEY` through either:
+
+```http
+X-API-Key: your-random-sensor-key
+```
+
+or a Bearer authorization header. The included firmware and telemetry simulator use `X-API-Key`.
+
+For the simulator:
+
+```powershell
+$env:SENSOR_API_KEY = 'the-same-key-used-by-the-server'
+npm run simulate
+```
+
+## ESP32 firmware
+
+The sketch is at `Firmware/heatsafe_node.ino`. Install the Adafruit BME280 Library and ArduinoJson, then set:
+
+- `WIFI_SSID`
+- `WIFI_PASSWORD`
+- `SERVER_BASE_URL`
+- `SENSOR_API_KEY`
+- a unique `NODE_ID` and node location
+
+For an internet-hosted server, use HTTPS and configure `WiFiClientSecure` with the deployment host's CA certificate before field use. Plain HTTP is suitable only on a trusted, isolated LAN. Hardware wiring, battery calibration, TLS certificate handling, and radio reliability must be field-tested before relying on the alarm for safety decisions.
+
+## Operational notes
+
+For the proposed Tagum City CDRRMO rollout, see [the readiness and acceptance matrix](TAGUM_CDRRMO_READINESS.md). Government acceptance is still pending; this repository is not a certified or endorsed government early-warning system.
+
+Map locations must be surveyed WGS84 coordinates. Send `coordinateSystem: "WGS84"` with valid `lat` and `lng`; old 0–100 demo grid values are intentionally not plotted. In the firmware, set the surveyed coordinates and enable `NODE_LOCATION_CONFIGURED` only after checking the site.
+
+- Monitoring, reports and sensor reads require a named staff session. Settings, account management, audit history and backups require the administrator role; incident actions also allow operators.
+- `/api/sensors` and `/api/firebase` writes require the sensor API key and are rate-limited.
+- Telemetry ranges and node identifiers are validated server-side; danger categories are computed by the server.
+- Session cookies are signed, HTTP-only, `SameSite=Strict`, and `Secure` in production.
+- Password changes, role/status changes and logout invalidate previously issued sessions for that user.
+- State/config/user writes use atomic file replacement.
+
+See [the operating guide](OPERATIONS.md) for Administration, incident acknowledgement/escalation, SMTP retry behavior, encrypted backup configuration and safe restore commands. Use [the acceptance record](ACCEPTANCE_RECORD.md) for the city-witnessed field tests and approvals. The new local operations journal is independent of the Firebase mirror and included in backups; protect its volume and off-host copies. Automatic backups are inactive until a separate `BACKUP_KEY` and approved `BACKUP_DIR` are configured.
+
+Reverse proxies must preserve the original browser `Host` header for same-origin checks. Vite's development proxy is configured accordingly. Do not use multiple application workers or concurrent offline account-management scripts with one `DATA_DIR`.

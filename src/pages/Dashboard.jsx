@@ -1,0 +1,219 @@
+import React, { useState } from 'react';
+import StatCard from '../components/statcard.jsx';
+import HistoricalTrendChart from '../components/HistoricalTrendChart.jsx';
+import { Icon } from '../lib/icons.jsx';
+import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
+import { heatCategory, makeChartFromHistory, computeRealTrend } from '../lib/helpers.js';
+import { PredictionRing, HumidityBars, BatteryDonut } from '../components/Gaugecards.jsx';
+import { latestObservation, formatPht } from '../lib/operationsUi.mjs';
+
+export default function Dashboard() {
+  const { live, prediction, nodes, alerts, connection, history, settings } = useHeatsafe();
+  const [histMetric, setHistMetric] = useState('temperature');
+
+  const primaryNode = latestObservation(nodes) || {
+    name: 'Primary node', id: 'HS-00', temp: live.temperature, hum: live.humidity,
+    pres: live.pressure, batt: live.battery, solar: live.solar, status: 'offline'
+  };
+  const onlineCount = nodes.filter(n => n.status !== 'offline').length;
+  const avgBattery = Math.round(nodes.reduce((sum, n) => sum + Number(n.batt || 0), 0) / Math.max(1, nodes.length));
+  const lowBatteryCount = nodes.filter(n => n.batt <= 20).length;
+  const offlineCount = nodes.filter(n => n.status === 'offline').length;
+  const dangerNodeCount = nodes.filter(n => n.cat === 'danger').length;
+  const extremeNodeCount = nodes.filter(n => n.cat === 'extreme').length;
+  const cautionNodeCount = nodes.filter(n => n.cat === 'caution').length;
+
+  const sourceFresh = connection.status === 'online' && primaryNode.status !== 'offline';
+  const cat = sourceFresh ? heatCategory(live.heatIndex, settings?.dangerThreshold ?? 42, settings?.extremeThreshold ?? 52) : {
+    label: 'Historical reading — not current conditions', cls: 'b-warning', color: '#B45309',
+    desc: 'The latest recorded source is not reporting fresh telemetry. This value cannot establish current risk.',
+    action: 'Check site conditions and the approved backup communication channel.',
+  };
+  const tempSeries = makeChartFromHistory(history, 'temperature', 12);
+  const hiSeries = makeChartFromHistory(history, 'heatIndex', 12);
+  const humSeries = makeChartFromHistory(history, 'humidity', 12);
+
+  // Series config for the weather.com-style historical trend chart.
+  // Each tab shows one or two toggleable lines built from real history.
+  const histSeries = {
+    temperature: [
+      { key: 'temperature', label: 'Temperature', data: tempSeries.data, color: '#F97316' }
+    ],
+    humidity: [
+      { key: 'humidity', label: 'Humidity (%)', data: humSeries.data, color: '#0EA5E9' }
+    ],
+    heatIndex: [
+      { key: 'heatIndex', label: 'Heat index', data: hiSeries.data, color: '#DC2626' }
+    ]
+  };
+  const histUnit = { temperature: '°C', humidity: '%', heatIndex: '°C' };
+  const histLabels = {
+    temperature: tempSeries.labels,
+    humidity: humSeries.labels,
+    heatIndex: hiSeries.labels,
+  }[histMetric] || [];
+  const selectedTrend = {
+    temperature: tempSeries,
+    humidity: humSeries,
+    heatIndex: hiSeries,
+  }[histMetric] || tempSeries;
+
+  const tempTrend = computeRealTrend(history, 'temperature', live.temperature, 5, '°');
+  const presTrend = computeRealTrend(history, 'pressure', live.pressure, 5, ' hPa', 0);
+  const recentHumidity = Array.isArray(history?.humidity) ? history.humidity.slice(-7) : [];
+  const recentAlerts = alerts.slice(0, 3);
+
+  if (!nodes.length) {
+    return (
+      <div className="page active">
+        <div className="page-head">
+          <div><h1>Dashboard overview</h1><p>Live telemetry from the sensor ingest pipeline</p></div>
+          <div className="badge b-danger"><Icon name="wifioff" />Telemetry offline</div>
+        </div>
+        <div className="card" style={{ padding: 32, textAlign: 'center' }}>
+          <h2 style={{ marginBottom: 8 }}>Waiting for sensor telemetry</h2>
+          <p style={{ color: 'var(--text-faint)', margin: 0 }}>
+            No sensor nodes have reported yet. Verify the device URL and sensor API key.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page active">
+      <div className="page-head">
+        <div><h1>Monitoring overview</h1><p>Latest local observation · {primaryNode.name} ({primaryNode.id}) · {formatPht(primaryNode.lastSeen)}</p></div>
+        <div className={`badge ${connection.status === 'online' ? 'b-success' : 'b-danger'}`}>
+          <Icon name={connection.status === 'online' ? 'check' : 'wifioff'} style={{ width: 12, height: 12 }} />
+          {connection.status === 'online' ? 'Live telemetry connected' : 'Telemetry offline'}
+        </div>
+      </div>
+
+      {/* Hero: the one number that matters most, given real focal weight instead
+          of competing equally with nine other boxes. */}
+      <div className="card hero-card">
+        <div className="hero-badge" style={{ background: cat.color + '1a', color: cat.color, position: 'relative' }}>
+          <div className="v">{live.heatIndex ?? '—'}</div>
+          <span style={{ position: 'absolute', top: 12, right: 14, fontSize: 11, fontWeight: 600, opacity: 0.85 }}>°C</span>
+          <div className="u">{sourceFresh ? 'heat index' : 'last recorded index'}</div>
+        </div>
+        <div className="hero-body">
+          <div className={`badge ${cat.cls}`} style={{ marginBottom: 10 }}>{cat.label}</div>
+          <p className="hero-desc">{cat.desc}</p>
+          <p className="hero-action"><strong>Recommended:</strong> {cat.action}</p>
+          {sourceFresh && <div className="pagasa-scale">
+            <div className="pagasa-scale-track">
+              <div
+                className="pagasa-scale-marker"
+                style={{
+                  left: `${(() => {
+                    const hi = live.heatIndex;
+                    const dThresh = settings?.dangerThreshold ?? 42;
+                    const eThresh = settings?.extremeThreshold ?? 52;
+                    const scaleMax = eThresh + 8;
+                    // Piecewise mapping so the marker aligns with the 33/66 color zones:
+                    //   Caution  (0–33%)  → 0° .. dThresh
+                    //   Danger   (33–66%) → dThresh .. eThresh
+                    //   Extreme  (66–100%) → eThresh .. scaleMax
+                    if (hi <= dThresh) return (hi / dThresh) * 33;
+                    if (hi <= eThresh) return 33 + ((hi - dThresh) / (eThresh - dThresh)) * 33;
+                    return 66 + Math.min(34, ((hi - eThresh) / (scaleMax - eThresh)) * 34);
+                  })()}%`
+                }}
+                title={`Current: ${live.heatIndex}°C`}
+              />
+            </div>
+            <div className="pagasa-scale-labels">
+              <span>Below danger</span>
+              <span>Danger ({settings?.dangerThreshold ?? 42}°)</span>
+              <span>Extreme ({settings?.extremeThreshold ?? 52}°)</span>
+            </div>
+          </div>}
+        </div>
+        <PredictionRing
+          value={prediction.heatIndex}
+          available={prediction.available === true}
+          quality={prediction.quality}
+          sub={prediction.available === true ? `Forecast · ${prediction.time}` : prediction.reason || 'Forecast unavailable'}
+          color="#A78BFA"
+        />
+      </div>
+
+      {/* Secondary metrics — trimmed to what isn't already in the hero above. */}
+      <div className="grid grid-4" style={{ marginTop: 14 }}>
+        <StatCard icon="thermo" label="Temperature" value={live.temperature} unit="°C" sub={primaryNode.name} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" />
+        <HumidityBars value={live.humidity} recentValues={recentHumidity} />
+        <StatCard icon="gauge" label="Pressure" value={live.pressure} unit="hPa" sub="Barometric" trend={presTrend.direction} trendVal={presTrend.label} color="#7DD3FC" />
+        <BatteryDonut value={avgBattery} sub={`${nodes.length} nodes · ${lowBatteryCount} low`} />
+      </div>
+
+      <div className="section-title"><Icon name="chart" />Network trends</div>
+      <div className="card chart-card" style={{ padding: 0 }}>
+        <HistoricalTrendChart
+          metric={histMetric}
+          onMetricChange={setHistMetric}
+          labels={histLabels}
+          series={histSeries[histMetric]}
+          unit={histUnit[histMetric]}
+          dangerThreshold={settings?.dangerThreshold ?? 42}
+          extremeThreshold={settings?.extremeThreshold ?? 52}
+          periodLabel={selectedTrend.granularity === 'hourly' ? 'Hourly averages' : 'Live minute readings'}
+          pointLabel={selectedTrend.granularity === 'hourly' ? 'Hours' : 'Readings'}
+        />
+      </div>
+
+      {/* Replaces the old duplicate "Live monitoring" card (which just
+          repeated the hero's numbers) with new information: a real
+          breakdown of node status, and a preview of recent real alerts. */}
+      <div className="section-title"><Icon name="nodes" />Network status</div>
+      <div className="grid grid-2">
+        <div className="card">
+          <div className="card-title">Nodes by category</div>
+          <div className="node-breakdown">
+            <div className="node-breakdown-row">
+              <span className="dot" style={{ background: 'var(--success)' }} />
+              <span className="lbl">Below configured danger</span>
+              <span className="val">{cautionNodeCount}</span>
+            </div>
+            <div className="node-breakdown-row">
+              <span className="dot" style={{ background: 'var(--danger)' }} />
+              <span className="lbl">Danger</span>
+              <span className="val">{dangerNodeCount}</span>
+            </div>
+            <div className="node-breakdown-row">
+              <span className="dot" style={{ background: 'var(--extreme)' }} />
+              <span className="lbl">Extreme</span>
+              <span className="val">{extremeNodeCount}</span>
+            </div>
+            <div className="node-breakdown-row">
+              <span className="dot" style={{ background: 'var(--text-faint)' }} />
+              <span className="lbl">Offline</span>
+              <span className="val">{offlineCount}</span>
+            </div>
+          </div>
+          <div className="card-title" style={{ marginTop: 16 }}>Fleet health</div>
+          <div className="live-row"><span className="lbl"><Icon name="wifi" />Online devices</span><span className="val">{onlineCount} / {nodes.length}</span></div>
+          <div className="live-row"><span className="lbl"><Icon name="mail" />Last ingest</span><span className="val">{connection.lastSync}</span></div>
+        </div>
+
+        <div className="card">
+          <div className="card-title">Recent recorded observations</div>
+          {recentAlerts.length ? recentAlerts.map((a, i) => (
+            <div className="alert-item" key={i} style={{ padding: '10px 0' }}>
+              <div className="alert-ic" style={{ background: cat.color + '1a' }}>
+                <Icon name="alert" />
+              </div>
+              <div className="alert-body">
+                <div className="row1"><span className="title">{a.title}</span><span className="time">See receipt details below</span></div>
+                <div className="desc">{a.desc}</div>
+              </div>
+            </div>
+          )) : (
+            <div style={{ padding: '20px 0', textAlign: 'center', color: 'var(--text-faint)' }}>No alerts yet.</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

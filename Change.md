@@ -1,0 +1,115 @@
+# HEATSAFE — changes in this drop
+
+## Operational UI — 7 September 2026
+
+- Added responsive navigation, keyboard-operable controls, page focus/title updates, consistent PHT/data-freshness context and explicit acceptance-pending/source labels.
+- Reworked incident UI around real workflow counts, overdue-first ordering, active/resolved filtering, notes, loading/errors and resolution confirmation.
+- Styled account forms, distinguished create/edit, protected edit usernames, added confirmation/cancel, and made audit details expandable in contained tables.
+- Corrected historical/source wording, role visibility, report controls, settings labels and unavailable notification switches. Improved light/dark styling, reduced-motion support and small-screen layout.
+- Browser fixture checks: 90 assertions across desktop/phone layouts and three roles. Software tests: 26 passing. See `UI_REQUIREMENTS.md` for scope and remaining accessibility/city acceptance work.
+
+## Operational controls — 7 September 2026
+
+- Implemented named administrator/operator/viewer accounts with API enforcement, disable/role-change revocation, last-administrator protection and copied-cookie revocation on logout.
+- Added Administration UI, durable incident acknowledgement/escalation/resolution, recurring-event detection and overdue acknowledgement display.
+- Added flushed, hash-chained local audit history, audited report requests and administrative actions; secrets are excluded from audit details.
+- Added persistent bounded SMTP retries, partial-recipient handling, warning expiry, mandatory transport TLS and honest SMTP-acceptance labels.
+- Added AES-256-GCM backup downloads, opt-in in-process scheduling and non-overwriting restore/verification commands. No production key or off-host destination has been configured.
+- Added `OPERATIONS.md` and `ACCEPTANCE_RECORD.md`. Updated acceptance matrix and verification: 24 automated tests pass. Real forecast success rate, field reliability and government acceptance remain unmeasured/pending.
+
+## Tagum City CDRRMO review
+
+- Added `TAGUM_CDRRMO_READINESS.md` with public-source references, proposed acceptance tests, and explicit operational/organizational blockers.
+- Removed fictional map positions, added explicit WGS84 coordinate validation, and made firmware location configuration opt-in after a site survey.
+- Added report timestamps/provenance and CSV formula protection, and corrected offline/live wording and default category labels.
+- Government approval, calibration, field reliability, privacy governance and witnessed recovery remain acceptance work; local audit/recovery controls are now implemented as described above. Passing software tests do not establish compliance.
+
+## Forecast verification improvements
+
+- Added invalid-reading, duplicate-timestamp, outage-recovery, forecast-expiry, and changed-horizon protection.
+- Fixed threshold-save feedback and suppressed forecasts when the browser loses its telemetry connection.
+- Corrected forecast-chart time spacing and labeled history coverage separately from prediction confidence.
+- Added `npm run evaluate:forecast` for chronological per-node backtesting and expanded software checks to 15 passing tests. See `VERIFICATION.md` for the measured results and limits.
+
+## Deployment hardening (current)
+
+- Added Docker and Compose deployment files, a production environment template, readiness/liveness checks, graceful shutdown, persistent `DATA_DIR` support, atomic JSON writes, and a required Node runtime version.
+- Removed direct browser access to Firebase. The included Realtime Database rules deny client reads and writes; Firebase mirroring uses only the server-side Admin SDK.
+- Protected telemetry ingestion with `SENSOR_API_KEY`, rate limiting, a 64 KB request limit, strict sensor validation, and server-owned alert classification. Sensor reads now require an admin session.
+- Replaced in-memory sessions with signed, restart-safe cookies. Production cookies are HTTPS-only and password changes revoke existing sessions. Login attempts are rate-limited.
+- Added security headers, immutable caching for hashed assets, correct missing-asset responses, and fail-fast production configuration validation.
+- Fixed case-sensitive Linux imports and reduced the ESP32 response from the full application state to a compact alarm payload that fits its JSON buffer.
+- Added automated validation, authentication, and HTTP integration tests. See `README.md` for the deployment procedure.
+- Replaced the unsafe mixed-node/synthetic AI output with one backend-owned safety forecast: timestamp-aware per-node trends forecast temperature and humidity, then the NWS heat-index equation calculates the result. Stale and insufficient data now fail closed, prediction alerts remain disabled pending real-world validation, and the UI shows source/method/window metadata instead of illustrative feature importance.
+
+The older notes below describe the preceding capstone feature drop. Where they conflict with the section above or `README.md`, the current deployment behavior takes precedence.
+
+This package is meant to be merged into your existing repo (paths match
+your real project layout: `lib/`, `routes/`, `validation/`,
+`client/src/...`). Files not listed below (Dashboard.jsx, HeatMap.jsx,
+Analytics.jsx, AIPrediction.jsx, Reports.jsx, chart components, etc.)
+are unchanged — only copy over the files listed here.
+
+SMS was intentionally **not** implemented — email already covers the
+"automated notification" requirement, so notifications and their log stay
+on that channel.
+
+## New files
+
+| File | What it does |
+|---|---|
+| `lib/auth.js` | Session-based admin login. Single seeded account (`ADMIN_USERNAME`/`ADMIN_PASSWORD` env vars, defaults to `admin`/`heatsafe123` with a console warning), scrypt password hashing, in-memory sessions via httpOnly cookie. |
+| `client/src/hooks/useAuth.jsx` | React context wrapping login/logout/session-check. |
+| `client/src/pages/Login.jsx` | Login screen shown when not authenticated. |
+| `firmware/heatsafe_node/heatsafe_node.ino` | ESP32 + BME280 firmware. Reads sensor + battery + solar status, POSTs to `/api/sensors`, drives LED/buzzer from the server's response. |
+| `firmware/heatsafe_node/README.md` | Wiring table, library list, and the documented deviations from the hardware doc (no deep sleep, POSTs to the Node backend instead of straight to Firebase). |
+
+## Modified files
+
+| File | What changed |
+|---|---|
+| `validation/validation.js` | Added `validateLoginPayload`, `validateAccountPayload`. |
+| `lib/telemetry.js` | `normalizeTelemetryPayload` now sets `node.led` / `node.buzzer` booleans from the current danger/extreme thresholds — this is what the firmware reads back to drive its indicators. |
+| `routes/apiRouter.js` | Added `POST /api/login`, `POST /api/logout`, `GET /api/me`, `POST /api/account/password`. `GET/POST /api/state`, `GET/POST /api/settings`, `POST /api/test-email` now require a valid session (401 otherwise). `POST /api/sensors` / `/api/firebase` stay open — devices can't interactively log in. Test-email now reports through `recordNotification`. |
+| `server.js` | Calls `ensureSeedUser()` on boot. Added `notificationLog` to state (bounded to last 50) and a `recordNotification()` helper, called both from the automatic threshold-alert email and from test-email. Passes `recordNotification` into the router. |
+| `client/src/lib/api.js` | Added `login`, `logout`, `fetchMe`, `changePassword`. All fetches now send `credentials: 'include'` and throw a distinguishable `AuthError` on 401. |
+| `client/src/hooks/useHeatsafeState.jsx` | Hydrates `notificationLog`. On `AuthError` from refresh/push, calls `logout()` so an expired session bounces back to the login screen instead of just showing "offline" forever. |
+| `client/src/App.jsx` | Wrapped in `AuthProvider`; renders `Login` until authenticated, `Shell` after. |
+| `client/src/components/Navbar.jsx` | Profile menu now shows the real logged-in username and calls the real `logout()` (previously just a toast saying auth wasn't wired up). Removed the placeholder "Profile" menu item since there's no profile page. |
+| `client/src/pages/Alerts.jsx` | Added an "Email notification log" table — sent/failed status with the real failure reason, recipients, and timestamp for every dispatch attempt. This is what replaces the proposal's "SMS Notification Logs" module. |
+| `client/src/pages/Live.jsx` | Each node card shows a "Local alarm" indicator mirroring its real LED/buzzer state. |
+| `client/src/pages/Nodes.jsx` | Added a "Local alarm" column to the node table. |
+| `client/src/pages/Settings.jsx` | Added an "Account" card: shows the signed-in username, lets the admin change their password (current + new + confirm, min 8 characters). |
+| `.gitignore` | Added `data/users.json` (contains salted password hashes — never commit it, same as `state.json`/`config.json`). |
+| `.env.example` | Documented `ADMIN_USERNAME` / `ADMIN_PASSWORD`. |
+
+## Setup after merging
+
+1. No new npm dependencies — `lib/auth.js` only uses Node's built-in `crypto`.
+2. Set `ADMIN_USERNAME` / `ADMIN_PASSWORD` in your real `.env` before first
+   boot in any environment other than local testing. If left unset, the
+   server seeds `admin`/`heatsafe123` and prints a loud warning — log in
+   once and change it from **Settings → Account**.
+3. `data/users.json` is created automatically on first boot. Don't commit
+   it (already covered in `.gitignore`).
+4. For the firmware: open `firmware/heatsafe_node/heatsafe_node.ino` in
+   Arduino IDE, install the two required libraries (see its README), edit
+   the Wi-Fi credentials / server URL / `NODE_ID` at the top, flash.
+
+## Verified before packaging
+
+Ran the actual server (`node server.js`) and curled the real endpoints:
+- `POST /api/login` with wrong password → `401`
+- `POST /api/login` with correct seeded password → `200` + session cookie
+- `GET /api/state` with no cookie → `401`; with cookie → `200`
+- `POST /api/logout` → subsequent `GET /api/state` → `401` again
+- `POST /api/sensors` with `temperature: 40, humidity: 80` (no auth needed)
+  → correctly classified `extreme`, returned `led: true, buzzer: true` on
+  the node, and produced a `notificationLog` entry recording the (expected,
+  since SMTP isn't configured in this environment) failed alert-email
+  attempt with its real reason.
+
+Not yet tested against real hardware — this validates the software side of
+the loop (ingest → classify → indicator flags → log) but not I2C wiring,
+ADC battery reading calibration, or actual Wi-Fi/HTTP behavior on a real
+ESP32.

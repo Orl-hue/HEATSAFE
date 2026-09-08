@@ -1,0 +1,33 @@
+# Node
+node_modules/
+
+# Vite build output
+dist/
+
+# Environment / local
+.env
+.venv/
+*.log
+*.zip
+.tmp-*/
+
+# Firebase service account credentials (never commit secrets)
+*serviceAccount*.json
+*firebase-adminsdk*.json
+
+# Local persisted state/config
+data/state.json
+data/config.json
+
+# Admin credentials (salted+hashed, but still never committed)
+data/users.json
+data/operations.jsonl
+*.backup.json
+*.backup.json.tmp
+
+# IDE files
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
