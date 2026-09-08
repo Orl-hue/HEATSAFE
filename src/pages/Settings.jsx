@@ -58,6 +58,7 @@ export default function Settings() {
   const [notifDanger, setNotifDanger] = useState(true);
   const [notifExtreme, setNotifExtreme] = useState(true);
   const [notifLowBattery, setNotifLowBattery] = useState(false);
+  const [notifOffline, setNotifOffline] = useState(false);
 
   // Email recipients — a single free-form list the admin fully controls
   // (add / toggle / delete). No fixed or role-based recipients.
@@ -74,7 +75,8 @@ export default function Settings() {
           const n = data.notifications;
           setNotifDanger(Boolean(n.dangerAlerts));
           setNotifExtreme(Boolean(n.extremeAlerts));
-          setNotifLowBattery(Boolean(n.lowBatteryAlerts));
+          setNotifLowBattery(Boolean(n.deviceLowBatteryAlerts));
+          setNotifOffline(Boolean(n.deviceOfflineAlerts));
         }
         if (data.recipients) {
           const r = data.recipients;
@@ -131,7 +133,8 @@ export default function Settings() {
 
   async function handleSaveNotifications() {
     try {
-      await saveSettings({ notifications: { dangerAlerts: notifDanger, extremeAlerts: notifExtreme, predictionAlerts: false, lowBatteryAlerts: notifLowBattery } });
+      await saveSettings({ notifications: { dangerAlerts: notifDanger, extremeAlerts: notifExtreme, predictionAlerts: false,
+        deviceLowBatteryAlerts: notifLowBattery, deviceOfflineAlerts: notifOffline } });
       showToast('Notification settings saved successfully');
     } catch (err) {
       console.warn(err);
@@ -254,6 +257,7 @@ export default function Settings() {
             <div className="field">
               <label htmlFor="sampling-interval">Sampling interval <span className="range-val">{sampInterval} sec</span></label>
               <input id="sampling-interval" type="range" min="10" max="300" step="10" value={sampInterval} onChange={(e) => setSampInterval(e.target.value)} />
+              <p className="stat-sub">Updated firmware receives this interval on its next successful report. Sensor nodes shows the last device-reported interval; offline and older devices cannot confirm this change.</p>
             </div>
           </div>
           <div className="settings-footer">
@@ -320,8 +324,10 @@ export default function Settings() {
                 <span>Prediction alerts <small style={{ color: 'var(--text-faint)' }}>(disabled until validated)</small></span>
                 <Switch label="Prediction alerts — unavailable until validated" on={false} disabled />
               </div>
-              <div className="switch-row"><span>Low battery email alerts <small>(not implemented; check Sensor nodes)</small></span><Switch label="Low battery email alerts — not implemented" on={false} disabled /></div>
+              <div className="switch-row"><span>Low battery maintenance emails</span><Switch label="Low battery maintenance emails" on={notifLowBattery} onToggle={() => setNotifLowBattery(v => !v)} /></div>
+              <div className="switch-row"><span>Offline node maintenance emails</span><Switch label="Offline node maintenance emails" on={notifOffline} onToggle={() => setNotifOffline(v => !v)} /></div>
             </div>
+            <p className="stat-sub">Off by default. Enable only after approving recipients and the response procedure. Battery warning: 20% or below, reset above 25%. Offline: no fresh contact for at least 3 minutes or 3 sampling intervals. One queued notice per episode; checked every 30 seconds. These notices do not assess heat risk or contact a supervisor automatically.</p>
           </div>
           <div className="settings-footer">
             <button className="tb-btn" onClick={handleSaveNotifications}><Icon name="check" />Save notification settings</button>

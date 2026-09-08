@@ -1,6 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+test('device sampling UI distinguishes requested, confirmed and historical intervals', async () => {
+  const { samplingStatus } = await import('../src/lib/operationsUi.mjs');
+  assert.equal(samplingStatus({}, 60), 'Unconfirmed; requested 60s');
+  assert.equal(samplingStatus({ status: 'online', appliedSamplingIntervalSeconds: 60 }, 60), 'Confirmed 60s');
+  assert.equal(samplingStatus({ status: 'online', appliedSamplingIntervalSeconds: 300 }, 60), 'Reported 300s; pending 60s');
+  assert.match(samplingStatus({ status: 'offline', appliedSamplingIntervalSeconds: 60 }, 60), /offline/);
+});
+
 test('charts and trends never turn absent optional readings into zero', async () => {
   const fs = require('node:fs');
   const path = require('node:path');

@@ -4,9 +4,10 @@ import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
 import { useToast } from '../hooks/useToast.jsx';
 
 import { timeAgo } from '../lib/helpers.js';
+import { samplingStatus } from '../lib/operationsUi.mjs';
 
 export default function Nodes({ initialSearch }) {
-  const { nodes, refresh } = useHeatsafe();
+  const { nodes, refresh, settings } = useHeatsafe();
   const showToast = useToast();
   const [query, setQuery] = useState(initialSearch || '');
   const [status, setStatus] = useState('');
@@ -55,7 +56,7 @@ export default function Nodes({ initialSearch }) {
           <thead>
             <tr>
               <th>Node ID</th><th>Location</th><th>Temp</th><th>Humidity</th><th>Pressure</th>
-              <th>Battery</th><th>Solar</th><th>Last alarm command</th><th>Last seen</th><th>Status</th>
+              <th>Battery</th><th>Solar</th><th>Last alarm command</th><th>Last seen</th><th>Status</th><th>Device sampling</th>
             </tr>
           </thead>
           <tbody>
@@ -79,9 +80,10 @@ export default function Nodes({ initialSearch }) {
                 </td>
                 <td>{timeAgo(n.lastSeen)}</td>
                 <td><span className={`badge ${n.status === 'online' ? 'b-success' : n.status === 'low-battery' ? 'b-warning' : 'b-danger'}`}>{n.status}</span></td>
+                <td>{samplingStatus(n, settings.samplingInterval)}</td>
               </tr>
             )) : (
-              <tr><td colSpan={10} style={{ textAlign: 'center', color: 'var(--text-faint)', padding: 24 }}>No nodes match your filters.</td></tr>
+              <tr><td colSpan={11} style={{ textAlign: 'center', color: 'var(--text-faint)', padding: 24 }}>No nodes match your filters.</td></tr>
             )}
           </tbody>
         </table>

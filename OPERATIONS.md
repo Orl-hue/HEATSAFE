@@ -32,7 +32,21 @@ Configure approved SMTP settings and recipients before enabling threshold mail. 
 
 The queue resumes after restart. It provides at-least-once attempts: a crash between SMTP acceptance and recording its result can cause a duplicate. SMTP acceptance is **not inbox delivery, human acknowledgement or proof of action**. A late warning may describe older conditions; always check current readings. Manual Settings test emails are explicitly requested, single-attempt tests, not queued retries. Do not test against operational recipients without a coordinated drill.
 
-Review failures and use backup communications immediately when appropriate. Prediction notifications remain disabled until separately validated. The low-battery preference remains legacy configuration; a dedicated low-battery/offline dispatch workflow has not been implemented, so monitor these statuses directly. Physical LED/buzzer feedback and failure behavior require field tests.
+Review failures and use backup communications immediately when appropriate. Prediction notifications remain disabled until separately validated. Physical LED/buzzer feedback and failure behavior require field tests.
+
+### Device maintenance notifications (opt-in)
+
+Administrators can enable **Low battery maintenance emails** and **Offline node maintenance emails** in Settings after approving recipients and response procedures. New keys `deviceLowBatteryAlerts` and `deviceOfflineAlerts` default to false; the old, previously nonfunctional `lowBatteryAlerts` flag does not activate them. No recipient or live setting was enabled during implementation.
+
+The server checks device health on ingestion and every 30 seconds while running. Battery episodes begin at 20% or below and clear only above 25% on fresh valid readings, preventing repeated warnings around the boundary. Missing battery/contact is not recovery. Offline episodes use the dashboard freshness rule: at least three minutes or three times the longer of requested and last device-reported sampling intervals. These engineering defaults require operational approval. Only nodes already known to the server are monitored; this is not an approved site inventory or detection of devices that never reported.
+
+Transitions are recorded as `device.health.changed` in the durable journal. One email job per active episode is queued when that option and approved recipients are enabled. Enabling during an existing episode can queue its first notice. Completed/cancelled/expired jobs are not repeatedly requeued for the same episode; a real recovery and recurrence opens a new one. Jobs retain the existing three-attempt/ten-minute expiry policy. Pending notices are cancelled when contact/battery recovers, the episode is superseded, the node disappears, preferences are disabled, or recipients are removed. Battery notices require a fresh valid battery reading at dispatch. A notice already accepted or in flight cannot be recalled. Restart deduplication does not eliminate the existing SMTP crash-window duplicate risk.
+
+Maintenance notices are not heat-risk assessments, human acknowledgements, or automatic supervisor contact. They do not resolve heat incidents. The server cannot email when its own host/network is down: external monitoring and backup channels remain necessary.
+
+### Sampling changes
+
+Settings requests are delivered through `deviceConfig: { protocolVersion: 1, samplingIntervalSeconds }` in successful `/api/sensors` and `/api/firebase` responses. The updated firmware validates integer bounds (5–3600 seconds), applies the interval, and reports the applied value on its next POST. Sensor nodes distinguishes requested, confirmed and last-known/offline values. A malformed sampling configuration retains the previous interval without suppressing an otherwise valid alarm command. Older servers without this field retain the firmware boot/current interval. Reboots start at 60 seconds until resynchronization. Compile/flash and witness the exchange and actual timing before field use; a device self-report is not an independent timing measurement.
 
 ## Audit and reports
 

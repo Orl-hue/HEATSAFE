@@ -6,9 +6,9 @@ Verified against the current local build on 2026-09-09.
 
 | Measure | Result | Meaning |
 | --- | --- | --- |
-| Automated software checks | 34 passed / 34 run (100%) | The tested scenarios pass; this is not a system reliability or prediction-accuracy percentage. |
+| Automated software checks | 38 passed / 38 run (100%) | The tested scenarios pass; this is not a system reliability or prediction-accuracy percentage. |
 | Production frontend build | Passed | Vite can compile the current application. |
-| Browser UI checks | 111 assertions passed | Chrome; 1440/390/320px; three staff roles; includes polling from connected to failed to recovered, missing optional readings, historical canvas labels and selected interactions. Intercepted fixtures, not full accessibility or live acceptance. |
+| Browser UI checks | 119 assertions passed | Chrome; 1440/390/320px; three staff roles; includes disconnect/recovery, missing values, historical canvas labels, maintenance preference controls and device sampling confirmation. Intercepted fixtures, not full accessibility or live acceptance. |
 | Retrospective forecast accuracy | Not measurable yet | No per-node history or matching future observations were available. |
 | Real hardware and alert delivery | Not measured in this run | The integration tests use isolated test data, with external notifications disabled. |
 | Encrypted recovery | Isolated restore and scheduled-startup snapshot passed | Wrong keys/tampering/existing restore targets are rejected. Off-host storage and a witnessed full-service recovery drill remain pending. |
@@ -20,6 +20,9 @@ The synthetic Random Forest's old R-squared score is not the success rate of thi
 Tagum CDRRMO deployment acceptance remains open. See `TAGUM_CDRRMO_READINESS.md`. Additional checks cover explicit coordinates, category boundaries, report timestamps/provenance and CSV formula protection. Firmware changes (including the independent indicator task, response validation, TLS/time checks and hold-last-command behavior) have NOT been compiled, flashed or field-tested; Arduino CLI is not installed. These do not establish autonomous offline heat detection.
 
 ## September 9 hardening verification
+
+- Added software coverage for opt-in device maintenance notices, durable episode deduplication after module reload, offline and battery recovery cancellation, battery hysteresis, missing-data handling and preference changes during a prior mocked send. No real SMTP messages were sent.
+- Sensor APIs return versioned sampling configuration and accept bounded integer device-reported intervals. HTTP tests exercise requested vs reported cadence; unit tests protect freshness during pending interval reductions and distinguish confirmed/unconfirmed/offline UI. Firmware compilation/flash/timing tests remain pending.
 
 - Telemetry aliases and nested containers share one extractor across validation, normalization and response lookup. Conflicts, numeric strings, booleans and arrays are rejected. Missing optional readings remain null instead of borrowing another node's values.
 - Cached UI nodes and export rows become offline on API failure; observation values/timestamps are preserved as history. Missing pressure/battery/solar remains unknown and chart helpers do not convert null to zero.

@@ -11,6 +11,7 @@ const { createApiRouter } = require('./routes/apiRouter');
 const operations = require('./lib/operations');
 const { backupKey, writeScheduledBackup } = require('./lib/backup');
 const { queueEmail, processOutbox } = require('./lib/outbox');
+const { monitorDeviceHealth, isHealthJobCurrent } = require('./lib/deviceHealth');
 const { ensureSeedUser } = require('./lib/auth');
 const { isProduction, validateRuntimeConfig } = require('./lib/runtimeConfig');
 const { buildPublicState } = require('./lib/stateView');
@@ -46,7 +47,9 @@ const initialConfig = {
     dangerAlerts: true,
     extremeAlerts: true,
     predictionAlerts: false,
-    lowBatteryAlerts: false
+    lowBatteryAlerts: false,
+    deviceOfflineAlerts: false,
+    deviceLowBatteryAlerts: false
   },
 
   recipients: {
@@ -620,6 +623,7 @@ async function applyIncomingTelemetry(payload) {
 
   saveStateFile();
 
+  monitorDeviceHealth(state, config);
   try {
     await syncStateToFirebase(state);
   } catch (err) {
@@ -815,7 +819,12 @@ async function start() {
     backupTimer = setInterval(runBackup, Number(process.env.BACKUP_INTERVAL_HOURS || 24) * 3600000);
     backupTimer.unref();
   }
-  const dispatch = () => processOutbox(config, recordNotification).catch(error => console.error('Email outbox failed:', error.message));
+  const dispatch = async () => {
+    try {
+      monitorDeviceHealth(state, config);
+      await processOutbox(() => config, recordNotification, undefined, Date.now(), job => isHealthJobCurrent(job, state));
+    } catch (error) { console.error('Device health / email outbox failed:', error.message); }
+  };
   dispatch();
   outboxTimer = setInterval(dispatch, 30000);
   outboxTimer.unref();

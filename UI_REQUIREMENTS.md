@@ -22,7 +22,7 @@ Accessibility improvements are informed by the [W3C WCAG 2.2 quick reference](ht
 
 ## Reproducible verification
 
-`npm test`: 34 tests passed, including incident sorting/filtering/counts, explicit Philippine-time formatting/source selection, missing-value handling and disconnected export status.
+`npm test`: 38 tests passed, including incident sorting/filtering/counts, explicit Philippine-time formatting/source selection, missing-value handling, disconnected export status and requested/confirmed/historical device sampling labels.
 
 `npm run build`: production frontend compiles successfully.
 
@@ -33,7 +33,7 @@ npm install --prefix .tmp-ui-tools --no-package-lock --no-audit --no-fund playwr
 node scripts/ui-smoke.cjs
 ```
 
-The script intercepts all API requests with synthetic fixtures and blocks non-local requests. It never writes real staff accounts, telemetry or notifications. It checks the administrator's ten screens at three widths plus viewer/operator screens, acknowledgement controls, resolved filtering, keyboard navigation, light-theme switching, actual polling disconnect/recovery transitions, missing optional values and historical canvas labels. The recorded run passed **111 assertions** with no uncaught page errors. Screenshots are in `.tmp-ui-results` (ignored temporary files).
+The script intercepts all API requests with synthetic fixtures and blocks non-local requests. It never writes real staff accounts, telemetry or notifications. It checks the administrator's ten screens at three widths plus viewer/operator screens, acknowledgement controls, resolved filtering, keyboard navigation, light-theme switching, polling disconnect/recovery, missing optional values, historical canvas labels, opt-in maintenance preferences and device sampling confirmation. The recorded run passed **119 assertions** with no uncaught page errors. Screenshots are in `.tmp-ui-results` (ignored temporary files).
 
 Browser fixture tests verify presentation and interaction, not live end-to-end integration, notification delivery or actual government acceptance. Backend authorization is tested separately in the API suite.
 

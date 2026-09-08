@@ -1,10 +1,14 @@
 const { extractTelemetry } = require('../lib/telemetryInput');
+const { validSampleSeconds } = require('../lib/deviceConfig');
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function validateOperationalSettings(settings) {
   if (!isPlainObject(settings)) return { ok: false, error: "'settings' must be an object" };
+  if (settings.samplingInterval !== undefined && !validSampleSeconds(settings.samplingInterval)) {
+    return { ok: false, error: "'samplingInterval' must be an integer from 5 to 3600 seconds" };
+  }
   const ranges = {
     dangerThreshold: [20, 70],
     extremeThreshold: [20, 80],
@@ -48,6 +52,9 @@ function validateSensorsPayload(payload) {
   let fields;
   try { fields = extractTelemetry(payload); } catch (error) { return { ok: false, error: error.message }; }
   const value = longName => fields[longName];
+  if (fields.samplingIntervalSeconds !== undefined && !validSampleSeconds(fields.samplingIntervalSeconds)) {
+    return { ok: false, error: "'samplingIntervalSeconds' must be an integer from 5 to 3600" };
+  }
   const nodeId = value('nodeId', 'id');
   if (typeof nodeId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(nodeId)) {
     return { ok: false, error: "Payload must include a valid node identifier (nodeId or id)" };

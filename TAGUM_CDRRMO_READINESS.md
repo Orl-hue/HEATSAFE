@@ -2,7 +2,7 @@
 
 Review date: 6 September 2026. Intended user: Tagum City CDRRMO, confirmed by the project owner.
 
-Software-control update: 7 September 2026. See `OPERATIONS.md` for implemented workflows and `ACCEPTANCE_RECORD.md` for the still-unfilled approval/field evidence template. Automated checks: 24 passed; this is not a government acceptance score.
+Software-control update: 9 September 2026. See `OPERATIONS.md` for implemented workflows and `ACCEPTANCE_RECORD.md` for the still-unfilled approval/field evidence template. Automated checks: 38 passed; this is not a government acceptance score. Opt-in device maintenance notifications and sampling configuration/confirmation are now implemented in software; firmware compilation and field acceptance remain pending.
 
 **Decision: not yet accepted for government operational deployment.** The project supports a supervised demonstration. No Tagum-approved requirements specification, procurement terms of reference, service-level targets, or acceptance record was supplied. This document is a proposed acceptance matrix, not a certification, legal opinion, or City Government endorsement. Do not infer government approval from software test percentages.
 

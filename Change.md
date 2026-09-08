@@ -1,5 +1,12 @@
 # HEATSAFE — changes in this drop
 
+## Remaining software gaps, first implementation — 9 September 2026
+
+- Added opt-in offline-node and low-battery maintenance emails, durable episode deduplication, battery recovery hysteresis and cancellation of pending notices after recovery. Legacy preferences cannot silently enable the new workflow.
+- Recheck current recipients/preferences between asynchronous SMTP attempts. No real test mail was sent or production preferences enabled.
+- Added versioned device sampling configuration, bounded validation, firmware acknowledgement via telemetry, pending/confirmed/offline UI and transition-aware freshness. Compile/flash/physical timing verification remains pending.
+- Long-term archive/period reporting, formal accessibility assessment and multi-instance transactional storage remain outside this first implementation. See OPERATIONS.md and VERIFICATION.md for behavior and verification.
+
 ## Security and reliability hardening — 9 September 2026
 
 - Unified strict telemetry parsing; rejected conflicting aliases and numeric coercion; removed cross-node defaults for missing optional fields.

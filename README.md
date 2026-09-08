@@ -91,7 +91,9 @@ The sketch is at `Firmware/heatsafe_node.ino`. Install the Adafruit BME280 Libra
 - `SENSOR_API_KEY`
 - a unique `NODE_ID` and node location
 
-The firmware defaults to HTTPS, a configured root CA, and synchronized network time. HTTP requires explicit `ALLOW_INSECURE_HTTP_FOR_BENCH_TEST` opt-in and is only for isolated bench tests. The independent indicator task retains the last valid server alarm command during network failures; when no heat LED command is active, a slow LED blink indicates communication/sensor failure. This is an engineering default pending city approval, not autonomous offline heat detection. Compile, flash and test hardware wiring, alarm timing during outages, battery calibration, certificate/time failures and recovery before relying on it. `SAMPLE_INTERVAL_MS` remains a firmware constant; web settings do not remotely change device sampling.
+The firmware defaults to HTTPS, a configured root CA, and synchronized network time. HTTP requires explicit `ALLOW_INSECURE_HTTP_FOR_BENCH_TEST` opt-in and is only for isolated bench tests. The independent indicator task retains the last valid server alarm command during network failures; when no heat LED command is active, a slow LED blink indicates communication/sensor failure. This is an engineering default pending city approval, not autonomous offline heat detection. Compile, flash and test hardware wiring, alarm timing during outages, battery calibration, certificate/time failures and recovery before relying on it.
+
+Updated firmware starts at 60 seconds and receives a versioned `deviceConfig` in each successful sensor response. Sampling changes apply after that response (integer 5–3600 seconds). Its next telemetry POST reports `samplingIntervalSeconds`, displayed in Sensor nodes as confirmed/pending/unconfirmed. Older firmware must be reflashed; offline devices cannot receive changes. The interval is not persisted across reboot. Freshness uses the longer of requested and last reported cadence while a change is pending. This protocol is software-tested; physical execution remains unverified.
 
 ## Operational notes
 

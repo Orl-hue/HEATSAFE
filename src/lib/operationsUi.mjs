@@ -34,3 +34,9 @@ export function connectionAwareNodes(nodes, connection) {
     ...node, status: 'offline', cat: 'offline', connectivityConfirmed: false,
   }));
 }
+export function samplingStatus(node, requested = 60) {
+  const reported = node.appliedSamplingIntervalSeconds;
+  if (!Number.isInteger(reported)) return `Unconfirmed; requested ${requested}s`;
+  if (node.status === 'offline') return `Last reported ${reported}s; offline; requested ${requested}s`;
+  return reported === requested ? `Confirmed ${reported}s` : `Reported ${reported}s; pending ${requested}s`;
+}

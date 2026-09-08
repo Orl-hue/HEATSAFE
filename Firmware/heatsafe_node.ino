@@ -90,10 +90,9 @@ const bool NODE_LOCATION_CONFIGURED = false;
 const float NODE_LAT = 0;
 const float NODE_LNG = 0;
 
-// How often to sample + report, in milliseconds. 60s matches the
-// dashboard's default samplingInterval setting. Web settings do not reconfigure
-// this constant; keep it aligned with server freshness settings when flashing.
-const unsigned long SAMPLE_INTERVAL_MS = 60UL * 1000UL;
+// Boot fallback. Updated through a validated response to the next report.
+// Deliberately not persisted to flash: reconnect to synchronize after reboot.
+unsigned long sampleIntervalMs = 60UL * 1000UL;
 
 // ---------------------------------------------------------------
 // PIN ASSIGNMENTS
@@ -180,11 +179,28 @@ bool applyIndicatorState(JsonDocument& doc) {
   }
   bool led = node["led"].as<bool>();
   bool buzzer = node["buzzer"].as<bool>();
-  indicatorState.store((led ? 1U : 0U) | (buzzer ? 2U : 0U));
+  const bool configValid = [&]() {
+    if (!doc.containsKey("deviceConfig")) return true; // older server: retain interval
+    JsonObject config = doc["deviceConfig"].as<JsonObject>();
+    if (config.isNull() || !config["protocolVersion"].is<unsigned int>() ||
+        config["protocolVersion"].as<unsigned int>() != 1 ||
+        !config["samplingIntervalSeconds"].is<unsigned long>()) {
+      Serial.println("Invalid sampling configuration; retaining interval, applying valid alarm command.");
+      return false;
+    }
+    const unsigned long seconds = config["samplingIntervalSeconds"].as<unsigned long>();
+    if (seconds < 5 || seconds > 3600) {
+      return false;
+    }
+    sampleIntervalMs = seconds * 1000UL;
+    Serial.printf("Applied sampling interval: %lu seconds\n", seconds);
+    return true;
+  }();
+  indicatorState.store((led ? 1U : 0U) | (buzzer ? 2U : 0U) | (configValid ? 0U : 4U));
 
   Serial.printf("Indicator state -> LED: %s, buzzer: %s\n",
                 led ? "ON" : "off", buzzer ? "ON (intermittent)" : "off");
-  return true;
+  return configValid;
 }
 
 // Independent task keeps the last commanded alarm timing alive through network
@@ -227,6 +243,7 @@ void sampleAndReport() {
 
   StaticJsonDocument<512> payload;
   payload["nodeId"] = NODE_ID;
+  payload["samplingIntervalSeconds"] = sampleIntervalMs / 1000UL;
   payload["name"] = NODE_NAME;
   if (NODE_LOCATION_CONFIGURED) {
     payload["coordinateSystem"] = "WGS84";
@@ -284,7 +301,7 @@ void sampleAndReport() {
 
   if (statusCode == 200) {
     String responseBody = http.getString();
-    StaticJsonDocument<256> responseDoc;
+    StaticJsonDocument<512> responseDoc;
     DeserializationError err = deserializeJson(responseDoc, responseBody);
 
     if (!err) {
@@ -339,7 +356,7 @@ void setup() {
 }
 
 void loop() {
-  if (millis() - lastSampleAt >= SAMPLE_INTERVAL_MS) {
+  if (millis() - lastSampleAt >= sampleIntervalMs) {
     sampleAndReport();
     lastSampleAt = millis();
   }

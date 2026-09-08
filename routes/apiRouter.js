@@ -8,6 +8,7 @@ const {
 const { sendAlertEmail, resolveRecipients } = require("../lib/email");
 const auth = require("../lib/auth");
 const { extractTelemetry } = require('../lib/telemetryInput');
+const { deviceConfig } = require('../lib/deviceConfig');
 const operations = require('../lib/operations');
 const { createBackup, backupKey } = require('../lib/backup');
 const { clientIp, createRateLimiter, hasValidSensorKey } = require('../lib/security');
@@ -377,6 +378,7 @@ function createApiRouter({
         return sendJson(res, 200, {
           ok: true,
           node: node ? { id: node.id, led: Boolean(node.led), buzzer: Boolean(node.buzzer) } : null,
+          deviceConfig: deviceConfig(updatedState),
         });
       } catch (err) {
         console.error(err);
@@ -421,6 +423,7 @@ function createApiRouter({
         return sendJson(res, 200, {
           ok: true,
           node: node ? { id: node.id, led: Boolean(node.led), buzzer: Boolean(node.buzzer) } : null,
+          deviceConfig: deviceConfig(updatedState),
         });
       } catch (err) {
         console.error(err);

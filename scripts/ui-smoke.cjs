@@ -33,6 +33,7 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
       });
       let incidents = freshIncidents();
       let connectionMode = 'historical';
+      let savedNotifications = null;
       const writes = [];
       page.on('pageerror', error => errors.push(`${role}: ${error.message}`));
       await context.route('**/*', async route => {
@@ -48,11 +49,14 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
             if (connectionMode === 'failed') return route.abort('connectionfailed');
             body = connectionMode === 'fresh' ? { ...state,
               live: { ...state.live, battery: null },
-              nodes: nodes.map(node => ({ ...node, status: 'online', cat: 'caution', lastSeen: iso(0), batt: null, pres: null, solar: null })),
+              nodes: nodes.map(node => ({ ...node, status: 'online', cat: 'caution', lastSeen: iso(0), batt: null, pres: null, solar: null, appliedSamplingIntervalSeconds: 60 })),
               connection: { status: 'online', lastTelemetryAt: iso(0) },
             } : state;
             break;
-          case '/api/settings': body = { notifications: { dangerAlerts: false, extremeAlerts: false }, recipients: { extra: [] } }; break;
+          case '/api/settings':
+            if (method === 'POST') savedNotifications = route.request().postDataJSON().notifications;
+            body = { notifications: savedNotifications || { dangerAlerts: false, extremeAlerts: false, deviceOfflineAlerts: false, deviceLowBatteryAlerts: false }, recipients: { extra: [] } };
+            break;
           case '/api/users': body = { users: [{ username: `test-${role}`, role, active: true }] }; break;
           case '/api/audit': body = { events: [{ sequence: 1, actor: 'test-administrator', action: 'test.event', time: iso(-30), details: { message: 'Synthetic browser test only', long: 'x'.repeat(150) } }] }; break;
           case '/api/incidents':
@@ -126,6 +130,24 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
       connectionMode = 'fresh';
       await page.locator('.live-row .badge').filter({ hasText: /^online$/ }).waitFor();
       checks += 5;
+      await nav.getByRole('button', { name: 'Sensor nodes', exact: true }).click();
+      await page.getByText('Confirmed 60s', { exact: true }).waitFor();
+      checks++;
+      if (role === 'administrator') {
+        await nav.getByRole('button', { name: 'Settings', exact: true }).click();
+        for (const name of ['Low battery maintenance emails', 'Offline node maintenance emails']) {
+          const control = page.getByRole('switch', { name, exact: true });
+          assert.equal(await control.getAttribute('aria-checked'), 'false');
+          await control.click();
+          checks++;
+        }
+        await page.getByRole('button', { name: 'Save notification settings', exact: true }).click();
+        await page.getByRole('status').filter({ hasText: 'Notification settings saved successfully' }).waitFor();
+        assert.equal(savedNotifications.deviceOfflineAlerts, true);
+        assert.equal(savedNotifications.deviceLowBatteryAlerts, true);
+        assert.equal(savedNotifications.predictionAlerts, false);
+        checks += 3;
+      }
       await context.close();
     }
     assert.deepEqual(errors, []);

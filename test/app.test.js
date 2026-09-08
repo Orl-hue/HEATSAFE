@@ -339,6 +339,87 @@ test('email outbox persists bounded retries, skips accepted recipients and expir
   assert.equal(jobs().find(job => job.id === failed).done, true);
 });
 
+test('device maintenance warnings are opt-in, durable, deduplicated and cancelled after recovery', async () => {
+  let health = require('../lib/deviceHealth');
+  const { jobs, processOutbox } = require('../lib/outbox');
+  const now = Date.now();
+  const node = { id: 'HEALTH-TEST', name: 'Isolated fixture', status: 'online', cat: 'caution', hi: 30,
+    batt: 80, lastSeen: new Date(now).toISOString() };
+  const state = { nodes: [node], settings: { samplingInterval: 60 } };
+  const config = { notifications: { lowBatteryAlerts: true }, recipients: { extra: ['test@example.invalid'] } };
+  const healthJobs = () => jobs().filter(job => job.condition?.nodeId === node.id);
+  health.monitorDeviceHealth(state, config, now);
+  node.batt = 20;
+  health.monitorDeviceHealth(state, config, now);
+  assert.equal(healthJobs().length, 0, 'legacy flag must not silently activate the new feature');
+  config.notifications.deviceLowBatteryAlerts = true;
+  health.monitorDeviceHealth(state, config, now);
+  assert.equal(healthJobs().length, 1);
+  delete require.cache[require.resolve('../lib/deviceHealth')];
+  health = require('../lib/deviceHealth');
+  health.monitorDeviceHealth(state, config, now + 1000);
+  assert.equal(healthJobs().length, 1, 'reloading monitor must not duplicate the episode');
+  node.batt = 24;
+  health.monitorDeviceHealth(state, config, now + 2000);
+  assert.equal(healthJobs().length, 1, 'hysteresis must not flap at 20%');
+  node.batt = 26;
+  health.monitorDeviceHealth(state, config, now + 3000);
+  let sent = 0;
+  const send = async () => { sent++; return { sent: true }; };
+  await processOutbox(config, () => {}, send, now + 3000, job => health.isHealthJobCurrent(job, state, now + 3000));
+  assert.equal(sent, 0, 'queued battery notice must not send after recovery');
+  config.notifications.deviceOfflineAlerts = true;
+  health.monitorDeviceHealth(state, config, now + 181000);
+  health.monitorDeviceHealth(state, config, now + 200000);
+  assert.equal(healthJobs().filter(job => job.condition.kind === 'offline').length, 1);
+  node.lastSeen = new Date(now + 200000).toISOString();
+  // Even before the next monitor tick, dispatch must see fresh contact.
+  await processOutbox(config, () => {}, send, now + 200000, job => health.isHealthJobCurrent(job, state, now + 200000));
+  assert.equal(sent, 0);
+  health.monitorDeviceHealth(state, config, now + 200000);
+  node.batt = 19;
+  health.monitorDeviceHealth(state, config, now + 201000);
+  assert.equal(healthJobs().filter(job => job.condition.kind === 'battery').length, 2);
+  node.batt = null;
+  health.monitorDeviceHealth(state, config, now + 202000);
+  assert.equal(health.healthEpisodes().find(entry => entry.id === `${node.id}:battery`).active, true, 'missing data is not recovery');
+  assert.equal(health.isHealthJobCurrent(healthJobs().at(-1), state, now + 202000), false);
+  node.batt = 19;
+  await processOutbox(config, () => {}, send, now + 203000, job => health.isHealthJobCurrent(job, state, now + 203000));
+  assert.equal(sent, 1);
+});
+
+test('outbox rechecks preferences changed during a prior send', async () => {
+  const { queueEmail, processOutbox, jobs } = require('../lib/outbox');
+  const cfg = { notifications: { deviceOfflineAlerts: true }, recipients: { extra: ['test@example.invalid'] } };
+  const first = queueEmail({ title: 'FIRST TEST' }, cfg.recipients.extra, 'deviceOfflineAlerts');
+  const second = queueEmail({ title: 'SECOND TEST' }, cfg.recipients.extra, 'deviceOfflineAlerts');
+  let sent = 0;
+  await processOutbox(() => cfg, () => {}, async () => {
+    sent++; cfg.notifications.deviceOfflineAlerts = false; return { sent: true };
+  });
+  assert.equal(sent, 1);
+  assert.equal(jobs().find(job => job.id === first).acceptedByTransport, true);
+  assert.equal(jobs().find(job => job.id === second).acceptedByTransport, false);
+});
+
+test('sampling configuration is bounded and freshness respects unacknowledged interval changes', () => {
+  const { deviceConfig } = require('../lib/deviceConfig');
+  const now = Date.now();
+  const state = { settings: { samplingInterval: 60 }, nodes: [{ id: 'SLOW-TEST', status: 'online',
+    appliedSamplingIntervalSeconds: 300, lastSeen: new Date(now - 240000).toISOString() }] };
+  assert.deepEqual(deviceConfig(state), { protocolVersion: 1, samplingIntervalSeconds: 60 });
+  assert.equal(buildPublicState(state, now).nodes[0].status, 'online', 'pending shorter interval must not prematurely mark device offline');
+  state.nodes[0].appliedSamplingIntervalSeconds = 60;
+  assert.equal(buildPublicState(state, now).nodes[0].status, 'offline');
+  for (const value of [0, 4, 3601, 5.5, '60', null]) {
+    assert.equal(validateStatePayload({ settings: { samplingInterval: value } }).ok, false);
+    assert.equal(validateSensorsPayload({ nodeId: 'SAMPLE', temperature: 30, humidity: 60, samplingIntervalSeconds: value }).ok, false);
+  }
+  const node = normalizeTelemetryPayload({ nodeId: 'SAMPLE', temperature: 30, humidity: 60, samplingIntervalSeconds: 300 }, {}).node;
+  assert.equal(node.appliedSamplingIntervalSeconds, 300);
+});
+
 test('HTTP flow protects data and accepts authenticated telemetry', async (t) => {
   process.env.BACKUP_DIR = path.join(dataDir, 'scheduled-backup-test');
   process.env.BACKUP_KEY = '19'.repeat(32);
@@ -382,7 +463,8 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
   });
   assert.equal(ingest.status, 200);
   const ingestBody = await ingest.json();
-  assert.deepEqual(Object.keys(ingestBody).sort(), ['node', 'ok']);
+  assert.deepEqual(Object.keys(ingestBody).sort(), ['deviceConfig', 'node', 'ok']);
+  assert.deepEqual(ingestBody.deviceConfig, { protocolVersion: 1, samplingIntervalSeconds: 60 });
   assert.equal(ingestBody.node.id, 'TEST-01');
 
   const login = await fetch(`${baseUrl}/api/login`, {
@@ -406,7 +488,7 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
   assert.equal(other.status, 200);
   const settingsSave = await fetch(`${baseUrl}/api/state`, {
     method: 'POST', headers: { cookie, 'content-type': 'application/json' },
-    body: JSON.stringify({ settings: { predictionInterval: 60 }, prediction: { available: true, heatIndex: 99 }, nodeHistory: {} }),
+    body: JSON.stringify({ settings: { predictionInterval: 60, samplingInterval: 300 }, prediction: { available: true, heatIndex: 99 }, nodeHistory: {} }),
   });
   assert.equal(settingsSave.status, 200);
   const saved = await settingsSave.json();
@@ -414,12 +496,25 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
   assert.equal(saved.prediction.available, false);
   assert.equal(saved.nodeHistory['TEST-01'].sampledAt.length, 1);
   assert.equal(saved.nodeHistory['TEST-02'].sampledAt.length, 1);
+  for (const samplingIntervalSeconds of [60, 300]) {
+    const sync = await fetch(`${baseUrl}/api/sensors`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': sensorKey },
+      body: JSON.stringify({ nodeId: 'TEST-02', temperature: 30, humidity: 60, samplingIntervalSeconds }),
+    });
+    assert.equal(sync.status, 200);
+    assert.equal((await sync.json()).deviceConfig.samplingIntervalSeconds, 300);
+    const current = await fetch(`${baseUrl}/api/state`, { headers: { cookie } }).then(r => r.json());
+    assert.equal(current.nodes.find(node => node.id === 'TEST-02').appliedSamplingIntervalSeconds, samplingIntervalSeconds);
+  }
   const preferences = await fetch(`${baseUrl}/api/settings`, {
     method: 'POST', headers: { cookie, 'content-type': 'application/json' },
-    body: JSON.stringify({ notifications: { predictionAlerts: true } }),
+    body: JSON.stringify({ notifications: { predictionAlerts: true, deviceOfflineAlerts: true, deviceLowBatteryAlerts: true } }),
   });
   assert.equal(preferences.status, 200);
-  assert.equal((await preferences.json()).config.notifications.predictionAlerts, false);
+  const preferencesBody = await preferences.json();
+  assert.equal(preferencesBody.config.notifications.predictionAlerts, false);
+  assert.equal(preferencesBody.config.notifications.deviceOfflineAlerts, true);
+  assert.equal(preferencesBody.config.notifications.deviceLowBatteryAlerts, true);
   const request = (route, body, credentials = cookie) => fetch(`${baseUrl}/api/${route}`, {
     method: body === undefined ? 'GET' : 'POST', headers: { cookie: credentials, 'content-type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
