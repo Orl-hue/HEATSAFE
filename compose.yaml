@@ -3,7 +3,8 @@ services:
     build: .
     env_file: .env
     ports:
-      - "3000:3000"
+      # A host reverse proxy terminates HTTPS; do not expose raw HTTP publicly.
+      - "127.0.0.1:3000:3000"
     volumes:
       - heatsafe-data:/var/lib/heatsafe
     restart: unless-stopped

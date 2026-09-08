@@ -791,12 +791,13 @@ async function start() {
     };
     const onListening = () => {
       server.off('error', onError);
-      console.log(`HEATSAFE server listening on port ${runtime.port}`);
+      console.log(`HEATSAFE server listening on ${runtime.host}:${runtime.port}`);
+      if (!process.env.SENSOR_API_KEY) console.warn('Sensor ingestion is disabled: configure SENSOR_API_KEY on the server and each device.');
       resolve();
     };
     server.once('error', onError);
     server.once('listening', onListening);
-    server.listen(runtime.port, '0.0.0.0');
+    server.listen(runtime.port, runtime.host);
   });
   if (process.env.BACKUP_DIR) {
     const runBackup = () => {

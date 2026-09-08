@@ -16,8 +16,9 @@ export default function Dashboard() {
     pres: live.pressure, batt: live.battery, solar: live.solar, status: 'offline'
   };
   const onlineCount = nodes.filter(n => n.status !== 'offline').length;
-  const avgBattery = Math.round(nodes.reduce((sum, n) => sum + Number(n.batt || 0), 0) / Math.max(1, nodes.length));
-  const lowBatteryCount = nodes.filter(n => n.batt <= 20).length;
+  const batteryReadings = nodes.filter(n => Number.isFinite(n.batt));
+  const avgBattery = batteryReadings.length ? Math.round(batteryReadings.reduce((sum, n) => sum + n.batt, 0) / batteryReadings.length) : null;
+  const lowBatteryCount = batteryReadings.filter(n => n.batt <= 20).length;
   const offlineCount = nodes.filter(n => n.status === 'offline').length;
   const dangerNodeCount = nodes.filter(n => n.cat === 'danger').length;
   const extremeNodeCount = nodes.filter(n => n.cat === 'extreme').length;
@@ -145,7 +146,7 @@ export default function Dashboard() {
         <StatCard icon="thermo" label="Temperature" value={live.temperature} unit="°C" sub={primaryNode.name} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" />
         <HumidityBars value={live.humidity} recentValues={recentHumidity} />
         <StatCard icon="gauge" label="Pressure" value={live.pressure} unit="hPa" sub="Barometric" trend={presTrend.direction} trendVal={presTrend.label} color="#7DD3FC" />
-        <BatteryDonut value={avgBattery} sub={`${nodes.length} nodes · ${lowBatteryCount} low`} />
+        <BatteryDonut value={avgBattery} sub={`${batteryReadings.length}/${nodes.length} reporting battery · ${lowBatteryCount} low`} />
       </div>
 
       <div className="section-title"><Icon name="chart" />Network trends</div>
@@ -158,7 +159,7 @@ export default function Dashboard() {
           unit={histUnit[histMetric]}
           dangerThreshold={settings?.dangerThreshold ?? 42}
           extremeThreshold={settings?.extremeThreshold ?? 52}
-          periodLabel={selectedTrend.granularity === 'hourly' ? 'Hourly averages' : 'Live minute readings'}
+          periodLabel={selectedTrend.granularity === 'hourly' ? 'Hourly averages' : 'Recorded minute readings'}
           pointLabel={selectedTrend.granularity === 'hourly' ? 'Hours' : 'Readings'}
         />
       </div>

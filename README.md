@@ -17,7 +17,7 @@ npm run build
 npm start
 ```
 
-Open `http://localhost:3000`. Without environment variables, local development seeds `admin` / `heatsafe123` and accepts `dev-sensor-key-change-me` for device requests. Those fallbacks are rejected when `NODE_ENV=production`.
+Open `http://127.0.0.1:3000`. Development binds only to loopback. Without environment variables, an empty local data directory seeds `admin` / `heatsafe123`; existing accounts are unchanged. Device requests are rejected until `SENSOR_API_KEY` is explicitly configured on both server and device. There is no fallback sensor key. Production rejects placeholder/default credentials. Do not expose a development server through a tunnel or public proxy.
 
 Run all checks with:
 
@@ -41,7 +41,7 @@ npm audit
    docker compose up --build -d
    ```
 
-4. Terminate TLS at a trusted reverse proxy or managed hosting platform. The production session cookie is HTTPS-only. Set `TRUST_PROXY=1` only when that trusted proxy replaces, rather than merely appends, the client forwarding header.
+4. Terminate TLS at a trusted reverse proxy or managed hosting platform. Compose publishes HTTP only to `127.0.0.1:3000` for a host reverse proxy. A containerized proxy should use a private shared Docker network, not a public HTTP port. The production session cookie is HTTPS-only. Set `TRUST_PROXY=1` only when that trusted proxy replaces, rather than merely appends, the client forwarding header.
 5. Configure the platform health check as `GET /api/ready`. `GET /api/health` is the liveness endpoint.
 
 This JSON persistence design supports one application replica. For horizontal scaling, replace the state, configuration, and user files with a shared transactional database before increasing the replica count.
@@ -91,7 +91,7 @@ The sketch is at `Firmware/heatsafe_node.ino`. Install the Adafruit BME280 Libra
 - `SENSOR_API_KEY`
 - a unique `NODE_ID` and node location
 
-For an internet-hosted server, use HTTPS and configure `WiFiClientSecure` with the deployment host's CA certificate before field use. Plain HTTP is suitable only on a trusted, isolated LAN. Hardware wiring, battery calibration, TLS certificate handling, and radio reliability must be field-tested before relying on the alarm for safety decisions.
+The firmware defaults to HTTPS, a configured root CA, and synchronized network time. HTTP requires explicit `ALLOW_INSECURE_HTTP_FOR_BENCH_TEST` opt-in and is only for isolated bench tests. The independent indicator task retains the last valid server alarm command during network failures; when no heat LED command is active, a slow LED blink indicates communication/sensor failure. This is an engineering default pending city approval, not autonomous offline heat detection. Compile, flash and test hardware wiring, alarm timing during outages, battery calibration, certificate/time failures and recovery before relying on it. `SAMPLE_INTERVAL_MS` remains a firmware constant; web settings do not remotely change device sampling.
 
 ## Operational notes
 

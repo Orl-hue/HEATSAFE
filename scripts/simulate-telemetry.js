@@ -10,7 +10,8 @@
 
 const DEFAULT_URL = process.env.HEATSAFE_URL || 'http://localhost:3000';
 const DEFAULT_INTERVAL_MS = Number(process.env.HEATSAFE_INTERVAL_MS) || 10000;
-const SENSOR_API_KEY = process.env.SENSOR_API_KEY || 'dev-sensor-key-change-me';
+const SENSOR_API_KEY = process.env.SENSOR_API_KEY;
+if (!SENSOR_API_KEY) throw new Error('Set SENSOR_API_KEY on both the simulator and server before sending telemetry');
 
 function parseArgs() {
   const args = process.argv.slice(2);

@@ -3,11 +3,11 @@ import { Line } from 'react-chartjs-2';
 import '../lib/chartSetup.js';
 
 function finiteValues(values = []) {
-  return values.map(Number).filter(Number.isFinite);
+  return values.filter(Number.isFinite);
 }
 
 function formatValue(value, unit) {
-  if (!Number.isFinite(Number(value))) return '—';
+  if (!Number.isFinite(value)) return '—';
   const number = Number(value);
   const decimals = Number.isInteger(number) ? 0 : 1;
   return `${number.toFixed(decimals)}${unit}`;
@@ -76,8 +76,8 @@ const weatherBandsPlugin = {
   },
 };
 
-const nowLinePlugin = {
-  id: 'weatherNowLine',
+const latestLinePlugin = {
+  id: 'weatherLatestLine',
   afterDraw(chart) {
     const dataset = chart.data.datasets[0];
     const meta = chart.getDatasetMeta(0);
@@ -96,8 +96,8 @@ const nowLinePlugin = {
     ctx.setLineDash([]);
     ctx.fillStyle = '#F8FAFC';
     ctx.font = '700 9px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('NOW', point.x, chartArea.top + 9);
+    ctx.textAlign = 'right';
+    ctx.fillText('LATEST', point.x, chartArea.top + 9);
     ctx.restore();
   },
 };
@@ -226,7 +226,7 @@ export default function HistoricalTrendChart({
         },
       },
     },
-  }), [color, dangerThreshold, extremeThreshold, isHeatIndex, primary, unit, yBounds]);
+  }), [color, dangerThreshold, extremeThreshold, isHeatIndex, primary, unit, yBounds, labels]);
 
   const riskText = isHeatIndex && values.length
     ? Number(values[values.length - 1]) >= extremeThreshold
@@ -266,7 +266,7 @@ export default function HistoricalTrendChart({
           <Line
             data={chartData}
             options={options}
-            plugins={[weatherBandsPlugin, nowLinePlugin]}
+            plugins={[weatherBandsPlugin, latestLinePlugin]}
           />
         ) : (
           <div className="hist-empty">

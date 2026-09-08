@@ -1,3 +1,4 @@
+const { extractTelemetry } = require('../lib/telemetryInput');
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -44,15 +45,9 @@ function validateStatePayload(payload) {
 
 function validateSensorsPayload(payload) {
   if (!isPlainObject(payload)) return { ok: false, error: 'Payload must be a JSON object' };
-  const nested = isPlainObject(payload.telemetry)
-    ? payload.telemetry
-    : isPlainObject(payload.sensor)
-    ? payload.sensor
-    : isPlainObject(payload.device)
-    ? payload.device
-    : {};
-  const value = (longName, shortName = longName) =>
-    payload[longName] ?? payload[shortName] ?? nested[longName] ?? nested[shortName];
+  let fields;
+  try { fields = extractTelemetry(payload); } catch (error) { return { ok: false, error: error.message }; }
+  const value = longName => fields[longName];
   const nodeId = value('nodeId', 'id');
   if (typeof nodeId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(nodeId)) {
     return { ok: false, error: "Payload must include a valid node identifier (nodeId or id)" };
@@ -72,12 +67,12 @@ function validateSensorsPayload(payload) {
   ];
   for (const [longName, shortName, min, max, required] of numericFields) {
     const candidate = value(longName, shortName);
-    if (candidate === undefined || candidate === null || candidate === '') {
+    if (candidate === undefined || candidate === null) {
       if (required) return { ok: false, error: `'${longName}' is required` };
       continue;
     }
-    const number = Number(candidate);
-    if (!Number.isFinite(number) || number < min || number > max) {
+    const number = candidate;
+    if (typeof number !== 'number' || !Number.isFinite(number) || number < min || number > max) {
       return { ok: false, error: `'${longName}' must be a finite number between ${min} and ${max}` };
     }
   }
@@ -147,8 +142,8 @@ function validateAccountPayload(payload) {
   if (typeof payload.currentPassword !== 'string' || !payload.currentPassword) {
     return { ok: false, error: "'currentPassword' is required" };
   }
-  if (typeof payload.newPassword !== 'string' || payload.newPassword.length < 12 || payload.newPassword.length > 1024) {
-    return { ok: false, error: "'newPassword' must contain between 12 and 1024 characters" };
+  if (typeof payload.newPassword !== 'string' || payload.newPassword.length < 12 || payload.newPassword.length > 128) {
+    return { ok: false, error: "'newPassword' must contain between 12 and 128 characters" };
   }
   return { ok: true };
 }

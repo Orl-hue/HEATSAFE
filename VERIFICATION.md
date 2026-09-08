@@ -1,22 +1,36 @@
 # System verification
 
-Verified against the current local build on 2026-09-07.
+Verified against the current local build on 2026-09-09.
 
 ## Results
 
 | Measure | Result | Meaning |
 | --- | --- | --- |
-| Automated software checks | 26 passed / 26 run (100%) | The tested scenarios pass; this is not a system reliability or prediction-accuracy percentage. |
+| Automated software checks | 34 passed / 34 run (100%) | The tested scenarios pass; this is not a system reliability or prediction-accuracy percentage. |
 | Production frontend build | Passed | Vite can compile the current application. |
-| Browser UI checks | 90 assertions passed | Chrome; 1440/390/320px; intercepted synthetic fixtures, role visibility and selected interactions. Not a full accessibility or live-system acceptance test. |
+| Browser UI checks | 111 assertions passed | Chrome; 1440/390/320px; three staff roles; includes polling from connected to failed to recovered, missing optional readings, historical canvas labels and selected interactions. Intercepted fixtures, not full accessibility or live acceptance. |
 | Retrospective forecast accuracy | Not measurable yet | No per-node history or matching future observations were available. |
 | Real hardware and alert delivery | Not measured in this run | The integration tests use isolated test data, with external notifications disabled. |
 | Encrypted recovery | Isolated restore and scheduled-startup snapshot passed | Wrong keys/tampering/existing restore targets are rejected. Off-host storage and a witnessed full-service recovery drill remain pending. |
-| Production dependency audit | `npm audit --omit=dev --json` reported 0 known vulnerabilities | Registry advisory result for this installed dependency tree; not a penetration test or guarantee of no vulnerabilities. |
+| Production dependency audit | Fresh online `npm audit --omit=dev --json` reported 0 after targeted updates | Earlier results missed advisories. Publisher advisories were also checked; registry scans are not security clearance. |
+| Full dependency audit | Fresh online `npm audit --json` reported 0 | Includes build tooling; browserslist, nanoid and postcss were updated within existing allowed ranges and the frontend rebuilt. |
 
 The synthetic Random Forest's old R-squared score is not the success rate of this system. The operational forecast uses timestamped temperature/humidity trends and the heat-index equation. Prediction alerts remain disabled pending validation.
 
-Tagum CDRRMO deployment acceptance remains open. See `TAGUM_CDRRMO_READINESS.md`. Additional checks cover explicit coordinates, category boundaries, report timestamps/provenance and CSV formula protection. Firmware location changes were reviewed but not compiled or field-tested.
+Tagum CDRRMO deployment acceptance remains open. See `TAGUM_CDRRMO_READINESS.md`. Additional checks cover explicit coordinates, category boundaries, report timestamps/provenance and CSV formula protection. Firmware changes (including the independent indicator task, response validation, TLS/time checks and hold-last-command behavior) have NOT been compiled, flashed or field-tested; Arduino CLI is not installed. These do not establish autonomous offline heat detection.
+
+## September 9 hardening verification
+
+- Telemetry aliases and nested containers share one extractor across validation, normalization and response lookup. Conflicts, numeric strings, booleans and arrays are rejected. Missing optional readings remain null instead of borrowing another node's values.
+- Cached UI nodes and export rows become offline on API failure; observation values/timestamps are preserved as history. Missing pressure/battery/solar remains unknown and chart helpers do not convert null to zero.
+- Historical charts mark their endpoint LATEST, not NOW, and label recorded minute data explicitly. Browser checks capture canvas labels to guard against regression.
+- Development binds to `127.0.0.1`; Compose publishes raw HTTP only to host loopback. Missing sensor keys reject ingestion, including the old documented fallback. The login limiter has a bounded identity map without evicting active limits.
+- A regression test performed 30 audit appends with incident/outbox reads and observed zero full journal reads. External incomplete writes still fail both reads and appends. This is not a throughput benchmark; memory growth and single-process limitations remain.
+- Nodemailer 10.0.1 passes offline MIME composition; SheetJS 0.20.3 passes spreadsheet export/round-trip and text-vs-formula checks. Scoped UUID 11.1.1 overrides for gaxios 6.7.1 and teeny-request 9.0.0 preserve their CommonJS `v4()` use; brace-expansion was updated within its existing allowed range. Revisit overrides when upstream clients update. No live SMTP/Firebase compatibility drill was performed.
+
+Publisher references: [Nodemailer](https://nodemailer.com/), [SheetJS official distribution](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/), [UUID patched release](https://github.com/uuidjs/uuid/releases/tag/v11.1.1), [brace-expansion advisory](https://github.com/advisories/GHSA-rgw5-rvv9-x895), [ESP-IDF task documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/freertos_idf.html).
+
+Local activation remains development-only. The sensor key and protected backup key/destination are unconfigured. No production HTTPS host, approved city procedures, witnessed recovery/contact drill, or calibrated hardware acceptance has been provisioned. Health/readiness HTTP success does not close these gates.
 
 ## Improvements verified
 

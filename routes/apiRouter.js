@@ -7,6 +7,7 @@ const {
 } = require("../validation/validation");
 const { sendAlertEmail, resolveRecipients } = require("../lib/email");
 const auth = require("../lib/auth");
+const { extractTelemetry } = require('../lib/telemetryInput');
 const operations = require('../lib/operations');
 const { createBackup, backupKey } = require('../lib/backup');
 const { clientIp, createRateLimiter, hasValidSensorKey } = require('../lib/security');
@@ -371,9 +372,7 @@ function createApiRouter({
 
       try {
         const updatedState = await applyIncomingTelemetry(payload);
-        const nodeId = payload.nodeId || payload.id || payload.telemetry?.nodeId ||
-          payload.telemetry?.id || payload.sensor?.nodeId || payload.sensor?.id ||
-          payload.device?.nodeId || payload.device?.id;
+        const { nodeId } = extractTelemetry(payload);
         const node = updatedState.nodes.find((entry) => entry.id === nodeId);
         return sendJson(res, 200, {
           ok: true,
@@ -417,9 +416,7 @@ function createApiRouter({
 
       try {
         const updatedState = await applyIncomingTelemetry(payload);
-        const nodeId = payload.nodeId || payload.id || payload.telemetry?.nodeId ||
-          payload.telemetry?.id || payload.sensor?.nodeId || payload.sensor?.id ||
-          payload.device?.nodeId || payload.device?.id;
+        const { nodeId } = extractTelemetry(payload);
         const node = updatedState.nodes.find((entry) => entry.id === nodeId);
         return sendJson(res, 200, {
           ok: true,

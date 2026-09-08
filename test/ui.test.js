@@ -1,6 +1,35 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+test('charts and trends never turn absent optional readings into zero', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const code = fs.readFileSync(path.join(__dirname, '../src/lib/helpers.js'), 'utf8');
+  const helpers = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+  const history = { sampledAt: [new Date(Date.now() - 120000).toISOString(), new Date(Date.now() - 60000).toISOString()], pressure: [null, 1000], solar: [null, false] };
+  assert.deepEqual(helpers.getRealWindow(history, 'pressure', 24).data, [1000]);
+  assert.deepEqual(helpers.getHourlyWindow(history, 'pressure', 24).data, [1000]);
+  assert.deepEqual(helpers.aggregateHistoryByRange(history, 'weekly', 42, 'pressure').data, [1000]);
+  assert.equal(helpers.computeRealTrend(history, 'pressure', 1000).direction, null);
+  assert.deepEqual(helpers.getRealWindow(history, 'solar', 24).data, [0]);
+});
+
+test('connection loss marks every cached node offline without losing history, and recovery restores status', async () => {
+  const { connectionAwareNodes } = await import('../src/lib/operationsUi.mjs');
+  const nodes = [{ id: 'a', status: 'online', cat: 'danger', hi: 44, lastSeen: '2026-09-09T01:00:00Z' },
+    { id: 'b', status: 'low-battery', cat: 'extreme', hi: 54 }];
+  const disconnected = connectionAwareNodes(nodes, { status: 'offline' });
+  assert.ok(disconnected.every(node => node.status === 'offline' && node.cat === 'offline'));
+  assert.equal(disconnected[0].lastSeen, nodes[0].lastSeen);
+  assert.equal(disconnected[0].hi, 44);
+  assert.equal(nodes[0].status, 'online');
+  assert.equal(connectionAwareNodes(nodes, { status: 'online' }), nodes);
+  const { buildReportRows } = await import('../src/lib/reporting.mjs');
+  assert.ok(buildReportRows(disconnected, '2026-09-09T02:00:00Z').every(row => row[4] === 'offline'));
+  // All consumers, including report exports, receive this same derived node list.
+  assert.ok(connectionAwareNodes(nodes, null).every(node => node.status === 'offline'));
+});
+
 test('incident UI counts records by workflow status and prioritizes overdue work', async () => {
   const { summarizeIncidents, filterIncidents } = await import('../src/lib/operationsUi.mjs');
   const entries = [

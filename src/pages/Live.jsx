@@ -20,9 +20,9 @@ export default function Live() {
             <div className="stat-sub">Last received: {timeAgo(n.lastSeen)}{n.status === 'offline' ? ' · historical reading' : ''}</div>
             <div className="live-row"><span className="lbl"><Icon name="thermo" />Temperature</span><span className="val">{n.temp} °C</span></div>
             <div className="live-row"><span className="lbl"><Icon name="droplet" />Humidity</span><span className="val">{n.hum} %</span></div>
-            <div className="live-row"><span className="lbl"><Icon name="gauge" />Pressure</span><span className="val">{n.pres} hPa</span></div>
-            <div className="live-row"><span className="lbl"><Icon name="battery" />Battery</span><span className="val">{n.batt} %</span></div>
-            <div className="live-row"><span className="lbl"><Icon name="sun" />Solar</span><span className="val">{n.solar ? 'Charging' : 'Idle'}</span></div>
+            <div className="live-row"><span className="lbl"><Icon name="gauge" />Pressure</span><span className="val">{Number.isFinite(n.pres) ? `${n.pres} hPa` : 'Unknown'}</span></div>
+            <div className="live-row"><span className="lbl"><Icon name="battery" />Battery</span><span className="val">{Number.isFinite(n.batt) ? `${n.batt} %` : 'Unknown'}</span></div>
+            <div className="live-row"><span className="lbl"><Icon name="sun" />Solar</span><span className="val">{typeof n.solar === 'boolean' ? (n.solar ? 'Charging' : 'Idle') : 'Unknown'}</span></div>
             <div className="live-row">
               <span className="lbl"><Icon name={n.status === 'offline' ? 'wifioff' : 'wifi'} />Status</span>
               <span className={`badge ${n.status === 'online' ? 'b-success' : n.status === 'low-battery' ? 'b-warning' : 'b-danger'}`}>{n.status}</span>

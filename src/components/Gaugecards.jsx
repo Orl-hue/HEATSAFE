@@ -86,7 +86,8 @@ export function HumidityBars({ value, recentValues }) {
 }
 
 export function BatteryDonut({ value, sub }) {
-  const pct = Math.max(0, Math.min(100, value));
+  const known = Number.isFinite(value);
+  const pct = known ? Math.max(0, Math.min(100, value)) : 0;
   const color = pct <= 20 ? 'var(--danger)' : pct <= 50 ? 'var(--warning)' : 'var(--success)';
 
   return (
@@ -101,7 +102,7 @@ export function BatteryDonut({ value, sub }) {
           width: 52, height: 52, borderRadius: '50%', background: 'var(--card)',
           display: 'flex', alignItems: 'center', justifyContent: 'center'
         }}>
-          <span style={{ fontSize: 15, fontWeight: 500, color: 'var(--text)' }}>{pct}%</span>
+          <span style={{ fontSize: known ? 15 : 11, fontWeight: 500, color: 'var(--text)' }}>{known ? `${pct}%` : 'Unknown'}</span>
         </div>
       </div>
       <div className="stat-sub" style={{ textAlign: 'center', marginTop: 8 }}>{sub}</div>

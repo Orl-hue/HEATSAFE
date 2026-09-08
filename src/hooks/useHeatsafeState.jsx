@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { fetchState, pushState as pushStateApi, AuthError } from '../lib/api.js';
 import { useAuth } from './useAuth.jsx';
+import { connectionAwareNodes } from '../lib/operationsUi.mjs';
 
 const DEFAULT_STATE = {
   live: { temperature: 34.8, humidity: 71, pressure: 1009, heatIndex: 42.5, battery: 92, solar: true, signal: 87 },
@@ -186,7 +187,8 @@ export function HeatsafeProvider({ children }) {
   const prediction = state.connection.status === 'offline'
     ? { ...state.prediction, available: false, status: 'stale', reason: 'Forecast unavailable while telemetry is disconnected.', temperature: null, humidity: null, heatIndex: null }
     : state.prediction;
-  const value = { ...state, prediction, refresh, pushState: push, saveThresholds };
+  const nodes = connectionAwareNodes(state.nodes, state.connection);
+  const value = { ...state, nodes, prediction, refresh, pushState: push, saveThresholds };
   return <HeatsafeContext.Provider value={value}>{children}</HeatsafeContext.Provider>;
 }
 

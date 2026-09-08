@@ -1,5 +1,15 @@
 # HEATSAFE — changes in this drop
 
+## Security and reliability hardening — 9 September 2026
+
+- Unified strict telemetry parsing; rejected conflicting aliases and numeric coercion; removed cross-node defaults for missing optional fields.
+- Corrected disconnected cached-node status across monitoring and exports, and unknown-value handling in battery/pressure/solar displays and historical charts.
+- Restricted development and Compose HTTP exposure to loopback; removed fallback sensor authentication and bounded rate-limit storage.
+- Cached verified journal events and incrementally rebuilt incident/outbox state while retaining checks on detected external changes.
+- Updated email/spreadsheet libraries and targeted vulnerable transitive dependencies, with offline compatibility regressions.
+- Added independent firmware indicator timing, strict response validation, hold-last-command fault behavior and HTTPS-by-default. Firmware compilation and physical acceptance remain pending.
+- Removed the misleading NOW marker from historical charts. Verified 34 automated tests, 111 mocked browser assertions, frontend build and fresh full/production dependency audits. These are software checks, not government acceptance or real-world reliability percentages. See VERIFICATION.md.
+
 ## Operational UI — 7 September 2026
 
 - Added responsive navigation, keyboard-operable controls, page focus/title updates, consistent PHT/data-freshness context and explicit acceptance-pending/source labels.

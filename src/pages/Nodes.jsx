@@ -65,9 +65,9 @@ export default function Nodes({ initialSearch }) {
                 <td>{n.name}</td>
                 <td>{n.temp} °C</td>
                 <td>{n.hum} %</td>
-                <td>{n.pres} hPa</td>
-                <td>{n.batt} %</td>
-                <td>{n.solar ? 'Yes' : 'No'}</td>
+                <td>{Number.isFinite(n.pres) ? `${n.pres} hPa` : 'Unknown'}</td>
+                <td>{Number.isFinite(n.batt) ? `${n.batt} %` : 'Unknown'}</td>
+                <td>{typeof n.solar === 'boolean' ? (n.solar ? 'Yes' : 'No') : 'Unknown'}</td>
                 <td>
                   {n.buzzer ? (
                     <span className="badge b-extreme">LED + buzzer</span>

@@ -51,6 +51,10 @@
 #include <Wire.h>
 #include <Adafruit_Sensor.h>
 #include <Adafruit_BME280.h>
+#include <atomic>
+#include <time.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 // ---------------------------------------------------------------
 // CONFIGURATION — edit these per deployment
@@ -59,8 +63,10 @@ const char* WIFI_SSID       = "YOUR_WIFI_SSID";
 const char* WIFI_PASSWORD   = "YOUR_WIFI_PASSWORD";
 
 // Base URL of the HEATSAFE backend (server.js). No trailing slash.
-// e.g. "http://192.168.1.50:3000" on a LAN, or your deployed HTTPS host.
-const char* SERVER_BASE_URL = "http://192.168.1.50:3000";
+// Use the deployed HTTPS host. HTTP requires the explicit bench-test flag below.
+const char* SERVER_BASE_URL = "https://REPLACE_WITH_DEPLOYED_HOST";
+// Explicit opt-in for isolated bench testing only. Never enable in the field.
+const bool ALLOW_INSECURE_HTTP_FOR_BENCH_TEST = false;
 
 // Must exactly match the backend's SENSOR_API_KEY environment variable.
 // Use a unique random value of at least 32 characters in production.
@@ -85,7 +91,8 @@ const float NODE_LAT = 0;
 const float NODE_LNG = 0;
 
 // How often to sample + report, in milliseconds. 60s matches the
-// dashboard's default samplingInterval setting.
+// dashboard's default samplingInterval setting. Web settings do not reconfigure
+// this constant; keep it aligned with server freshness settings when flashing.
 const unsigned long SAMPLE_INTERVAL_MS = 60UL * 1000UL;
 
 // ---------------------------------------------------------------
@@ -106,8 +113,9 @@ const float BATTERY_MAX_V         = 4.2f; // ~100%
 Adafruit_BME280 bme; // I2C
 
 unsigned long lastSampleAt = 0;
-bool buzzerActive = false;
-unsigned long lastBuzzerToggleAt = 0;
+// Atomic command snapshot: bit 0 LED, bit 1 buzzer, bit 2 communication/sensor fault.
+// On failure hold the last command; this is NOT autonomous offline heat detection.
+std::atomic<unsigned int> indicatorState{4};
 const unsigned long BUZZER_INTERMITTENT_MS = 400; // beep period for "extreme"
 
 void connectWiFi() {
@@ -115,11 +123,7 @@ void connectWiFi() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
   Serial.print("Connecting to Wi-Fi");
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 20000) {
-    delay(400);
-    Serial.print(".");
-  }
+  // WiFi.begin starts association asynchronously; never wait here for 20 seconds.
   Serial.println();
 
   if (WiFi.status() == WL_CONNECTED) {
@@ -165,56 +169,63 @@ int rssiToSignalPercent(int rssi) {
 // lib/telemetry.js normalizeTelemetryPayload). The device does not
 // re-derive PAGASA thresholds itself — that logic stays server-side, this
 // firmware just obeys it.
-void applyIndicatorState(JsonDocument& doc) {
+bool applyIndicatorState(JsonDocument& doc) {
   JsonObject node = doc["node"].as<JsonObject>();
-  bool led = node["led"] | false;
-  bool buzzer = node["buzzer"] | false;
-
-  digitalWrite(PIN_LED, led ? HIGH : LOW);
-  buzzerActive = buzzer;
-
-  if (!buzzerActive) {
-    digitalWrite(PIN_BUZZER, LOW);
+  if (node.isNull() || !node["id"].is<const char*>() ||
+      strcmp(node["id"].as<const char*>(), NODE_ID) != 0 ||
+      !node["led"].is<bool>() || !node["buzzer"].is<bool>()) {
+    indicatorState.fetch_or(4);
+    Serial.println("Invalid node response; retaining last alarm command.");
+    return false;
   }
+  bool led = node["led"].as<bool>();
+  bool buzzer = node["buzzer"].as<bool>();
+  indicatorState.store((led ? 1U : 0U) | (buzzer ? 2U : 0U));
 
   Serial.printf("Indicator state -> LED: %s, buzzer: %s\n",
                 led ? "ON" : "off", buzzer ? "ON (intermittent)" : "off");
+  return true;
 }
 
-// Non-blocking intermittent beep for the "extreme" alarm state — called
-// every loop() iteration so it keeps beeping between telemetry cycles
-// without delay()-blocking the rest of the sketch.
-void serviceBuzzer() {
-  if (!buzzerActive) return;
-
-  unsigned long now = millis();
-  if (now - lastBuzzerToggleAt >= BUZZER_INTERMITTENT_MS) {
-    lastBuzzerToggleAt = now;
-    digitalWrite(PIN_BUZZER, !digitalRead(PIN_BUZZER));
+// Independent task keeps the last commanded alarm timing alive through network
+// waits. Only this task writes indicators after initialization.
+void indicatorTask(void*) {
+  for (;;) {
+    const unsigned int command = indicatorState.load();
+    const unsigned long now = millis();
+    const bool fault = (command & 4U) || WiFi.status() != WL_CONNECTED;
+    // Engineering fault indication: slow LED blink only when no heat LED command
+    // is active. City approval and physical timing tests are required before use.
+    digitalWrite(PIN_LED, ((command & 1U) || (fault && (now / 1000UL) % 2UL)) ? HIGH : LOW);
+    digitalWrite(PIN_BUZZER, ((command & 2U) && (now / BUZZER_INTERMITTENT_MS) % 2UL) ? HIGH : LOW);
+    vTaskDelay(pdMS_TO_TICKS(20));
   }
 }
 
 void sampleAndReport() {
+  // Read the sensor even while disconnected. Do not invent a new alarm command
+  // from these readings until a city-approved offline alarm policy is implemented.
+  float temperature = bme.readTemperature();
+  float humidity = bme.readHumidity();
+  float pressure = bme.readPressure() / 100.0f;
+  if (!isfinite(temperature) || temperature < -50 || temperature > 80 ||
+      !isfinite(humidity) || humidity < 0 || humidity > 100 ||
+      !isfinite(pressure) || pressure < 300 || pressure > 1200) {
+    indicatorState.fetch_or(4);
+    Serial.println("Invalid sensor reading; retaining last alarm command.");
+    return;
+  }
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("Wi-Fi not connected — attempting reconnect before this cycle.");
     connectWiFi();
-    if (WiFi.status() != WL_CONNECTED) return;
-  }
-
-  float temperature = bme.readTemperature();       // °C
-  float humidity = bme.readHumidity();              // %
-  float pressure = bme.readPressure() / 100.0f;      // hPa
-
-  if (isnan(temperature) || isnan(humidity)) {
-    Serial.println("BME280 read failed — skipping this cycle.");
-    return;
+    if (WiFi.status() != WL_CONNECTED) { indicatorState.fetch_or(4); return; }
   }
 
   int battery = readBatteryPercent();
   bool solar = readSolarCharging();
   int signalPct = rssiToSignalPercent(WiFi.RSSI());
 
-  StaticJsonDocument<256> payload;
+  StaticJsonDocument<512> payload;
   payload["nodeId"] = NODE_ID;
   payload["name"] = NODE_NAME;
   if (NODE_LOCATION_CONFIGURED) {
@@ -240,15 +251,27 @@ void sampleAndReport() {
   bool began = false;
   if (url.startsWith("https://")) {
     if (strstr(TLS_ROOT_CA, "REPLACE_WITH") != nullptr) {
+      indicatorState.fetch_or(4);
       Serial.println("TLS root CA is not configured — refusing insecure HTTPS request.");
+      return;
+    }
+    if (time(nullptr) < 1704067200) {
+      indicatorState.fetch_or(4);
+      Serial.println("Waiting for network time before validating TLS certificate.");
       return;
     }
     secureClient.setCACert(TLS_ROOT_CA);
     began = http.begin(secureClient, url);
   } else {
+    if (!ALLOW_INSECURE_HTTP_FOR_BENCH_TEST || !url.startsWith("http://")) {
+      indicatorState.fetch_or(4);
+      Serial.println("Refusing insecure sensor-key transmission.");
+      return;
+    }
     began = http.begin(plainClient, url);
   }
   if (!began) {
+    indicatorState.fetch_or(4);
     Serial.println("Unable to initialize HTTP client.");
     return;
   }
@@ -265,15 +288,17 @@ void sampleAndReport() {
     DeserializationError err = deserializeJson(responseDoc, responseBody);
 
     if (!err) {
-      applyIndicatorState(responseDoc);
+      if (applyIndicatorState(responseDoc)) Serial.println("Telemetry and alarm command confirmed.");
     } else {
+      indicatorState.fetch_or(4);
       Serial.print("Failed to parse server response: ");
       Serial.println(err.c_str());
     }
 
-    Serial.printf("Reported OK — temp=%.1fC hum=%.0f%% batt=%d%%\n",
+    Serial.printf("HTTP 200 — temp=%.1fC hum=%.0f%% batt=%d%%; command validity logged above\n",
                   temperature, humidity, battery);
   } else {
+    indicatorState.fetch_or(4);
     Serial.printf("POST /api/sensors failed, HTTP status %d\n", statusCode);
   }
 
@@ -290,6 +315,13 @@ void setup() {
   digitalWrite(PIN_LED, LOW);
   digitalWrite(PIN_BUZZER, LOW);
 
+  // Independent task preserves alarm cadence during blocking HTTP/TLS calls.
+  if (xTaskCreate(indicatorTask, "indicators", 2048, nullptr, 2, nullptr) != pdPASS) {
+    Serial.println("Cannot start indicator task; halting with fault LED.");
+    digitalWrite(PIN_LED, HIGH);
+    while (true) delay(1000);
+  }
+
   Wire.begin();
   if (!bme.begin(0x76)) { // try the common secondary address if 0x77 fails
     if (!bme.begin(0x77)) {
@@ -299,6 +331,7 @@ void setup() {
   }
 
   connectWiFi();
+  configTime(0, 0, "pool.ntp.org", "time.google.com");
 
   // Report immediately on boot, then settle into the normal interval.
   sampleAndReport();
@@ -306,8 +339,6 @@ void setup() {
 }
 
 void loop() {
-  serviceBuzzer();
-
   if (millis() - lastSampleAt >= SAMPLE_INTERVAL_MS) {
     sampleAndReport();
     lastSampleAt = millis();

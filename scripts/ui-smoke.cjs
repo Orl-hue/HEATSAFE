@@ -23,7 +23,16 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
     for (const role of ['administrator', 'viewer', 'operator']) {
       const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
       const page = await context.newPage();
+      await page.addInitScript(() => {
+        window.__chartLabels = [];
+        const original = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+          if (text === 'NOW' || text === 'LATEST') window.__chartLabels.push(text);
+          return original.call(this, text, ...args);
+        };
+      });
       let incidents = freshIncidents();
+      let connectionMode = 'historical';
       const writes = [];
       page.on('pageerror', error => errors.push(`${role}: ${error.message}`));
       await context.route('**/*', async route => {
@@ -35,7 +44,14 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
         let body;
         switch (url.pathname) {
           case '/api/me': body = { authenticated: true, username: `test-${role}`, role }; break;
-          case '/api/state': body = state; break;
+          case '/api/state':
+            if (connectionMode === 'failed') return route.abort('connectionfailed');
+            body = connectionMode === 'fresh' ? { ...state,
+              live: { ...state.live, battery: null },
+              nodes: nodes.map(node => ({ ...node, status: 'online', cat: 'caution', lastSeen: iso(0), batt: null, pres: null, solar: null })),
+              connection: { status: 'online', lastTelemetryAt: iso(0) },
+            } : state;
+            break;
           case '/api/settings': body = { notifications: { dangerAlerts: false, extremeAlerts: false }, recipients: { extra: [] } }; break;
           case '/api/users': body = { users: [{ username: `test-${role}`, role, active: true }] }; break;
           case '/api/audit': body = { events: [{ sequence: 1, actor: 'test-administrator', action: 'test.event', time: iso(-30), details: { message: 'Synthetic browser test only', long: 'x'.repeat(150) } }] }; break;
@@ -93,6 +109,23 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
       assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
       checks++;
       if (role === 'administrator') await page.screenshot({ path: path.join(folder, 'administrator-dashboard-light.png'), fullPage: true });
+      assert.equal(await page.evaluate(() => window.__chartLabels.includes('NOW')), false, 'historical endpoint must not claim NOW');
+      assert.equal(await page.evaluate(() => window.__chartLabels.includes('LATEST')), true);
+      checks += 2;
+      // Reproduce a real polling transition, not just a pre-offline fixture.
+      connectionMode = 'fresh';
+      await page.getByText('Live telemetry connected', { exact: true }).waitFor();
+      assert.equal(await page.getByText('Unknown', { exact: true }).count(), 1, 'missing battery is not NaN or zero');
+      await nav.getByRole('button', { name: 'Live monitoring', exact: true }).click();
+      await page.locator('.live-row .badge').filter({ hasText: /^online$/ }).waitFor();
+      assert.equal(await page.getByText('Unknown', { exact: true }).count(), 3, 'missing battery, pressure and solar stay unknown');
+      connectionMode = 'failed';
+      await page.getByText('Telemetry offline', { exact: true }).waitFor();
+      assert.equal(await page.locator('.live-row .badge').textContent(), 'offline');
+      assert.match(await page.locator('.stat-sub').first().textContent(), /historical reading/);
+      connectionMode = 'fresh';
+      await page.locator('.live-row .badge').filter({ hasText: /^online$/ }).waitFor();
+      checks += 5;
       await context.close();
     }
     assert.deepEqual(errors, []);

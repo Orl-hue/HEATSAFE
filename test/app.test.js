@@ -85,6 +85,43 @@ test('production configuration fails closed when required secrets are absent', (
   }
 });
 
+test('development binds locally and an absent sensor secret never accepts the old fallback', () => {
+  const { hasValidSensorKey, createRateLimiter } = require('../lib/security');
+  assert.equal(validateRuntimeConfig().host, '127.0.0.1');
+  const previous = process.env.SENSOR_API_KEY;
+  try {
+    delete process.env.SENSOR_API_KEY;
+    assert.equal(hasValidSensorKey({ headers: { 'x-api-key': 'dev-sensor-key-change-me' } }), false);
+    assert.equal(hasValidSensorKey({ headers: {} }), false);
+  } finally { process.env.SENSOR_API_KEY = previous; }
+  const consume = createRateLimiter({ max: 1, windowMs: 60000 });
+  for (let i = 0; i < 5000; i++) assert.equal(consume(`ip-${i}`).allowed, true);
+  assert.equal(consume('new-identity').allowed, false);
+  assert.equal(consume('ip-0').allowed, false);
+});
+
+test('telemetry validates and normalizes identical fields without coercion or cross-node defaults', () => {
+  const reading = { nodeId: 'STRICT-01', temperature: 32, humidity: 60 };
+  for (const field of ['temperature', 'humidity', 'battery', 'signal', 'pressure', 'lat', 'lng']) {
+    for (const value of [true, false, [], [32], '32', '', {}]) {
+      const payload = { ...reading, [field]: value };
+      assert.equal(validateSensorsPayload(payload).ok, false, `${field}: ${JSON.stringify(value)}`);
+      assert.throws(() => normalizeTelemetryPayload(payload, {}));
+    }
+  }
+  for (const payload of [
+    { ...reading, temp: 33 }, { ...reading, telemetry: { temperature: 33 } },
+    { ...reading, telemetry: [], sensor: {} }, { ...reading, telemetry: {} , sensor: {} },
+    { ...reading, id: 'OTHER' }, { ...reading, device: null },
+  ]) assert.equal(validateSensorsPayload(payload).ok, false);
+  const normalized = normalizeTelemetryPayload({ sensor: { id: 'STRICT-01', temp: 32, hum: 60 } }, {
+    live: { pressure: 1000, battery: 99, signal: 100, solar: true },
+  });
+  assert.equal(normalized.node.temp, 32);
+  for (const field of ['pres', 'batt', 'signal', 'solar', 'lat', 'lng', 'coordinateSystem']) assert.equal(normalized.node[field], null);
+  assert.equal(normalized.node.status, 'online');
+});
+
 test('validation rejects unsafe telemetry and settings', () => {
   assert.equal(validateSensorsPayload({ nodeId: 'HS-01', temperature: 34.2, humidity: 70 }).ok, true);
   assert.equal(validateSensorsPayload({ nodeId: '../bad', temperature: 34.2, humidity: 70 }).ok, false);
@@ -217,6 +254,38 @@ test('journal rejects edits and incomplete writes instead of silently resetting 
   assert.ok(ops.verifyJournal(raw).length > 0);
   assert.throws(() => ops.verifyJournal(raw.replace('incident.opened', 'incident.erased')), /integrity/);
   assert.throws(() => ops.verifyJournal(raw.slice(0, -1)), /Incomplete/);
+});
+
+test('journal caching avoids full reads after appends but revalidates external changes', () => {
+  const ops = require('../lib/operations');
+  const file = path.join(dataDir, 'operations.jsonl');
+  ops.readJournal();
+  const originalRead = fs.readFileSync;
+  let reads = 0;
+  fs.readFileSync = function (target, ...args) {
+    if (target === file) reads++;
+    return originalRead.call(this, target, ...args);
+  };
+  try {
+    for (let index = 0; index < 30; index++) {
+      ops.audit('test', 'test.cache', { index });
+      ops.incidents();
+      require('../lib/outbox').jobs();
+    }
+    assert.equal(reads, 0, 'own appends and projections must not re-read the journal');
+    const entries = ops.readJournal();
+    assert.equal(Object.isFrozen(entries.at(-1).details), true);
+    entries.pop();
+    assert.equal(ops.readJournal().length, entries.length + 1);
+    const raw = originalRead(file, 'utf8');
+    try {
+      fs.appendFileSync(file, '{"incomplete":');
+      assert.throws(() => ops.readJournal(), /Incomplete/);
+      assert.throws(() => ops.audit('test', 'must.not.append'), /Incomplete/);
+    } finally { fs.writeFileSync(file, raw); }
+    assert.equal(ops.readJournal().length, entries.length + 1);
+    assert.ok(reads >= 3);
+  } finally { fs.readFileSync = originalRead; }
 });
 
 test('encrypted backups restore all stores and reject wrong keys, tampering and existing targets', () => {

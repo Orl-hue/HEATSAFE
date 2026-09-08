@@ -62,9 +62,9 @@ export function getRealWindow(history, key, hoursBack) {
   for (let i = 0; i < sampledAt.length; i++) {
     const ts = sampledAt[i];
     const t = new Date(ts).getTime();
-    const value = Number(values[i]);
+    const value = historyNumber(values[i], key);
 
-    if (Number.isNaN(t) || Number.isNaN(value) || t < cutoff) continue;
+    if (!Number.isFinite(t) || !Number.isFinite(value) || t < cutoff || t > Date.now()) continue;
 
     const d = new Date(ts);
     labels.push(
@@ -91,7 +91,7 @@ export function getHourlyWindow(history, key, hoursBack) {
   for (let i = 0; i < sampledAt.length; i++) {
     const date = new Date(sampledAt[i]);
     const timestamp = date.getTime();
-    const value = Number(values[i]);
+    const value = historyNumber(values[i], key);
     if (!Number.isFinite(timestamp) || !Number.isFinite(value) || timestamp < cutoff || timestamp > now) continue;
 
     const hour = new Date(
@@ -163,7 +163,7 @@ function groupHistoryByDayKey(history, key = 'heatIndex') {
   const groups = new Map(); // dayKey -> { sum, count, label, timestamp }
 
   sampledAt.forEach((ts, i) => {
-    const value = Number(values[i]);
+    const value = historyNumber(values[i], key);
     if (!Number.isFinite(value)) return;
     const date = new Date(ts);
     if (Number.isNaN(date.getTime())) return;
@@ -267,8 +267,8 @@ export function computeRealTrend(history, key, currentValue, samplesBack = 5, un
     return { direction: null, label: 'Awaiting more data' };
   }
   const compareIdx = Math.max(0, arr.length - 1 - samplesBack);
-  const previous = Number(arr[compareIdx]);
-  const current = Number(currentValue);
+  const previous = historyNumber(arr[compareIdx], key);
+  const current = historyNumber(currentValue, key);
   if (!Number.isFinite(previous) || !Number.isFinite(current)) {
     return { direction: null, label: 'Awaiting more data' };
   }
@@ -279,4 +279,9 @@ export function computeRealTrend(history, key, currentValue, samplesBack = 5, un
   const direction = delta > 0 ? 'up' : 'down';
   const sign = delta > 0 ? '+' : '';
   return { direction, label: `${sign}${delta}${unit} / last ${samplesBack} readings` };
+}
+
+function historyNumber(value, key) {
+  if (key === 'solar' && typeof value === 'boolean') return Number(value);
+  return typeof value === 'number' && Number.isFinite(value) ? value : NaN;
 }

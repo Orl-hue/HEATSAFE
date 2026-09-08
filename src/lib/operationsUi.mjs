@@ -28,3 +28,9 @@ export function latestObservation(nodes) {
   return nodes.filter(node => node.lastSeen && Number.isFinite(Date.parse(node.lastSeen)))
     .reduce((latest, node) => !latest || Date.parse(node.lastSeen) > Date.parse(latest.lastSeen) ? node : latest, null);
 }
+// Cached measurements remain historical evidence, never proof of connectivity.
+export function connectionAwareNodes(nodes, connection) {
+  return connection?.status === 'online' ? nodes : nodes.map(node => ({
+    ...node, status: 'offline', cat: 'offline', connectivityConfirmed: false,
+  }));
+}

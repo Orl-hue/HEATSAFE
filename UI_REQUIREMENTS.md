@@ -1,13 +1,13 @@
 # HEATSAFE operational UI requirements
 
-Updated 7 September 2026. Baseline: proposed Tagum City CDRRMO workflows in `TAGUM_CDRRMO_READINESS.md`, not a supplied city-approved UI specification. This implementation is not a government endorsement or a WCAG conformance certification.
+Updated 9 September 2026. Baseline: proposed Tagum City CDRRMO workflows in `TAGUM_CDRRMO_READINESS.md`, not a supplied city-approved UI specification. This implementation is not a government endorsement or a WCAG conformance certification.
 
 ## Implemented and checked
 
 | UI requirement | Implementation / verification |
 | --- | --- |
 | Consistent office context | Every authenticated screen identifies the proposed Tagum CDRRMO workflow, acceptance-pending status and local/non-PAGASA source. No city seal or approval claim is invented. |
-| Unmistakable data freshness | Shared online/offline context and receipt time; offline indicator is not green; dashboard historical readings do not imply current risk; trend headline says latest recorded. |
+| Unmistakable data freshness | Shared online/offline context and receipt time; API disconnect marks cached nodes/export rows offline; optional measurements remain unknown; historical chart endpoint says LATEST, never NOW, and labels recorded minute data. |
 | Traceable observation | Dashboard source follows the most recently received node rather than the first listed node. PHT timestamps use Asia/Manila regardless of browser locale. Invalid timestamps are not fabricated. |
 | Task-focused incident response | Actual incident counts; default active queue; overdue/extreme priority; status/search filters; acknowledgement/escalation notes; explicit resolution prerequisites and confirmation. |
 | Role clarity | Current account and role in header; administration hidden for lower roles; viewers see read-only incident history; non-administrators are not shown an empty private email log as if no mail exists. API enforcement remains unchanged. |
@@ -22,7 +22,7 @@ Accessibility improvements are informed by the [W3C WCAG 2.2 quick reference](ht
 
 ## Reproducible verification
 
-`npm test`: 26 tests passed, including incident sorting/filtering/counts and explicit Philippine-time formatting/source selection.
+`npm test`: 34 tests passed, including incident sorting/filtering/counts, explicit Philippine-time formatting/source selection, missing-value handling and disconnected export status.
 
 `npm run build`: production frontend compiles successfully.
 
@@ -33,7 +33,7 @@ npm install --prefix .tmp-ui-tools --no-package-lock --no-audit --no-fund playwr
 node scripts/ui-smoke.cjs
 ```
 
-The script intercepts all API requests with synthetic fixtures and blocks non-local requests. It never writes real staff accounts, telemetry or notifications. It checks the administrator's ten screens at three widths plus viewer/operator screens, acknowledgement controls, resolved filtering, keyboard navigation, and light-theme switching. The recorded run passed **90 assertions** with no uncaught page errors. Screenshots are in `.tmp-ui-results` (ignored temporary files).
+The script intercepts all API requests with synthetic fixtures and blocks non-local requests. It never writes real staff accounts, telemetry or notifications. It checks the administrator's ten screens at three widths plus viewer/operator screens, acknowledgement controls, resolved filtering, keyboard navigation, light-theme switching, actual polling disconnect/recovery transitions, missing optional values and historical canvas labels. The recorded run passed **111 assertions** with no uncaught page errors. Screenshots are in `.tmp-ui-results` (ignored temporary files).
 
 Browser fixture tests verify presentation and interaction, not live end-to-end integration, notification delivery or actual government acceptance. Backend authorization is tested separately in the API suite.
 
