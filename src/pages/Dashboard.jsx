@@ -25,7 +25,7 @@ export default function Dashboard() {
   const cautionNodeCount = nodes.filter(n => n.cat === 'caution').length;
 
   const sourceFresh = connection.status === 'online' && primaryNode.status !== 'offline';
-  const cat = sourceFresh ? heatCategory(live.heatIndex, settings?.dangerThreshold ?? 42, settings?.extremeThreshold ?? 52) : {
+  const cat = sourceFresh ? heatCategory(live.heatIndex) : {
     label: 'Historical reading — not current conditions', cls: 'b-warning', color: '#B45309',
     desc: 'The latest recorded source is not reporting fresh telemetry. This value cannot establish current risk.',
     action: 'Check site conditions and the approved backup communication channel.',
@@ -60,7 +60,6 @@ export default function Dashboard() {
   }[histMetric] || tempSeries;
 
   const tempTrend = computeRealTrend(history, 'temperature', live.temperature, 5, '°');
-  const presTrend = computeRealTrend(history, 'pressure', live.pressure, 5, ' hPa', 0);
   const recentHumidity = Array.isArray(history?.humidity) ? history.humidity.slice(-7) : [];
   const recentAlerts = alerts.slice(0, 3);
 
@@ -142,10 +141,9 @@ export default function Dashboard() {
       </div>
 
       {/* Secondary metrics — trimmed to what isn't already in the hero above. */}
-      <div className="grid grid-4" style={{ marginTop: 14 }}>
+      <div className="grid grid-3" style={{ marginTop: 14 }}>
         <StatCard icon="thermo" label="Temperature" value={live.temperature} unit="°C" sub={primaryNode.name} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" />
         <HumidityBars value={live.humidity} recentValues={recentHumidity} />
-        <StatCard icon="gauge" label="Pressure" value={live.pressure} unit="hPa" sub="Barometric" trend={presTrend.direction} trendVal={presTrend.label} color="#7DD3FC" />
         <BatteryDonut value={avgBattery} sub={`${batteryReadings.length}/${nodes.length} reporting battery · ${lowBatteryCount} low`} />
       </div>
 

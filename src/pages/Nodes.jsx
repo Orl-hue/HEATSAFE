@@ -25,7 +25,7 @@ export default function Nodes({ initialSearch }) {
   return (
     <div className="page active">
       <div className="page-head">
-        <div><h1>Sensor nodes</h1><p>{nodes.length} registered ESP32 + BME280 rooftop nodes</p></div>
+        <div><h1>Sensor nodes</h1><p>{nodes.length} registered ESP32 + BME280 monitoring nodes</p></div>
       </div>
       <div className="toolbar">
         <div className="tb-input">
@@ -55,7 +55,7 @@ export default function Nodes({ initialSearch }) {
         <table>
           <thead>
             <tr>
-              <th>Node ID</th><th>Location</th><th>Temp</th><th>Humidity</th><th>Pressure</th>
+              <th>Node ID</th><th>Location</th><th>Temp</th><th>Humidity</th>
               <th>Battery</th><th>Solar</th><th>Last alarm command</th><th>Last seen</th><th>Status</th><th>Device sampling</th>
             </tr>
           </thead>
@@ -66,7 +66,6 @@ export default function Nodes({ initialSearch }) {
                 <td>{n.name}</td>
                 <td>{n.temp} °C</td>
                 <td>{n.hum} %</td>
-                <td>{Number.isFinite(n.pres) ? `${n.pres} hPa` : 'Unknown'}</td>
                 <td>{Number.isFinite(n.batt) ? `${n.batt} %` : 'Unknown'}</td>
                 <td>{typeof n.solar === 'boolean' ? (n.solar ? 'Yes' : 'No') : 'Unknown'}</td>
                 <td>
@@ -83,7 +82,7 @@ export default function Nodes({ initialSearch }) {
                 <td>{samplingStatus(n, settings.samplingInterval)}</td>
               </tr>
             )) : (
-              <tr><td colSpan={11} style={{ textAlign: 'center', color: 'var(--text-faint)', padding: 24 }}>No nodes match your filters.</td></tr>
+              <tr><td colSpan={10} style={{ textAlign: 'center', color: 'var(--text-faint)', padding: 24 }}>No nodes match your filters.</td></tr>
             )}
           </tbody>
         </table>

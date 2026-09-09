@@ -12,6 +12,9 @@
     "build": "vite build",
     "test": "node --test --experimental-test-isolation=none",
     "evaluate:forecast": "node scripts/evaluate-forecast.js",
+    "mysql:plan": "node scripts/mysql-setup.js plan",
+    "mysql:check": "node scripts/mysql-setup.js check",
+    "mysql:init": "node scripts/mysql-setup.js init",
     "backup:verify": "node scripts/backup.js verify",
     "backup:restore": "node scripts/backup.js restore",
     "check": "vite build && node --test --experimental-test-isolation=none",
@@ -27,6 +30,7 @@
     "firebase-admin": "^14.2.0",
     "leaflet": "^1.9.4",
     "ml-random-forest": "^2.1.0",
+    "mysql2": "^3.24.4",
     "nodemailer": "^10.0.1",
     "react": "^19.1.0",
     "react-chartjs-2": "^5.2.0",
@@ -35,8 +39,12 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "overrides": {
-    "gaxios@6.7.1": { "uuid": "11.1.1" },
-    "teeny-request@9.0.0": { "uuid": "11.1.1" }
+    "gaxios@6.7.1": {
+      "uuid": "11.1.1"
+    },
+    "teeny-request@9.0.0": {
+      "uuid": "11.1.1"
+    }
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.0.0",

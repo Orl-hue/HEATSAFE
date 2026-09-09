@@ -30,6 +30,7 @@ test('irregular sample intervals produce a forecast at the requested elapsed hor
     settings: { predictionInterval: 30, samplingInterval: 300 },
   });
   assert.equal(result.temperature, 32);
+  assert.equal(result.riskCategory, require('../shared/heatRisk.mjs').classifyHeatIndex(result.heatIndex));
   assert.equal(result.validAt, at(40));
 });
 test('fresh forecasts expire when their horizon passes or settings change', () => {

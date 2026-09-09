@@ -49,6 +49,7 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
             if (connectionMode === 'failed') return route.abort('connectionfailed');
             body = connectionMode === 'fresh' ? { ...state,
               live: { ...state.live, battery: null },
+              prediction: { available: true, heatIndex: 35, temperature: 30, humidity: 70, validAt: iso(30), generatedAt: iso(0), modelVersion: 'safety-trend-v2', nodeId: 'TEST-01', time: '+30 min', quality: 'low', observations: [] },
               nodes: nodes.map(node => ({ ...node, status: 'online', cat: 'caution', lastSeen: iso(0), batt: null, pres: null, solar: null, appliedSamplingIntervalSeconds: 60 })),
               connection: { status: 'online', lastTelemetryAt: iso(0) },
             } : state;
@@ -122,17 +123,24 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
       assert.equal(await page.getByText('Unknown', { exact: true }).count(), 1, 'missing battery is not NaN or zero');
       await nav.getByRole('button', { name: 'Live monitoring', exact: true }).click();
       await page.locator('.live-row .badge').filter({ hasText: /^online$/ }).waitFor();
-      assert.equal(await page.getByText('Unknown', { exact: true }).count(), 3, 'missing battery, pressure and solar stay unknown');
+      assert.equal(await page.getByText('Unknown', { exact: true }).count(), 2, 'missing battery and solar stay unknown');
+      assert.equal(await page.getByText('Pressure', { exact: true }).count(), 0, 'out-of-scope pressure is not shown');
       connectionMode = 'failed';
       await page.getByText('Telemetry offline', { exact: true }).waitFor();
       assert.equal(await page.locator('.live-row .badge').textContent(), 'offline');
       assert.match(await page.locator('.stat-sub').first().textContent(), /historical reading/);
       connectionMode = 'fresh';
       await page.locator('.live-row .badge').filter({ hasText: /^online$/ }).waitFor();
-      checks += 5;
+      checks += 6;
       await nav.getByRole('button', { name: 'Sensor nodes', exact: true }).click();
       await page.getByText('Confirmed 60s', { exact: true }).waitFor();
-      checks++;
+      assert.equal(await page.getByRole('columnheader', { name: 'Pressure', exact: true }).count(), 0);
+      checks += 2;
+      await nav.getByRole('button', { name: 'Safety forecast', exact: true }).click();
+      await page.getByText('Predicted PAGASA band', { exact: true }).waitFor();
+      assert.equal(await page.getByText('Extreme caution', { exact: true }).count(), 1, '35 C forecast uses thesis band');
+      assert.match(await page.locator('.page').textContent(), /not the thesis Random Forest model/);
+      checks += 2;
       if (role === 'administrator') {
         await nav.getByRole('button', { name: 'Settings', exact: true }).click();
         for (const name of ['Low battery maintenance emails', 'Offline node maintenance emails']) {

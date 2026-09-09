@@ -4,6 +4,7 @@ import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
 import { useToast } from '../hooks/useToast.jsx';
 import { REPORT_COLUMNS, buildReportRows, reportCsv } from '../lib/reporting.mjs';
 import { operationsRequest } from '../lib/api.js';
+import { heatCategory } from '../lib/helpers.js';
 
 // Triggers a real file download from in-memory data — no server round trip
 // needed, this runs entirely in the browser.
@@ -95,7 +96,7 @@ export default function Reports() {
           </div>
         </div>
         <div className="table-region" role="region" aria-label="Report preview readings" tabIndex={0}><table>
-          <thead><tr><th>Node</th><th>Last received (PHT)</th><th>Status</th><th>Temp</th><th>Humidity</th><th>Heat index</th><th>Battery</th></tr></thead>
+          <thead><tr><th>Node</th><th>Last received (PHT)</th><th>Status</th><th>Temp</th><th>Humidity</th><th>Heat index</th><th>Battery</th><th>PAGASA band of last reading</th></tr></thead>
           <tbody>
             {nodes.map(n => (
               <tr key={n.id}>
@@ -106,6 +107,7 @@ export default function Reports() {
                 <td>{n.hum} %</td>
                 <td>{n.hi === '—' ? '—' : `${n.hi} °C`}</td>
                 <td>{n.batt} %</td>
+                <td>{heatCategory(n.hi).label}</td>
               </tr>
             ))}
           </tbody>

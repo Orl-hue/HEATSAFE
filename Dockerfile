@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY index.html vite.config.js ./
 COPY src ./src
+COPY shared ./shared
 RUN npm run build
 
 FROM node:22-alpine AS runtime
@@ -15,9 +16,12 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY server.js ./
 COPY lib ./lib
+COPY shared ./shared
 COPY routes ./routes
 COPY validation ./validation
 COPY scripts/backup.js ./scripts/backup.js
+COPY scripts/mysql-setup.js ./scripts/mysql-setup.js
+COPY database/mysql ./database/mysql
 COPY data/heat-index-model.json ./data/heat-index-model.json
 COPY --from=build /app/dist ./dist
 RUN mkdir -p /var/lib/heatsafe && chown -R node:node /app /var/lib/heatsafe

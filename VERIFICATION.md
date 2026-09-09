@@ -6,9 +6,9 @@ Verified against the current local build on 2026-09-09.
 
 | Measure | Result | Meaning |
 | --- | --- | --- |
-| Automated software checks | 38 passed / 38 run (100%) | The tested scenarios pass; this is not a system reliability or prediction-accuracy percentage. |
+| Automated software checks | 45 passed / 45 run (100%) | Includes thesis category agreement, pressure-free telemetry, R² edge cases and mocked MySQL setup safeguards. This is not system reliability or prediction accuracy. |
 | Production frontend build | Passed | Vite can compile the current application. |
-| Browser UI checks | 119 assertions passed | Chrome; 1440/390/320px; three staff roles; includes disconnect/recovery, missing values, historical canvas labels, maintenance preference controls and device sampling confirmation. Intercepted fixtures, not full accessibility or live acceptance. |
+| Browser UI checks | 131 assertions passed | Chrome; 1440/390/320px; three staff roles; includes disconnect/recovery, missing values, historical canvas labels, maintenance controls, sampling confirmation, pressure removal and forecast risk labels. Intercepted fixtures, not full accessibility or live acceptance. |
 | Retrospective forecast accuracy | Not measurable yet | No per-node history or matching future observations were available. |
 | Real hardware and alert delivery | Not measured in this run | The integration tests use isolated test data, with external notifications disabled. |
 | Encrypted recovery | Isolated restore and scheduled-startup snapshot passed | Wrong keys/tampering/existing restore targets are rejected. Off-host storage and a witnessed full-service recovery drill remain pending. |
@@ -16,6 +16,8 @@ Verified against the current local build on 2026-09-09.
 | Full dependency audit | Fresh online `npm audit --json` reported 0 | Includes build tooling; browserslist, nanoid and postcss were updated within existing allowed ranges and the frontend rebuilt. |
 
 The synthetic Random Forest's old R-squared score is not the success rate of this system. The operational forecast uses timestamped temperature/humidity trends and the heat-index equation. Prediction alerts remain disabled pending validation.
+
+Thesis increment: `npm run mysql:plan` succeeded; `npm run mysql:check` correctly stopped before connecting because `MYSQL_HOST` and the remaining credentials are unconfigured. Local XAMPP contains MariaDB 10.4.32, not the targeted MySQL engine. No SQL initialization, runtime migration or real MySQL integration test was performed. See [THESIS_ALIGNMENT.md](THESIS_ALIGNMENT.md). Current retrospective evaluation has zero eligible node histories/matched forecasts: MAE, RMSE, R² and success rate are null. Installing the MySQL driver reported zero dependency vulnerabilities.
 
 Tagum CDRRMO deployment acceptance remains open. See `TAGUM_CDRRMO_READINESS.md`. Additional checks cover explicit coordinates, category boundaries, report timestamps/provenance and CSV formula protection. Firmware changes (including the independent indicator task, response validation, TLS/time checks and hold-last-command behavior) have NOT been compiled, flashed or field-tested; Arduino CLI is not installed. These do not establish autonomous offline heat detection.
 

@@ -16,16 +16,14 @@ test('Tagum longitude is accepted and explicit geographic locations require comp
 });
 
 test('the map rejects demo grid locations and preserves declared coordinates without moving them', async () => {
-  const code = fs.readFileSync(path.join(__dirname, '../src/lib/helpers.js'), 'utf8');
-  const { toMapCoordinates } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+  const { toMapCoordinates } = await import('../src/lib/helpers.js');
   assert.equal(toMapCoordinates({ lat: 22, lng: 28 }), null);
   assert.equal(toMapCoordinates({ coordinateSystem: 'WGS84', lat: null, lng: 125 }), null);
   assert.deepEqual(toMapCoordinates({ coordinateSystem: 'WGS84', lat: 7.4475, lng: 125.806 }), [7.4475, 125.806]);
 });
 
 test('default displayed categories distinguish PAGASA bands and missing readings', async () => {
-  const code = fs.readFileSync(path.join(__dirname, '../src/lib/helpers.js'), 'utf8');
-  const { heatCategory, getNodeSeverity } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+  const { heatCategory, getNodeSeverity } = await import('../src/lib/helpers.js');
   for (const [value, label] of [[26, 'Below caution range'], [27, 'Caution'], [32.9, 'Caution'], [33, 'Extreme caution'], [41.9, 'Extreme caution'], [42, 'Danger'], [51.9, 'Danger'], [52, 'Extreme danger'], [null, 'Unavailable']]) {
     assert.equal(heatCategory(value).label, label);
   }

@@ -1,5 +1,5 @@
 /*
- * HEATSAFE Rooftop IoT Weather Node — ESP32-WROOM-32U + BME280
+ * HEATSAFE Heat-Index Monitoring Node — ESP32-WROOM-32U + BME280
  * ---------------------------------------------------------------
  * Reads ambient temperature and relative humidity from a BME280 over I2C,
  * POSTs a telemetry payload to the existing HEATSAFE backend's
@@ -223,10 +223,9 @@ void sampleAndReport() {
   // from these readings until a city-approved offline alarm policy is implemented.
   float temperature = bme.readTemperature();
   float humidity = bme.readHumidity();
-  float pressure = bme.readPressure() / 100.0f;
+  // Thesis scope: only temperature and humidity are required for heat index.
   if (!isfinite(temperature) || temperature < -50 || temperature > 80 ||
-      !isfinite(humidity) || humidity < 0 || humidity > 100 ||
-      !isfinite(pressure) || pressure < 300 || pressure > 1200) {
+      !isfinite(humidity) || humidity < 0 || humidity > 100) {
     indicatorState.fetch_or(4);
     Serial.println("Invalid sensor reading; retaining last alarm command.");
     return;
@@ -252,7 +251,6 @@ void sampleAndReport() {
   }
   payload["temperature"] = temperature;
   payload["humidity"] = humidity;
-  payload["pressure"] = pressure;
   payload["battery"] = battery;
   payload["solar"] = solar;
   payload["signal"] = signalPct;

@@ -1,18 +1,20 @@
+import { classifyHeatIndex } from '../../shared/heatRisk.mjs';
+
 export const CAT_COLOR = { caution: '#FACC15', danger: '#F97316', extreme: '#DC2626', offline: '#5B6B85' };
 
-export function heatCategory(hi, dangerThreshold = 42, extremeThreshold = 52) {
-  if (hi === null || hi === undefined || hi === '' || !Number.isFinite(Number(hi))) return { label: 'Unavailable', cls: 'b-warning', color: '#5B6B85', desc: 'No valid heat-index reading.', action: 'Check sensor telemetry.' };
-  const cautionThreshold = 33;
-  if (hi >= extremeThreshold) return { label: 'Extreme danger', cls: 'b-extreme', color: '#DC2626', desc: 'Heat cramps and heat exhaustion likely; heat stroke probable with continued exposure.', action: 'Suspend outdoor activity. Move to air-conditioned space immediately.' };
-  if (hi >= dangerThreshold) return { label: 'Danger', cls: 'b-danger', color: '#F97316', desc: 'Heat cramps and heat exhaustion likely; heat stroke possible with prolonged exposure.', action: 'Limit strenuous outdoor activity. Increase hydration and rest breaks.' };
-  if (hi >= cautionThreshold) return { label: 'Extreme caution', cls: 'b-warning', color: '#FACC15', desc: 'Heat cramps and heat exhaustion possible with prolonged exposure or physical activity.', action: 'Stay hydrated and take shade breaks during outdoor work.' };
-  if (hi >= 27) return { label: 'Caution', cls: 'b-warning', color: '#FACC15', desc: 'Fatigue is possible with prolonged exposure and activity.', action: 'Normal precautions. Monitor conditions periodically.' };
+export function heatCategory(hi) {
+  const category = classifyHeatIndex(hi);
+  if (category === 'unavailable') return { label: 'Unavailable', cls: 'b-warning', color: '#5B6B85', desc: 'No valid heat-index reading.', action: 'Check sensor telemetry.' };
+  if (category === 'extreme-danger') return { label: 'Extreme danger', cls: 'b-extreme', color: '#DC2626', desc: 'Heat cramps and heat exhaustion likely; heat stroke probable with continued exposure.', action: 'Suspend outdoor activity. Move to air-conditioned space immediately.' };
+  if (category === 'danger') return { label: 'Danger', cls: 'b-danger', color: '#F97316', desc: 'Heat cramps and heat exhaustion likely; heat stroke possible with prolonged exposure.', action: 'Limit strenuous outdoor activity. Increase hydration and rest breaks.' };
+  if (category === 'extreme-caution') return { label: 'Extreme caution', cls: 'b-warning', color: '#FACC15', desc: 'Heat cramps and heat exhaustion possible with prolonged exposure or physical activity.', action: 'Stay hydrated and take shade breaks during outdoor work.' };
+  if (category === 'caution') return { label: 'Caution', cls: 'b-warning', color: '#FACC15', desc: 'Fatigue is possible with prolonged exposure and activity.', action: 'Normal precautions. Monitor conditions periodically.' };
   return { label: 'Below caution range', cls: 'b-success', color: '#22C55E', desc: 'Heat index is below 27°C.', action: 'Continue monitoring local conditions.' };
 }
 
-export function getNodeSeverity(node, dangerThreshold = 42, extremeThreshold = 52) {
+export function getNodeSeverity(node) {
   if (node.status === 'offline' || node.cat === 'offline') return { label: 'Offline', color: '#5B6B85', cls: 'b-danger' };
-  return heatCategory(node.hi, dangerThreshold, extremeThreshold);
+  return heatCategory(node.hi);
 }
 
 // Real relative-time formatting from an actual ISO timestamp (e.g. a

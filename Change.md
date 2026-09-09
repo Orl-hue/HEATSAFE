@@ -1,5 +1,13 @@
 # HEATSAFE — changes in this drop
 
+## Thesis alignment, first increment — 9 September 2026
+
+- Shared fixed PAGASA classification across telemetry, forecasts, UI and exports, separately from configurable actuator/incident thresholds.
+- Removed out-of-scope pressure from firmware acquisition and monitoring screens; kept legacy records and device-health diagnostics. Corrected rooftop-only screen descriptions without renaming recorded sites.
+- Added matched-target R² to baseline evaluation, including undefined and negative-score handling. Prediction alerts remain disabled; no real-data RF performance is claimed.
+- Prepared a MySQL relational schema and empty-database setup safeguards. No database was initialized or imported, and runtime remains JSON/journal-backed. XAMPP's installed MariaDB is not an approved MySQL replacement.
+- Added `THESIS_ALIGNMENT.md` with paper-page traceability, completed work, remaining migration/forecast/report work and field/adviser dependencies.
+
 ## Remaining software gaps, first implementation — 9 September 2026
 
 - Added opt-in offline-node and low-battery maintenance emails, durable episode deduplication, battery recovery hysteresis and cancellation of pending notices after recovery. Legacy preferences cannot silently enable the new workflow.

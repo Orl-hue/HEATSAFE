@@ -2,6 +2,8 @@
 
 HEATSAFE is a Node.js and React heat-index monitoring dashboard with authenticated administration, ESP32/BME280 telemetry ingestion, email alerts, local JSON persistence, and an optional server-side Firebase mirror.
 
+Thesis alignment is in progress: see [the requirement matrix and remaining work](THESIS_ALIGNMENT.md). MySQL setup tooling is preparation only; it does not switch runtime storage. The current forecast is a labeled trend baseline, not the thesis Random Forest model.
+
 ## Requirements
 
 - Node.js 22.12 or newer

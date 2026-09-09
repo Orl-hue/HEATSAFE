@@ -9,7 +9,7 @@ export default function Live() {
   return (
     <div className="page active">
       <div className="page-head">
-        <div><h1>Live monitoring</h1><p>Real-time telemetry across all rooftop nodes</p></div>
+        <div><h1>Live monitoring</h1><p>Real-time telemetry from configured monitoring sites in Tagum City</p></div>
         <div className="status-chip">{connection.status === 'online' ? 'Telemetry connected' : 'Telemetry offline'}</div>
       </div>
       <div className="grid grid-3">
@@ -20,7 +20,6 @@ export default function Live() {
             <div className="stat-sub">Last received: {timeAgo(n.lastSeen)}{n.status === 'offline' ? ' · historical reading' : ''}</div>
             <div className="live-row"><span className="lbl"><Icon name="thermo" />Temperature</span><span className="val">{n.temp} °C</span></div>
             <div className="live-row"><span className="lbl"><Icon name="droplet" />Humidity</span><span className="val">{n.hum} %</span></div>
-            <div className="live-row"><span className="lbl"><Icon name="gauge" />Pressure</span><span className="val">{Number.isFinite(n.pres) ? `${n.pres} hPa` : 'Unknown'}</span></div>
             <div className="live-row"><span className="lbl"><Icon name="battery" />Battery</span><span className="val">{Number.isFinite(n.batt) ? `${n.batt} %` : 'Unknown'}</span></div>
             <div className="live-row"><span className="lbl"><Icon name="sun" />Solar</span><span className="val">{typeof n.solar === 'boolean' ? (n.solar ? 'Charging' : 'Idle') : 'Unknown'}</span></div>
             <div className="live-row">

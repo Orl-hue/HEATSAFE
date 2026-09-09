@@ -2,6 +2,8 @@
 
 Updated 9 September 2026. Baseline: proposed Tagum City CDRRMO workflows in `TAGUM_CDRRMO_READINESS.md`, not a supplied city-approved UI specification. This implementation is not a government endorsement or a WCAG conformance certification.
 
+The supplied thesis now takes precedence for project scope; see [THESIS_ALIGNMENT.md](THESIS_ALIGNMENT.md). Fixed PAGASA-band labels are separate from configurable alarm thresholds; forecasts and exported snapshots include the band. Pressure displays and rooftop-only descriptions were removed. The forecast screen explicitly identifies the current trend baseline as not the thesis Random Forest model.
+
 ## Implemented and checked
 
 | UI requirement | Implementation / verification |

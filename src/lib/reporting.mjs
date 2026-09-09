@@ -1,10 +1,13 @@
-export const REPORT_COLUMNS = ['Report generated (UTC)', 'Node', 'Node ID', 'Last received (UTC)', 'Status', 'Temperature (C)', 'Humidity (%)', 'Heat index (C)', 'Battery (%)', 'Configured alert category', 'Source'];
+import { classifyHeatIndex, HEAT_RISK_LABELS } from '../../shared/heatRisk.mjs';
+
+export const REPORT_COLUMNS = ['Report generated (UTC)', 'Node', 'Node ID', 'Last received (UTC)', 'Status', 'Temperature (C)', 'Humidity (%)', 'Heat index (C)', 'Battery (%)', 'Configured alert category', 'Source', 'PAGASA band of last reading (not an official bulletin)'];
 
 export function buildReportRows(nodes, generatedAt) {
   return nodes.map((n) => [
     generatedAt, n.name, n.id, n.lastSeen || 'Unknown', n.status,
     n.temp, n.hum, n.hi === '—' ? '' : n.hi, n.batt, n.cat,
     'HEATSAFE local sensor; heat index calculated; not a PAGASA bulletin',
+    HEAT_RISK_LABELS[classifyHeatIndex(n.hi)],
   ]);
 }
 

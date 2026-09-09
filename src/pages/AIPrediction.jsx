@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import DualLineChart from '../components/DualLineChart.jsx';
 import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
+import { heatCategory } from '../lib/helpers.js';
 
 function metric(value, unit) {
   return value !== null && value !== undefined && Number.isFinite(Number(value)) ? `${Number(value).toFixed(1)} ${unit}` : '—';
@@ -23,6 +24,7 @@ function qualityLabel(quality) {
 export default function AIPrediction() {
   const { prediction } = useHeatsafe();
   const available = prediction?.available === true;
+  const risk = heatCategory(available ? prediction.heatIndex : null);
   const observations = Array.isArray(prediction?.observations) ? prediction.observations : [];
 
   const chart = useMemo(() => {
@@ -69,6 +71,7 @@ export default function AIPrediction() {
               <div className="live-row"><span className="lbl"><Icon name="thermo" />Predicted temperature</span><span className="val">{metric(prediction.temperature, '°C')}</span></div>
               <div className="live-row"><span className="lbl"><Icon name="droplet" />Predicted humidity</span><span className="val">{metric(prediction.humidity, '%')}</span></div>
               <div className="live-row"><span className="lbl"><Icon name="sun" />Predicted heat index</span><span className="val">{metric(prediction.heatIndex, '°C')}</span></div>
+              <div className="live-row"><span className="lbl">Predicted PAGASA band</span><span className={`badge ${risk.cls}`}>{risk.label}</span></div>
               <div className="live-row"><span className="lbl"><Icon name="clock" />Valid at</span><span className="val">{localTime(prediction.validAt)}</span></div>
               <div className={`trend ${direction === 'falling' ? 'down' : 'up'}`} style={{ marginTop: 12 }}>
                 <Icon name={trendIcon} />Forecast is {direction} · {qualityLabel(prediction.quality)}
@@ -105,7 +108,7 @@ export default function AIPrediction() {
         <div className="live-row"><span className="lbl">Generated</span><span className="val">{localTime(prediction?.generatedAt)}</span></div>
         <div className="live-row"><span className="lbl">Version</span><span className="val mono">{prediction?.modelVersion || '—'}</span></div>
         <p style={{ color: 'var(--text-faint)', fontSize: 12, margin: '14px 0 0' }}>
-          Prediction alerts remain disabled until this method is validated against real held-out sensor observations.
+          This is an experimental trend baseline, not the thesis Random Forest model or an official PAGASA forecast. Prediction alerts remain disabled until a model is validated against real held-out observations.
         </p>
       </div>
     </div>

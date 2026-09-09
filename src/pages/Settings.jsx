@@ -243,11 +243,12 @@ export default function Settings() {
           <h3>Thresholds</h3>
           <div className="settings-card-body">
             <div className="field">
-              <label htmlFor="danger-threshold">Danger heat index threshold <span className="range-val">{dangerTh} °C</span></label>
+              <label htmlFor="danger-threshold">Local danger alarm threshold <span className="range-val">{dangerTh} °C</span></label>
+              <p className="field-hint">Local alarm thresholds control notifications and device commands. They do not redefine the fixed PAGASA risk categories.</p>
               <input id="danger-threshold" type="range" min="30" max="55" value={dangerTh} onChange={(e) => setDangerTh(e.target.value)} />
             </div>
             <div className="field">
-              <label htmlFor="extreme-threshold">Extreme danger threshold <span className="range-val">{extremeTh} °C</span></label>
+              <label htmlFor="extreme-threshold">Local extreme alarm threshold <span className="range-val">{extremeTh} °C</span></label>
               <input id="extreme-threshold" type="range" min="40" max="60" value={extremeTh} onChange={(e) => setExtremeTh(e.target.value)} />
             </div>
             <div className="field">

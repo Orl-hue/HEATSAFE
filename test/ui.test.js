@@ -10,10 +10,7 @@ test('device sampling UI distinguishes requested, confirmed and historical inter
 });
 
 test('charts and trends never turn absent optional readings into zero', async () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const code = fs.readFileSync(path.join(__dirname, '../src/lib/helpers.js'), 'utf8');
-  const helpers = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+  const helpers = await import('../src/lib/helpers.js');
   const history = { sampledAt: [new Date(Date.now() - 120000).toISOString(), new Date(Date.now() - 60000).toISOString()], pressure: [null, 1000], solar: [null, false] };
   assert.deepEqual(helpers.getRealWindow(history, 'pressure', 24).data, [1000]);
   assert.deepEqual(helpers.getHourlyWindow(history, 'pressure', 24).data, [1000]);
