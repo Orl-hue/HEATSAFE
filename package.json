@@ -15,6 +15,7 @@
     "mysql:plan": "node scripts/mysql-setup.js plan",
     "mysql:check": "node scripts/mysql-setup.js check",
     "mysql:init": "node scripts/mysql-setup.js init",
+    "test:mysql": "node scripts/test-mysql-archive.js",
     "backup:verify": "node scripts/backup.js verify",
     "backup:restore": "node scripts/backup.js restore",
     "check": "vite build && node --test --experimental-test-isolation=none",

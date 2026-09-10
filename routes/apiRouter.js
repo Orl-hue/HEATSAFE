@@ -9,6 +9,7 @@ const { sendAlertEmail, resolveRecipients } = require("../lib/email");
 const auth = require("../lib/auth");
 const { extractTelemetry } = require('../lib/telemetryInput');
 const { deviceConfig } = require('../lib/deviceConfig');
+const { parseHistoryQuery } = require('../lib/historyQuery');
 const operations = require('../lib/operations');
 const { createBackup, backupKey } = require('../lib/backup');
 const { clientIp, createRateLimiter, hasValidSensorKey } = require('../lib/security');
@@ -16,6 +17,7 @@ const { clientIp, createRateLimiter, hasValidSensorKey } = require('../lib/secur
 const MAX_BODY_BYTES = 64 * 1024;
 const checkLoginRate = createRateLimiter({ max: 5, windowMs: 15 * 60 * 1000 });
 const checkSensorRate = createRateLimiter({ max: 120, windowMs: 60 * 1000 });
+const checkHistoryRate = createRateLimiter({ max: 60, windowMs: 60 * 1000 });
 
 function sendJson(res, statusCode, data) {
   const body = JSON.stringify(data);
@@ -108,6 +110,7 @@ function createApiRouter({
   saveStateFile,
   saveConfigFile,
   recordNotification,
+  historyArchive = null,
 }) {
   return async function handleApi(req, res, url) {
     const pathname = url.pathname;
@@ -224,6 +227,7 @@ function createApiRouter({
       "/api/settings",
       "/api/test-email",
       '/api/users', '/api/audit', '/api/incidents', '/api/exports', '/api/backup',
+      '/api/history',
     ]);
 
     if (DASHBOARD_ROUTES.has(pathname) && !auth.getRequestSession(req)) {
@@ -231,6 +235,19 @@ function createApiRouter({
     }
 
     const session = auth.getRequestSession(req);
+    if (pathname === '/api/history' && req.method === 'GET') {
+      const rate = checkHistoryRate(clientIp(req));
+      if (!rate.allowed) return sendRateLimit(res, rate.retryAfter);
+      let query;
+      try { query = parseHistoryQuery(url.searchParams); }
+      catch (error) { return sendJson(res, 400, { error: error.message }); }
+      if (!historyArchive) return sendJson(res, 503, { error: 'MySQL history is not enabled. An administrator must configure and verify the archive first.' });
+      try {
+        const result = await historyArchive.history(query);
+        operations.audit(session.username, 'history.page.read', { kind: query.kind, nodeId: query.nodeId, from: query.from, to: query.to, count: result.rows.length });
+        return sendJson(res, 200, result);
+      } catch { return sendJson(res, 503, { error: 'Historical query failed. No complete result is available; please retry.' }); }
+    }
     const adminOnly = ['/api/users', '/api/audit', '/api/backup', '/api/settings', '/api/test-email'].includes(pathname) ||
       (pathname === '/api/state' && req.method !== 'GET');
     if (adminOnly && session?.role !== 'administrator') return sendJson(res, 403, { error: 'Administrator access required' });
@@ -266,7 +283,15 @@ function createApiRouter({
         return sendJson(res, 200, { incidents: operations.incidents() });
       }
       if (!['csv', 'xlsx', 'print'].includes(payload.format)) return sendJson(res, 400, { error: 'Invalid export format' });
-      operations.audit(session.username, 'report.export.requested', { format: payload.format, nodeCount: stateGetter().nodes.length });
+      if (payload.history) {
+        let query;
+        try {
+          if (typeof payload.history !== 'object' || Array.isArray(payload.history)) throw new Error();
+          query = parseHistoryQuery(new URLSearchParams(payload.history));
+          if (!Number.isInteger(payload.rowCount) || payload.rowCount < 0 || payload.rowCount > 5000 || typeof payload.partial !== 'boolean') throw new Error();
+        } catch { return sendJson(res, 400, { error: 'Invalid historical export metadata' }); }
+        operations.audit(session.username, 'history.export.requested', { format: payload.format, kind: query.kind, nodeId: query.nodeId, from: query.from, to: query.to, rowCount: payload.rowCount, partial: payload.partial });
+      } else operations.audit(session.username, 'report.export.requested', { format: payload.format, nodeCount: stateGetter().nodes.length });
       return sendJson(res, 200, { ok: true });
     }
 
@@ -381,9 +406,9 @@ function createApiRouter({
           deviceConfig: deviceConfig(updatedState),
         });
       } catch (err) {
-        console.error(err);
+        console.error('Telemetry ingest failed');
 
-        return sendJson(res, 500, {
+        return sendJson(res, err.statusCode === 503 ? 503 : 500, {
           error: "Telemetry ingest failed",
         });
       }
@@ -426,9 +451,9 @@ function createApiRouter({
           deviceConfig: deviceConfig(updatedState),
         });
       } catch (err) {
-        console.error(err);
+        console.error('Firebase ingest failed');
 
-        return sendJson(res, 500, {
+        return sendJson(res, err.statusCode === 503 ? 503 : 500, {
           error: "Firebase ingest failed",
         });
       }

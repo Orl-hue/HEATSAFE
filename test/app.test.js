@@ -20,6 +20,7 @@ Object.assign(process.env, {
   SMTP_HOST: '',
   SMTP_USER: '',
   SMTP_PASS: '',
+  HISTORY_STORAGE: 'disabled',
   BACKUP_DIR: '',
   BACKUP_KEY: '',
   ALERT_ACK_MINUTES: '5',

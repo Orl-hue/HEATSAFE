@@ -34,6 +34,7 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
       let incidents = freshIncidents();
       let connectionMode = 'historical';
       let savedNotifications = null;
+      let historyFailure = false;
       const writes = [];
       page.on('pageerror', error => errors.push(`${role}: ${error.message}`));
       await context.route('**/*', async route => {
@@ -60,6 +61,16 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
             break;
           case '/api/users': body = { users: [{ username: `test-${role}`, role, active: true }] }; break;
           case '/api/audit': body = { events: [{ sequence: 1, actor: 'test-administrator', action: 'test.event', time: iso(-30), details: { message: 'Synthetic browser test only', long: 'x'.repeat(150) } }] }; break;
+          case '/api/history': {
+            if (historyFailure) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'MySQL history is not enabled (test fixture).' }) });
+            const forecast = url.searchParams.get('kind') === 'forecasts';
+            const more = url.searchParams.has('cursor');
+            const start = url.searchParams.get('from');
+            body = { kind: forecast ? 'forecasts' : 'readings', from: start, to: url.searchParams.get('to'), nodeId: null, generatedAt: iso(0), nextCursor: more || forecast ? null : 'test-next-page',
+              rows: [{ id: more ? '2' : '1', nodeId: 'TEST-01', temperature: 30, humidity: 70, heatIndex: 35, riskCategory: 'extreme-caution', receivedAt: start, measuredAt: null,
+                issuedAt: start, targetAt: new Date(Date.parse(start) + 1800000).toISOString(), modelVersion: 'safety-trend-v2', validationStatus: 'unvalidated', provenance: 'Synthetic browser fixture' }] };
+            break;
+          }
           case '/api/incidents':
             if (method === 'POST') { const payload = route.request().postDataJSON(); incidents = incidents.map(entry => entry.id === payload.id ? { ...entry, status: 'acknowledged', overdue: false, acknowledgedBy: `test-${role}`, acknowledgedAt: iso(0), acknowledgement: payload.note } : entry); }
             body = { incidents }; break;
@@ -156,6 +167,37 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
         assert.equal(savedNotifications.predictionAlerts, false);
         checks += 3;
       }
+      await nav.getByRole('button', { name: 'Reports', exact: true }).click();
+      await page.getByRole('button', { name: 'Historical records', exact: true }).click();
+      await page.getByRole('heading', { name: 'Historical reports', exact: true }).waitFor();
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.waitForTimeout(250);
+        const overflow = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(element => element.getBoundingClientRect().right > window.innerWidth + 1).map(element => `${element.tagName}.${element.className}`).slice(0, 10));
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `history form overflow at ${width}: ${overflow.join(', ')}`);
+        checks++;
+      }
+      await page.getByRole('button', { name: 'Load historical records', exact: true }).click();
+      await page.getByText('Partial result: more records exist. Exports include loaded records only.', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('region', { name: 'Historical report records' }).locator('tbody tr').count(), 1);
+      const downloadPromise = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export loaded CSV', exact: true }).click();
+      const download = await downloadPromise;
+      assert.match(download.suggestedFilename(), /-partial-/);
+      assert.match(fs.readFileSync(await download.path(), 'utf8'), /Partial: loaded records only/);
+      await page.getByRole('button', { name: 'Load next page', exact: true }).click();
+      await page.getByText('All matching records in the selected range are loaded.', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('region', { name: 'Historical report records' }).locator('tbody tr').count(), 2);
+      await page.getByLabel('Record type', { exact: true }).selectOption('forecasts');
+      assert.equal(await page.getByRole('region', { name: 'Historical report records' }).count(), 0, 'changed filters must clear the prior export');
+      await page.getByRole('button', { name: 'Load historical records', exact: true }).click();
+      await page.getByRole('cell', { name: 'unvalidated', exact: true }).waitFor();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'forecast report is contained');
+      historyFailure = true;
+      await page.getByRole('button', { name: 'Load historical records', exact: true }).click();
+      await page.getByRole('alert').filter({ hasText: 'MySQL history is not enabled' }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Export loaded CSV', exact: true }).count(), 0, 'failed new query must not export the previous range');
+      checks += 7;
       await context.close();
     }
     assert.deepEqual(errors, []);

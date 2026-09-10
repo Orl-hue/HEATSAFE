@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import HistoricalReports from '../components/HistoricalReports.jsx';
 import { Icon } from '../lib/icons.jsx';
 import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
 import { useToast } from '../hooks/useToast.jsx';
@@ -23,6 +24,7 @@ function downloadBlob(filename, content, mimeType) {
 export default function Reports() {
   const { nodes } = useHeatsafe();
   const showToast = useToast();
+  const [historical, setHistorical] = useState(false);
 
   const generatedAt = useMemo(
     () => new Date().toISOString(),
@@ -63,10 +65,12 @@ export default function Reports() {
     window.print();
   }
 
+  if (historical) return <HistoricalReports nodes={nodes} onBack={() => setHistorical(false)} />;
   return (
     <div className="page active">
       <div className="page-head">
         <div><h1>Reports</h1><p>Generate and export monitoring reports</p></div>
+        <button className="tb-btn no-print" onClick={() => setHistorical(true)}>Historical records</button>
       </div>
       <div className="grid grid-3 no-print">
         <button className="card report-card" type="button" onClick={handlePrint}>

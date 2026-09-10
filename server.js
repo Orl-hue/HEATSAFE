@@ -15,9 +15,12 @@ const { monitorDeviceHealth, isHealthJobCurrent } = require('./lib/deviceHealth'
 const { ensureSeedUser } = require('./lib/auth');
 const { isProduction, validateRuntimeConfig } = require('./lib/runtimeConfig');
 const { buildPublicState } = require('./lib/stateView');
+const { createHistoryArchive } = require('./lib/mysqlArchive');
+const { serialTasks } = require('./lib/serialTasks');
 
 const root = __dirname;
 const runtime = validateRuntimeConfig();
+const historyArchive = createHistoryArchive();
 
 const STATE_FILE = path.join(runtime.dataDir, 'state.json');
 const CONFIG_FILE = path.join(runtime.dataDir, 'config.json');
@@ -457,12 +460,17 @@ async function hydrateStateFromFirebase() {
   }
 }
 
-async function applyIncomingTelemetry(payload) {
+const applyIncomingTelemetry = serialTasks(async (payload) => {
   const normalized = normalizeTelemetryPayload(payload, state);
 
   const nodeIndex = state.nodes.findIndex(
     (node) => node.id === normalized.node.id
   );
+
+  if (nodeIndex < 0 && state.nodes.length >= 100) throw new Error('Maximum sensor node count reached');
+  // Commit the observation and available forecast together before acknowledging
+  // the device or changing operational state. No silent JSON fallback on failure.
+  if (historyArchive) await historyArchive.append(normalized);
 
   const baseNode =
     nodeIndex >= 0
@@ -631,7 +639,7 @@ async function applyIncomingTelemetry(payload) {
   }
 
   return state;
-}
+});
 
 const handleApi = createApiRouter({
   hydrateStateFromFirebase,
@@ -643,6 +651,7 @@ const handleApi = createApiRouter({
   saveStateFile,
   saveConfigFile,
   recordNotification,
+  historyArchive,
 });
 
 function serveStatic(req, res, pathname) {
@@ -724,11 +733,12 @@ function applySecurityHeaders(res) {
 let backupFailure = false;
 let backupTimer;
 let outboxTimer;
-function readiness() {
+async function readiness() {
   try {
     fs.accessSync(path.join(CLIENT_DIST, 'index.html'), fs.constants.R_OK);
     fs.accessSync(runtime.dataDir, fs.constants.R_OK | fs.constants.W_OK);
     operations.readJournal();
+    if (historyArchive && !await historyArchive.health()) throw new Error('MySQL archive unavailable');
     if (backupFailure) throw new Error('Scheduled backup failed; check operator logs');
     return { ready: true };
   } catch (err) {
@@ -754,7 +764,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && parsedUrl.pathname === '/api/ready') {
-    const result = readiness();
+    const result = await readiness();
     res.writeHead(result.ready ? 200 : 503, {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
@@ -780,6 +790,13 @@ const server = http.createServer(async (req, res) => {
 });
 
 async function start() {
+  if (historyArchive) {
+    try { await historyArchive.initialize(); }
+    catch {
+      await historyArchive.close().catch(() => {});
+      throw new Error('MySQL archive startup validation failed. Check credentials, engine and schema privately; storage was not switched to JSON.');
+    }
+  }
   operations.readJournal();
   operations.escalationMinutes();
   if (process.env.BACKUP_DIR) {
@@ -831,7 +848,10 @@ async function start() {
   return server;
 }
 
-server.on('close', () => { clearInterval(backupTimer); clearInterval(outboxTimer); });
+server.on('close', () => {
+  clearInterval(backupTimer); clearInterval(outboxTimer);
+  historyArchive?.close().catch(() => console.error('Archive pool shutdown failed'));
+});
 
 server.on('error', (err) => {
   console.error('Server failed:', err.message);
