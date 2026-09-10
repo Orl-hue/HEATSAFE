@@ -5,7 +5,7 @@ import { Icon } from '../lib/icons.jsx';
 import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
 import { heatCategory, makeChartFromHistory, computeRealTrend } from '../lib/helpers.js';
 import { PredictionRing, HumidityBars, BatteryDonut } from '../components/Gaugecards.jsx';
-import { latestObservation, formatPht } from '../lib/operationsUi.mjs';
+import { latestObservation, formatPht, freshBatterySummary } from '../lib/operationsUi.mjs';
 
 export default function Dashboard() {
   const { live, prediction, nodes, alerts, connection, history, settings } = useHeatsafe();
@@ -16,9 +16,7 @@ export default function Dashboard() {
     pres: live.pressure, batt: live.battery, solar: live.solar, status: 'offline'
   };
   const onlineCount = nodes.filter(n => n.status !== 'offline').length;
-  const batteryReadings = nodes.filter(n => Number.isFinite(n.batt));
-  const avgBattery = batteryReadings.length ? Math.round(batteryReadings.reduce((sum, n) => sum + n.batt, 0) / batteryReadings.length) : null;
-  const lowBatteryCount = batteryReadings.filter(n => n.batt <= 20).length;
+  const batterySummary = freshBatterySummary(nodes, settings);
   const offlineCount = nodes.filter(n => n.status === 'offline').length;
   const dangerNodeCount = nodes.filter(n => n.cat === 'danger').length;
   const extremeNodeCount = nodes.filter(n => n.cat === 'extreme').length;
@@ -144,7 +142,7 @@ export default function Dashboard() {
       <div className="grid grid-3" style={{ marginTop: 14 }}>
         <StatCard icon="thermo" label="Temperature" value={live.temperature} unit="°C" sub={primaryNode.name} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" />
         <HumidityBars value={live.humidity} recentValues={recentHumidity} />
-        <BatteryDonut value={avgBattery} sub={`${batteryReadings.length}/${nodes.length} reporting battery · ${lowBatteryCount} low`} />
+        <BatteryDonut value={batterySummary.average} sub={`${batterySummary.count}/${nodes.length} with fresh battery readings · ${batterySummary.lowCount} low`} />
       </div>
 
       <div className="section-title"><Icon name="chart" />Network trends</div>

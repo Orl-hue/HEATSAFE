@@ -1,6 +1,41 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+test('shared startup state has no demo observations, sites, alerts or invented device health', async () => {
+  const { createInitialState, hasServerSettings } = await import('../shared/initialState.mjs');
+  const initial = createInitialState();
+  assert.deepEqual(initial.nodes, []);
+  assert.deepEqual(initial.alerts, []);
+  assert.deepEqual(initial.notificationLog, []);
+  assert.deepEqual(initial.history.sampledAt, []);
+  assert.ok(Object.values(initial.live).every(value => value === null));
+  assert.equal(initial.connection.status, 'offline');
+  assert.equal(initial.prediction.available, false);
+  initial.nodes.push({ id: 'test' });
+  assert.deepEqual(createInitialState().nodes, []);
+  assert.equal(hasServerSettings({ dangerThreshold: 42 }), false);
+  assert.equal(hasServerSettings({ ...initial.settings, samplingInterval: null }), false);
+  assert.equal(hasServerSettings(initial.settings), true);
+});
+
+test('battery summary excludes offline, stale, future and missing values, respecting device intervals', async () => {
+  const { freshBatterySummary } = await import('../src/lib/operationsUi.mjs');
+  const now = Date.parse('2026-09-10T00:00:00Z');
+  const at = seconds => new Date(now + seconds * 1000).toISOString();
+  const nodes = [
+    { status: 'online', lastSeen: at(-30), batt: 80 },
+    { status: 'low-battery', lastSeen: at(-30), batt: 20 },
+    { status: 'offline', lastSeen: at(-30), batt: 100 },
+    { status: 'online', lastSeen: at(-181), batt: 0 },
+    { status: 'online', lastSeen: at(30), batt: 0 },
+    { status: 'online', lastSeen: at(-30), batt: null },
+    { status: 'online', lastSeen: at(-30), batt: 101 },
+  ];
+  assert.deepEqual(freshBatterySummary(nodes, {}, now), { count: 2, average: 50, lowCount: 1 });
+  assert.deepEqual(freshBatterySummary([], {}, now), { count: 0, average: null, lowCount: 0 });
+  assert.equal(freshBatterySummary([{ status: 'online', lastSeen: at(-300), batt: 80, appliedSamplingIntervalSeconds: 300 }], {}, now).average, 80);
+});
+
 test('device sampling UI distinguishes requested, confirmed and historical intervals', async () => {
   const { samplingStatus } = await import('../src/lib/operationsUi.mjs');
   assert.equal(samplingStatus({}, 60), 'Unconfirmed; requested 60s');

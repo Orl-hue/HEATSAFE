@@ -92,7 +92,7 @@ export function BatteryDonut({ value, sub }) {
 
   return (
     <div className="card stat-card">
-      <div className="card-title" style={{ marginBottom: 10 }}>Avg battery</div>
+      <div className="card-title" style={{ marginBottom: 10 }}>Avg battery (fresh nodes)</div>
       <div style={{
         width: 70, height: 70, borderRadius: '50%', margin: '0 auto',
         background: `conic-gradient(${color} 0% ${pct}%, var(--card-2) ${pct}% 100%)`,

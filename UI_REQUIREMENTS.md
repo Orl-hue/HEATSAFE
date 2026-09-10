@@ -6,6 +6,10 @@ The supplied thesis now takes precedence for project scope; see [THESIS_ALIGNMEN
 
 ## Implemented and checked
 
+September 10 defaults correction: settings show loading/error states instead of presenting editable defaults as saved values. New server state follows clean forms without overwriting unsaved edits. Fresh-only battery summaries identify their scope and show Unknown when no fresh battery value exists. Neither client nor server startup seeds demonstration observations; existing historical records remain intact.
+
+September 10: Reports now includes a historical view with Philippine-date/type/node filters, bounded pages, CSV/Excel/print actions, partial-result labels, and separate empty/unconfigured/error states. It uses the protected MySQL archive endpoint rather than substituting rolling history. Browser tests cover the new workflow with intercepted fixtures; live database operation and full accessibility acceptance remain pending.
+
 | UI requirement | Implementation / verification |
 | --- | --- |
 | Consistent office context | Every authenticated screen identifies the proposed Tagum CDRRMO workflow, acceptance-pending status and local/non-PAGASA source. No city seal or approval claim is invented. |

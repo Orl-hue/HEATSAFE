@@ -76,7 +76,7 @@ export default function HistoricalReports({ nodes, onBack }) {
       <button className="tb-btn ghost" onClick={onBack} disabled={exporting}>Back to snapshot</button></div>
     <form className="card archive-filter no-print" onSubmit={event => { event.preventDefault(); load(); }}>
       <div className="grid grid-2">
-        <label>Record type<select value={form.kind} disabled={exporting} onChange={e => update('kind', e.target.value)}><option value="readings">Sensor readings</option><option value="forecasts">Issued forecasts</option></select></label>
+        <label>Record type<select aria-label="Record type" value={form.kind} disabled={exporting} onChange={e => update('kind', e.target.value)}><option value="readings">Sensor readings</option><option value="forecasts">Issued forecasts</option></select></label>
         <label>Node ID (optional)<input value={form.nodeId} disabled={exporting} list="archive-node-list" placeholder="All nodes" maxLength={64} onChange={e => update('nodeId', e.target.value)} /></label>
         <label>Start date (PHT)<input type="date" required value={form.fromDate} disabled={exporting} onChange={e => update('fromDate', e.target.value)} /></label>
         <label>End date (PHT, inclusive)<input type="date" required value={form.toDate} disabled={exporting} onChange={e => update('toDate', e.target.value)} /></label>

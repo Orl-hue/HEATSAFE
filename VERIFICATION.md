@@ -1,14 +1,14 @@
 # System verification
 
-Verified against the current local build on 2026-09-09.
+Verified against the current local build on 2026-09-10.
 
 ## Results
 
 | Measure | Result | Meaning |
 | --- | --- | --- |
-| Automated software checks | 45 passed / 45 run (100%) | Includes thesis category agreement, pressure-free telemetry, R² edge cases and mocked MySQL setup safeguards. This is not system reliability or prediction accuracy. |
+| Automated software checks | 55 passed / 55 run | Includes empty startup defaults and fresh-only battery summaries alongside earlier tests. MySQL connections in the unit tests are mocked; not a system reliability or prediction-accuracy percentage. |
 | Production frontend build | Passed | Vite can compile the current application. |
-| Browser UI checks | 131 assertions passed | Chrome; 1440/390/320px; three staff roles; includes disconnect/recovery, missing values, historical canvas labels, maintenance controls, sampling confirmation, pressure removal and forecast risk labels. Intercepted fixtures, not full accessibility or live acceptance. |
+| Browser UI checks | 161 assertions passed | Chrome; 1440/390/320px; three staff roles; includes historical filtering, pagination, partial CSV download, changed-filter invalidation, forecast metadata and disabled-archive feedback in addition to earlier workflows. Intercepted fixtures, not full accessibility or live database acceptance. |
 | Retrospective forecast accuracy | Not measurable yet | No per-node history or matching future observations were available. |
 | Real hardware and alert delivery | Not measured in this run | The integration tests use isolated test data, with external notifications disabled. |
 | Encrypted recovery | Isolated restore and scheduled-startup snapshot passed | Wrong keys/tampering/existing restore targets are rejected. Off-host storage and a witnessed full-service recovery drill remain pending. |
@@ -17,11 +17,17 @@ Verified against the current local build on 2026-09-09.
 
 The synthetic Random Forest's old R-squared score is not the success rate of this system. The operational forecast uses timestamped temperature/humidity trends and the heat-index equation. Prediction alerts remain disabled pending validation.
 
+Additional read-only browser regression: `node scripts/settings-ui-check.cjs` passed 14 assertions. It reproduces delayed state loading, verifies saved 45°C/120-second values, checks disabled email controls and retry after failed loading, protects unsaved edits during polling, accepts a 600-second saved interval, excludes offline battery data and rejects missing telemetry status as proof of connectivity. All API writes are blocked. The general browser suite still passes 161 assertions. Existing local data/site names were not cleared or renamed.
+
 Thesis increment: `npm run mysql:plan` succeeded; `npm run mysql:check` correctly stopped before connecting because `MYSQL_HOST` and the remaining credentials are unconfigured. Local XAMPP contains MariaDB 10.4.32, not the targeted MySQL engine. No SQL initialization, runtime migration or real MySQL integration test was performed. See [THESIS_ALIGNMENT.md](THESIS_ALIGNMENT.md). Current retrospective evaluation has zero eligible node histories/matched forecasts: MAE, RMSE, R² and success rate are null. Installing the MySQL driver reported zero dependency vulnerabilities.
 
 Tagum CDRRMO deployment acceptance remains open. See `TAGUM_CDRRMO_READINESS.md`. Additional checks cover explicit coordinates, category boundaries, report timestamps/provenance and CSV formula protection. Firmware changes (including the independent indicator task, response validation, TLS/time checks and hold-last-command behavior) have NOT been compiled, flashed or field-tested; Arduino CLI is not installed. These do not establish autonomous offline heat detection.
 
-## September 9 hardening verification
+## September 10 historical archive verification
+
+`npm run build` and the automated suites passed. `npm run mysql:plan` reads the prepared schema without opening a database. `npm run test:mysql` without `--run` only prints prerequisites; it is **not a passing live MySQL integration test**. No test database credentials were configured, so actual schema execution/rollback/persistence, database backup/restore and archive-enabled startup were not verified against a real engine. The running installation remains in disabled-archive mode. `MYSQL_HISTORY.md` records activation gates and the mixed-storage/receipt-retry limitations.
+
+## September 9 hardening verification (previous phase)
 
 - Added software coverage for opt-in device maintenance notices, durable episode deduplication after module reload, offline and battery recovery cancellation, battery hysteresis, missing-data handling and preference changes during a prior mocked send. No real SMTP messages were sent.
 - Sensor APIs return versioned sampling configuration and accept bounded integer device-reported intervals. HTTP tests exercise requested vs reported cadence; unit tests protect freshness during pending interval reductions and distinguish confirmed/unconfirmed/offline UI. Firmware compilation/flash/timing tests remain pending.

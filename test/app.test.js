@@ -442,6 +442,7 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
   assert.equal((await fetch(`${baseUrl}/api/ready`)).status, 200);
   assert.equal((await fetch(`${baseUrl}/api/state`)).status, 401);
   assert.equal((await fetch(`${baseUrl}/api/sensors`)).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/history`)).status, 401);
 
   const payload = { nodeId: 'TEST-01', temperature: 31, humidity: 60, pressure: 1008 };
   assert.equal((await fetch(`${baseUrl}/api/sensors`, {
@@ -476,6 +477,7 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
   assert.equal(login.status, 200);
   const cookie = login.headers.get('set-cookie');
   assert.ok(cookie);
+  assert.equal((await fetch(`${baseUrl}/api/history?from=2026-09-09T00:00:00Z&to=2026-09-10T00:00:00Z`, { headers: { cookie } })).status, 503, 'disabled archive must not substitute rolling history');
   const stateResponse = await fetch(`${baseUrl}/api/state`, { headers: { cookie } });
   assert.equal(stateResponse.status, 200);
   const stateBody = await stateResponse.json();

@@ -1,6 +1,18 @@
 # Thesis alignment and remaining acceptance work
 
-Baseline: the supplied **Heatsafe (2).pdf**, 82 PDF pages, July 2026 proposal. Page references below are PDF page positions. This document records implementation evidence, not thesis results or Tagum City approval. Updated 9 September 2026.
+Baseline: the supplied **Heatsafe (2).pdf**, 82 PDF pages, July 2026 proposal. Page references below are PDF page positions. This document records implementation evidence, not thesis results or Tagum City approval. Updated 10 September 2026.
+
+## Build phase: MySQL history and reports — 10 September
+
+Implemented an opt-in `HISTORY_STORAGE=mysql` runtime archive. A node update, reading and available forecast are committed in one MySQL transaction before the device receives success. Failure rejects ingestion with 503 rather than silently losing archive data. A bounded queue serializes telemetry inside the single application process. Startup verifies the engine and schema; readiness checks archive connectivity when enabled. Configuration remains **disabled on this machine** because MySQL credentials and sensor authentication are not configured.
+
+Authenticated staff can query `/api/history` for readings or forecasts. Date ranges are bounded to 31 days and pages to 500 rows; queries use bound parameters and a pagination cursor with a fixed maximum record ID. UTC receipt/issue times and missing measurement timestamps are explicit. Historical access and export requests are audited. No retention deletion or retroactive sample fabrication was added.
+
+Reports now offers a historical view with Philippine-date filters, optional node selection, pagination, and CSV/Excel/print exports. The browser holds at most 5,000 rows. Exported files label partial results and include range/source/model information; changing filters invalidates the previous result. Empty data, disabled storage and query failure are distinct. Archived forecasts remain unvalidated trend-baseline records, not approved warnings.
+
+**This is not full MySQL migration:** auth, settings, incidents, outbox and live-state cache remain file-backed. Database and file-backed operational changes are not one atomic transaction. Historical backfill, archived charts, full SQL backup/recovery, all-store migration, real RF training and physical acceptance remain outstanding. The database must be operated by one application writer in this phase. A device retry after a lost response can create a second receipt record; device-generated durable event IDs and deduplication are still required before claiming exactly-once ingestion.
+
+Activation instructions and the isolated database test are in [MYSQL_HISTORY.md](MYSQL_HISTORY.md). No live MySQL initialization or synthetic telemetry was sent to this installation during development.
 
 ## First alignment increment
 
@@ -16,12 +28,12 @@ Baseline: the supplied **Heatsafe (2).pdf**, 82 PDF pages, July 2026 proposal. P
 | --- | --- |
 | ESP32/BME280 temperature and humidity (pp. 6–13, 62–65) | Implemented telemetry path; pressure dependency removed. Firmware compilation, calibration, flashing and physical tests still required. |
 | Selected public areas in Tagum (pp. 11–13, 69) | UI no longer describes all sites as rooftops. Actual location inventory, installation permission and representative exposure remain field tasks. No site or coordinate is invented. |
-| MySQL storage (pp. 11–13, 63) | Schema preparation only. Next: isolated MySQL integration tests, verified backup and JSON/journal import, transactional repositories, auth/audit/outbox adaptation, backup/restore and explicit cutover. |
-| Historical readings and predicted HI records (pp. 62–64) | Present runtime history is bounded and forecast state is latest-only. Durable per-node observation/forecast storage and date/node-range reports remain software work. Schema pairs temperature/humidity/calculated HI in one reading table to preserve their association. |
+| MySQL storage (pp. 11–13, 63) | Transactional observation/forecast archive implemented behind explicit configuration. Live integration, all-store import, auth/audit/outbox conversion and SQL recovery remain pending. |
+| Historical readings and predicted HI records (pp. 62–64) | Opt-in archive and protected date/node-range reporting implemented. Not activated locally. Existing rolling history is not backfilled, and dashboard charts still use the rolling cache. |
 | RF trained using historical PAGASA plus real-time data (pp. 6–9, 64) | **Not met.** Runtime uses a time-aware trend baseline. Synthetic same-time RF metrics do not qualify. Need authentic timestamped data, station/time-zone/provenance checks and future-target training with chronological validation. |
 | Four PAGASA predicted risk bands (pp. 6–9, 64–65) | Shared band logic and forecast UI added, but prediction source is still the baseline. Fixed bands do not turn a local calculation into an official PAGASA bulletin. |
 | Predicted-condition email, LED and buzzer warnings (pp. 64–65) | Observed-condition commands/email exist. Prediction alerts deliberately remain disabled. Need a validated RF, source-specific expiry/recovery/deduplication tests and an approved controlled end-to-end test. A received manual email proves only that manual delivery path. |
-| Authorized dashboard, sensor health, logs, users, settings and reports (pp. 59–63) | Existing role-protected functions retained. Snapshot exports now include the fixed band. Historical range export and complete operational acceptance remain pending. |
+| Authorized dashboard, sensor health, logs, users, settings and reports (pp. 59–63) | Existing role-protected functions retained. Snapshot and historical range exports include fixed bands; live database verification and complete operational acceptance remain pending. |
 | MAE, RMSE, R² (pp. 6–9) | Evaluation code includes all three for the baseline. No eligible local history at this check; metrics are unavailable. RF evaluation on held-out authentic data remains required. |
 | ISO 25010 and user evaluation (pp. 6–9, 59–60, 72–80) | Requires adviser clarification: objectives list eight characteristics, later evaluation selects four; nonfunctional list also differs. Plan for 3 technical experts and 30 intended users, SUS and the approved instrument. No responses, signatures, scores or completed testing are fabricated. |
 

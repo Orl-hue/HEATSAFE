@@ -28,6 +28,17 @@ export function latestObservation(nodes) {
   return nodes.filter(node => node.lastSeen && Number.isFinite(Date.parse(node.lastSeen)))
     .reduce((latest, node) => !latest || Date.parse(node.lastSeen) > Date.parse(latest.lastSeen) ? node : latest, null);
 }
+
+export function freshBatterySummary(nodes, settings = {}, now = Date.now()) {
+  const readings = nodes.filter(node => {
+    const received = node.lastSeen ? Date.parse(node.lastSeen) : NaN;
+    const expiry = Math.max(180, 3 * (Number(settings.samplingInterval) || 60), 3 * (Number(node.appliedSamplingIntervalSeconds) || 0)) * 1000;
+    return ['online', 'low-battery'].includes(node.status) && Number.isFinite(received) && received <= now && now - received <= expiry &&
+      Number.isFinite(node.batt) && node.batt >= 0 && node.batt <= 100;
+  });
+  return { count: readings.length, average: readings.length ? Math.round(readings.reduce((sum, node) => sum + node.batt, 0) / readings.length) : null,
+    lowCount: readings.filter(node => node.batt <= 20).length };
+}
 // Cached measurements remain historical evidence, never proof of connectivity.
 export function connectionAwareNodes(nodes, connection) {
   return connection?.status === 'online' ? nodes : nodes.map(node => ({

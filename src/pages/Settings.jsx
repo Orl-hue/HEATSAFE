@@ -22,7 +22,7 @@ function Switch({ on, onToggle, disabled = false, label = 'Toggle setting' }) {
 
 export default function Settings() {
   const showToast = useToast();
-  const { settings, saveThresholds } = useHeatsafe();
+  const { settings, settingsStatus, refresh, saveThresholds } = useHeatsafe();
   const { username, role } = useAuth();
 
   // Account / password change
@@ -40,23 +40,24 @@ export default function Settings() {
   const [savingThresholds, setSavingThresholds] = useState(false);
   const [sendingTest, setSendingTest] = useState(false);
 
-  // Sync sliders once real settings arrive from the backend (initial poll
-  // may resolve after this component has already mounted with defaults).
+  // Wait for a complete server response. Clean drafts follow polling updates;
+  // user edits are preserved until explicitly saved or the page is left.
   const [thresholdsHydrated, setThresholdsHydrated] = useState(false);
+  const [thresholdsDirty, setThresholdsDirty] = useState(false);
   useEffect(() => {
-    if (thresholdsHydrated) return;
-    if (settings && (settings.dangerThreshold !== undefined)) {
+    if (settingsStatus !== 'ready' || thresholdsDirty) return;
+    if (settings) {
       setDangerTh(settings.dangerThreshold);
       setExtremeTh(settings.extremeThreshold);
       setPredInterval(settings.predictionInterval);
       setSampInterval(settings.samplingInterval);
       setThresholdsHydrated(true);
     }
-  }, [settings, thresholdsHydrated]);
+  }, [settings, settingsStatus, thresholdsDirty]);
 
   // Notifications
-  const [notifDanger, setNotifDanger] = useState(true);
-  const [notifExtreme, setNotifExtreme] = useState(true);
+  const [notifDanger, setNotifDanger] = useState(false);
+  const [notifExtreme, setNotifExtreme] = useState(false);
   const [notifLowBattery, setNotifLowBattery] = useState(false);
   const [notifOffline, setNotifOffline] = useState(false);
 
@@ -65,12 +66,18 @@ export default function Settings() {
   const [extraEmail, setExtraEmail] = useState('');
   const [extraRecipients, setExtraRecipients] = useState([]);
   const [recipientsHydrated, setRecipientsHydrated] = useState(false);
+  const [configStatus, setConfigStatus] = useState('loading');
+  const [configAttempt, setConfigAttempt] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       if (role !== 'administrator') return;
+      setConfigStatus('loading');
       try {
         const data = await fetchSettings();
+        if (cancelled) return;
+        if (!data.notifications || !data.recipients || !Array.isArray(data.recipients.extra)) throw new Error('Incomplete settings response');
         if (data.notifications) {
           const n = data.notifications;
           setNotifDanger(Boolean(n.dangerAlerts));
@@ -99,13 +106,18 @@ export default function Settings() {
           }
           setRecipientsHydrated(true);
         }
+        setConfigStatus('ready');
       } catch (err) {
+        if (cancelled) return;
+        setConfigStatus('error');
         console.warn('Unable to load settings:', err);
       }
     })();
-  }, [role]);
+    return () => { cancelled = true; };
+  }, [role, configAttempt]);
 
   async function handleSaveThresholds() {
+    if (!thresholdsHydrated || settingsStatus !== 'ready' || savingThresholds) return;
     const danger = Number(dangerTh);
     const extreme = Number(extremeTh);
 
@@ -122,6 +134,7 @@ export default function Settings() {
         predictionInterval: Number(predInterval),
         samplingInterval: Number(sampInterval)
       });
+      setThresholdsDirty(false);
       showToast('Thresholds saved successfully');
     } catch (err) {
       console.warn(err);
@@ -132,6 +145,7 @@ export default function Settings() {
   }
 
   async function handleSaveNotifications() {
+    if (configStatus !== 'ready') return;
     try {
       await saveSettings({ notifications: { dangerAlerts: notifDanger, extremeAlerts: notifExtreme, predictionAlerts: false,
         deviceLowBatteryAlerts: notifLowBattery, deviceOfflineAlerts: notifOffline } });
@@ -143,6 +157,7 @@ export default function Settings() {
   }
 
   async function handleSendTestEmail() {
+    if (configStatus !== 'ready') return;
     setSendingTest(true);
     try {
       const result = await sendTestEmail();
@@ -183,6 +198,7 @@ export default function Settings() {
   }
 
   function addExtraRecipient() {
+    if (configStatus !== 'ready') return;
     const email = extraEmail.trim().toLowerCase();
     if (!email) {
       showToast('Enter an email address to add');
@@ -213,6 +229,7 @@ export default function Settings() {
   }
 
   async function handleSaveRecipients() {
+    if (configStatus !== 'ready' || !recipientsHydrated) return;
     const extras = extraRecipients.map((r) => ({
       email: r.email.trim().toLowerCase(),
       enabled: r.enabled,
@@ -238,38 +255,49 @@ export default function Settings() {
         <div><h1>Settings</h1><p>Configure thresholds, notifications, recipients, and account security</p></div>
       </div>
       {role !== 'administrator' && <p>Only administrators may change system settings. Your account security controls are below.</p>}
+      {role === 'administrator' && configStatus !== 'ready' && <div className="card" role={configStatus === 'error' ? 'alert' : 'status'}>
+        {configStatus === 'error' ? 'Unable to load email settings. Controls are disabled to protect saved recipients and preferences.' : 'Loading saved email settings…'}
+        {configStatus === 'error' && <button className="tb-btn ghost" onClick={() => setConfigAttempt(value => value + 1)}>Retry email settings</button>}
+      </div>}
       <div className="grid grid-2" hidden={role !== 'administrator'} inert={role !== 'administrator'} style={role !== 'administrator' ? { display: 'none' } : undefined}>
         <div className="card settings-group">
           <h3>Thresholds</h3>
+          {(!thresholdsHydrated || settingsStatus !== 'ready') && <p role="status">
+            {settingsStatus === 'error' ? 'Unable to refresh saved thresholds. Displayed values may be outdated; saving is disabled.' : 'Loading saved thresholds…'}
+            {settingsStatus === 'error' && <button className="tb-btn ghost" onClick={refresh}>Retry thresholds</button>}
+          </p>}
+          <fieldset className="settings-fields" hidden={!thresholdsHydrated} disabled={settingsStatus !== 'ready' || savingThresholds}>
           <div className="settings-card-body">
             <div className="field">
               <label htmlFor="danger-threshold">Local danger alarm threshold <span className="range-val">{dangerTh} °C</span></label>
               <p className="field-hint">Local alarm thresholds control notifications and device commands. They do not redefine the fixed PAGASA risk categories.</p>
-              <input id="danger-threshold" type="range" min="30" max="55" value={dangerTh} onChange={(e) => setDangerTh(e.target.value)} />
+              <input id="danger-threshold" type="range" min="20" max="70" step="any" value={dangerTh} onChange={(e) => { setThresholdsDirty(true); setDangerTh(e.target.value); }} />
             </div>
             <div className="field">
               <label htmlFor="extreme-threshold">Local extreme alarm threshold <span className="range-val">{extremeTh} °C</span></label>
-              <input id="extreme-threshold" type="range" min="40" max="60" value={extremeTh} onChange={(e) => setExtremeTh(e.target.value)} />
+              <input id="extreme-threshold" type="range" min="20" max="80" step="any" value={extremeTh} onChange={(e) => { setThresholdsDirty(true); setExtremeTh(e.target.value); }} />
             </div>
             <div className="field">
               <label htmlFor="prediction-interval">Prediction interval <span className="range-val">{predInterval} min</span></label>
-              <input id="prediction-interval" type="range" min="10" max="120" step="10" value={predInterval} onChange={(e) => setPredInterval(e.target.value)} />
+              <input id="prediction-interval" type="range" min="1" max="240" step="any" value={predInterval} onChange={(e) => { setThresholdsDirty(true); setPredInterval(e.target.value); }} />
             </div>
             <div className="field">
               <label htmlFor="sampling-interval">Sampling interval <span className="range-val">{sampInterval} sec</span></label>
-              <input id="sampling-interval" type="range" min="10" max="300" step="10" value={sampInterval} onChange={(e) => setSampInterval(e.target.value)} />
+              <input id="sampling-interval" type="range" min="5" max="3600" step="1" value={sampInterval} onChange={(e) => { setThresholdsDirty(true); setSampInterval(e.target.value); }} />
               <p className="stat-sub">Updated firmware receives this interval on its next successful report. Sensor nodes shows the last device-reported interval; offline and older devices cannot confirm this change.</p>
             </div>
           </div>
           <div className="settings-footer">
-            <button className="tb-btn" onClick={handleSaveThresholds} disabled={savingThresholds}>
+            <button className="tb-btn" onClick={handleSaveThresholds} disabled={!thresholdsHydrated || settingsStatus !== 'ready' || savingThresholds}>
               <Icon name="check" />{savingThresholds ? 'Saving…' : 'Save changes'}
             </button>
           </div>
+          </fieldset>
         </div>
 
         <div className="card settings-group">
           <h3>Email recipients</h3>
+          <fieldset className="settings-fields" hidden={!recipientsHydrated} disabled={configStatus !== 'ready'}>
           <div className="settings-card-body">
             <div className="recipient-add">
               <input
@@ -313,10 +341,12 @@ export default function Settings() {
           <div className="settings-footer">
             <button className="tb-btn" onClick={handleSaveRecipients}><Icon name="check" />Save recipients</button>
           </div>
+          </fieldset>
         </div>
 
         <div className="card settings-group">
           <h3>Notifications</h3>
+          <fieldset className="settings-fields" hidden={!recipientsHydrated} disabled={configStatus !== 'ready'}>
           <div className="settings-card-body">
             <div className="toggle-list">
               <div className="switch-row"><span>Danger alerts</span><Switch label="Danger email alerts" on={notifDanger} onToggle={() => setNotifDanger(v => !v)} /></div>
@@ -332,10 +362,11 @@ export default function Settings() {
           </div>
           <div className="settings-footer">
             <button className="tb-btn" onClick={handleSaveNotifications}><Icon name="check" />Save notification settings</button>
-            <button className="tb-btn ghost" onClick={handleSendTestEmail} disabled={sendingTest}>
+            <button className="tb-btn ghost" onClick={handleSendTestEmail} disabled={sendingTest || configStatus !== 'ready'}>
               <Icon name="mail" />{sendingTest ? 'Sending…' : 'Send test email'}
             </button>
           </div>
+          </fieldset>
         </div>
       </div>
 

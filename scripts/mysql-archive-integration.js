@@ -1,4 +1,4 @@
-// Explicit isolated database test. Never falls back to MYSQL_* production values.
+// Explicit isolated integration check. Never falls back to MYSQL_* production values.
 require('dotenv').config({ quiet: true });
 const assert = require('node:assert/strict');
 const { connectionOptions, initializeEmptyDatabase } = require('../lib/mysqlSetup');

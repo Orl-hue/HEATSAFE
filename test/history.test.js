@@ -104,6 +104,9 @@ test('telemetry task queue preserves order, bounds work and recovers after faile
   await assert.rejects(task(3), { statusCode: 503 });
   release(); await failed; await second;
   assert.deepEqual(order, ['start1', 'start2', 'end2']);
+  const one = serialTasks(async value => value, 1);
+  assert.equal(await one(1), 1);
+  assert.equal(await one(2), 2, 'a completed task immediately releases its queue slot');
 });
 
 test('history date filters use Philippine days regardless of host time zone; exports label partial data and escape formulas', async () => {
@@ -141,4 +144,10 @@ test('history API requires a staff session, validates input and hides archive fa
   const response = await fetch(url, { headers: { 'x-test-role': 'viewer' } });
   assert.equal(response.status, 503);
   assert.doesNotMatch(await response.text(), /secret SQL/);
+  const exportUrl = url.split('/api/history')[0] + '/api/exports';
+  const headers = { 'x-test-role': 'viewer', 'content-type': 'application/json' };
+  assert.equal((await fetch(exportUrl, { method: 'POST', headers, body: JSON.stringify({ format: 'csv', history: Object.fromEntries(params()), rowCount: 1, partial: true }) })).status, 200);
+  assert.equal(events.at(-1)[1], 'history.export.requested');
+  assert.equal(events.at(-1)[2].partial, true);
+  assert.equal((await fetch(exportUrl, { method: 'POST', headers, body: JSON.stringify({ format: 'csv', history: { kind: 'users' }, rowCount: 9000, partial: false }) })).status, 400);
 });

@@ -1,5 +1,21 @@
 # HEATSAFE — changes in this drop
 
+## Online UI defaults and loading fixes — 10 September 2026
+
+- Removed automatic sample readings, sites and alerts from server/client startup defaults in every environment. Existing persisted records and names are preserved.
+- Added explicit server-settings loading state. Threshold controls wait for saved values, clean drafts follow later updates, and unsaved edits are not overwritten by polling. Sliders cover the supported backend ranges.
+- Email settings have loading/error/retry states; recipient, notification and test-email controls cannot act before loading succeeds. The browser no longer assumes telemetry is online merely because an API request succeeds.
+- Battery averages and low-battery counts use fresh, valid node readings only; no eligible readings show Unknown. Raw historical battery values remain available on node/report screens.
+- Verified 55 automated tests, the production frontend build, 161 general browser assertions and 14 read-only settings/default-state browser assertions. No live telemetry or test email was sent.
+
+## Full-build phase: historical archive and reporting — 10 September 2026
+
+- Implemented explicit MySQL history mode: transactional node/reading/forecast writes, bounded serial ingestion, startup schema checks and archive-aware readiness. No silent fallback on a failed configured archive.
+- Added authenticated, rate-limited historical queries with UTC range validation, parameterized SQL, exact BIGINT cursors and bounded pages. Added audited historical export metadata.
+- Added Philippine-date historical reports with node/type filters, pagination and CSV/Excel/print exports. Partial results, missing storage and failed queries are explicit; old filter results cannot silently be exported as a new range.
+- Added guarded isolated MySQL integration-test tooling. Live database integration is pending credentials; default mode and existing stores are unchanged. Auth/operations remain file-backed and full migration is unfinished.
+- Documented activation and limitations in MYSQL_HISTORY.md, including separate SQL recovery and the absence of exactly-once device ingestion. No real test email, production schema write or device command was issued by the new tests.
+
 ## Thesis alignment, first increment — 9 September 2026
 
 - Shared fixed PAGASA classification across telemetry, forecasts, UI and exports, separately from configurable actuator/incident thresholds.

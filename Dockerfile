@@ -21,6 +21,7 @@ COPY routes ./routes
 COPY validation ./validation
 COPY scripts/backup.js ./scripts/backup.js
 COPY scripts/mysql-setup.js ./scripts/mysql-setup.js
+COPY scripts/mysql-archive-integration.js ./scripts/mysql-archive-integration.js
 COPY database/mysql ./database/mysql
 COPY data/heat-index-model.json ./data/heat-index-model.json
 COPY --from=build /app/dist ./dist

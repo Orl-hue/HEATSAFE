@@ -2,44 +2,10 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { fetchState, pushState as pushStateApi, AuthError } from '../lib/api.js';
 import { useAuth } from './useAuth.jsx';
 import { connectionAwareNodes } from '../lib/operationsUi.mjs';
+import { createInitialState, hasServerSettings } from '../../shared/initialState.mjs';
 
-const DEFAULT_STATE = {
-  live: { temperature: 34.8, humidity: 71, pressure: 1009, heatIndex: 42.5, battery: 92, solar: true, signal: 87 },
-  prediction: { available: false, status: 'collecting', reason: 'Waiting for telemetry', temperature: null, humidity: null, heatIndex: null, confidence: null, quality: 'unavailable', time: '+30 min', observations: [] },
-  nodes: [
-    { id: 'HS-01', name: 'Rooftop North', lat: 22, lng: 28, temp: 35.1, hum: 70, pres: 1008, batt: 94, solar: true, status: 'online', hi: 43.8, cat: 'danger' },
-    { id: 'HS-02', name: 'Rooftop East', lat: 44, lng: 62, temp: 36.7, hum: 66, pres: 1007, batt: 81, solar: true, status: 'online', hi: 47.9, cat: 'extreme' },
-    { id: 'HS-03', name: 'Courtyard Central', lat: 60, lng: 40, temp: 33.2, hum: 74, pres: 1010, batt: 58, solar: false, status: 'online', hi: 39.4, cat: 'caution' },
-    { id: 'HS-04', name: 'Gymnasium Roof', lat: 30, lng: 78, temp: 34.4, hum: 69, pres: 1009, batt: 12, solar: true, status: 'low-battery', hi: 41.6, cat: 'danger' },
-    { id: 'HS-05', name: 'Parking Structure', lat: 75, lng: 20, temp: 31.9, hum: 77, pres: 1011, batt: 0, solar: false, status: 'offline', hi: '—', cat: 'offline' },
-    { id: 'HS-06', name: 'Library Annex', lat: 15, lng: 55, temp: 33.0, hum: 72, pres: 1009, batt: 88, solar: true, status: 'online', hi: 38.2, cat: 'caution' },
-    { id: 'ESP-01', name: 'ESP32 - Rooftop A', lat: 35, lng: 60, temp: 34.5, hum: 72, pres: 1009, batt: 88, solar: false, status: 'online', hi: 43.2, cat: 'danger' },
-    { id: 'ESP-02', name: 'ESP32 - Rooftop B', lat: 52, lng: 48, temp: 36.0, hum: 68, pres: 1008, batt: 76, solar: true, status: 'online', hi: 46.1, cat: 'extreme' }
-  ],
-  alerts: [
-    { level: 'extreme', title: 'Extreme danger — HS-02 Rooftop East', desc: 'Heat index reached 47.9°C, exceeding the extreme danger threshold. Email dispatched to 4 recipients.', time: '2 min ago' },
-    { level: 'danger', title: 'Danger threshold — HS-01 Rooftop North', desc: 'Heat index sustained above 43°C for 15 minutes.', time: '18 min ago' },
-    { level: 'prediction', title: 'AI prediction alert', desc: 'Model forecasts heat index of 45.4°C within the next 30 minutes.', time: '22 min ago' },
-    { level: 'battery', title: 'Low battery — HS-04 Gymnasium Roof', desc: 'Battery at 12%, solar charging active but insufficient today.', time: '41 min ago' },
-    { level: 'offline', title: 'Node offline — HS-05 Parking Structure', desc: 'No telemetry received for 2 hours 10 minutes.', time: '1 hr ago' },
-    { level: 'resolved', title: 'Resolved — HS-03 Courtyard Central', desc: 'Heat index returned to caution range after peaking at danger level.', time: '3 hrs ago' }
-  ],
-  settings: { dangerThreshold: 42, extremeThreshold: 52, predictionInterval: 30, samplingInterval: 60, realtimeSync: true, offlineCaching: true },
-  notifications: { dangerAlerts: true, extremeAlerts: true, predictionAlerts: false, lowBatteryAlerts: false },
-  connection: { status: 'online', lastSync: 'booting' },
-  history: { sampledAt: [], temperature: [], humidity: [], pressure: [], heatIndex: [], signal: [], solar: [], maxSamples: 720 },
-  notificationLog: []
-};
-
+const DEFAULT_STATE = createInitialState();
 const HeatsafeContext = createContext(null);
-
-// Never render realistic demonstration readings while the authenticated
-// production state is still loading.
-DEFAULT_STATE.live = { temperature: null, humidity: null, pressure: null, heatIndex: null, battery: null, solar: false, signal: null };
-DEFAULT_STATE.prediction = { available: false, status: 'collecting', reason: 'Waiting for telemetry', temperature: null, humidity: null, heatIndex: null, confidence: null, quality: 'unavailable', time: '+30 min', observations: [] };
-DEFAULT_STATE.nodes = [];
-DEFAULT_STATE.alerts = [];
-DEFAULT_STATE.connection = { status: 'offline', lastSync: 'Waiting for telemetry' };
 
 function hydrate(prev, payload) {
   if (!payload) return prev;
@@ -72,6 +38,7 @@ function hydrate(prev, payload) {
 
 export function HeatsafeProvider({ children }) {
   const [state, setState] = useState(DEFAULT_STATE);
+  const [settingsStatus, setSettingsStatus] = useState('loading');
   const stateRef = useRef(state);
   stateRef.current = state;
   const { logout } = useAuth();
@@ -81,10 +48,12 @@ export function HeatsafeProvider({ children }) {
       const payload = await fetchState();
       setState(prev => hydrate({
         ...prev,
-        connection: { status: 'online', lastSync: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+        connection: { status: 'offline', lastSync: 'Telemetry status unavailable' }
       }, payload));
+      setSettingsStatus(hasServerSettings(payload?.settings) ? 'ready' : 'error');
       return true;
     } catch (err) {
+      setSettingsStatus('error');
       if (err instanceof AuthError) {
         // Session expired server-side (e.g. server restarted, or the 12h
         // TTL lapsed) — bounce back to the login screen instead of
@@ -188,7 +157,7 @@ export function HeatsafeProvider({ children }) {
     ? { ...state.prediction, available: false, status: 'stale', reason: 'Forecast unavailable while telemetry is disconnected.', temperature: null, humidity: null, heatIndex: null }
     : state.prediction;
   const nodes = connectionAwareNodes(state.nodes, state.connection);
-  const value = { ...state, nodes, prediction, refresh, pushState: push, saveThresholds };
+  const value = { ...state, nodes, prediction, settingsStatus, refresh, pushState: push, saveThresholds };
   return <HeatsafeContext.Provider value={value}>{children}</HeatsafeContext.Provider>;
 }
 
