@@ -1,12 +1,12 @@
 # System verification
 
-Verified against the current local build on 2026-09-10.
+Verified against the current local build on 2026-09-11.
 
 ## Results
 
 | Measure | Result | Meaning |
 | --- | --- | --- |
-| Automated software checks | 55 passed / 55 run | Includes empty startup defaults and fresh-only battery summaries alongside earlier tests. MySQL connections in the unit tests are mocked; not a system reliability or prediction-accuracy percentage. |
+| Automated software checks | 56 passed / 56 run | Includes empty startup defaults, fresh-only battery summaries and current-metric receipt freshness alongside earlier tests. MySQL connections in the unit tests are mocked; not a system reliability or prediction-accuracy percentage. |
 | Production frontend build | Passed | Vite can compile the current application. |
 | Browser UI checks | 161 assertions passed | Chrome; 1440/390/320px; three staff roles; includes historical filtering, pagination, partial CSV download, changed-filter invalidation, forecast metadata and disabled-archive feedback in addition to earlier workflows. Intercepted fixtures, not full accessibility or live database acceptance. |
 | Retrospective forecast accuracy | Not measurable yet | No per-node history or matching future observations were available. |
@@ -17,7 +17,7 @@ Verified against the current local build on 2026-09-10.
 
 The synthetic Random Forest's old R-squared score is not the success rate of this system. The operational forecast uses timestamped temperature/humidity trends and the heat-index equation. Prediction alerts remain disabled pending validation.
 
-Additional read-only browser regression: `node scripts/settings-ui-check.cjs` passed 14 assertions. It reproduces delayed state loading, verifies saved 45°C/120-second values, checks disabled email controls and retry after failed loading, protects unsaved edits during polling, accepts a 600-second saved interval, excludes offline battery data and rejects missing telemetry status as proof of connectivity. All API writes are blocked. The general browser suite still passes 161 assertions. Existing local data/site names were not cleared or renamed.
+Additional read-only browser regression: `node scripts/settings-ui-check.cjs` passed 57 assertions. It reproduces delayed state loading, verifies saved 45°C/120-second values, checks disabled email controls and retry after failed loading, protects unsaved edits during polling, accepts a 600-second saved interval, excludes offline battery data and rejects missing telemetry status as proof of connectivity. Current-reading checks cover source-node values and history, hiding stale values/trends/bars, reconnecting without cached history, valid zero humidity, missing readings and an expired receipt incorrectly marked online. Live monitoring checks cover stale/missing measurements, unknown battery/solar state, neutral alarm dots, recovery, independent offline neighbors and expired receipts despite online API status. All API writes and external requests are blocked. Existing local data/site names were not cleared or renamed.
 
 Thesis increment: `npm run mysql:plan` succeeded; `npm run mysql:check` correctly stopped before connecting because `MYSQL_HOST` and the remaining credentials are unconfigured. Local XAMPP contains MariaDB 10.4.32, not the targeted MySQL engine. No SQL initialization, runtime migration or real MySQL integration test was performed. See [THESIS_ALIGNMENT.md](THESIS_ALIGNMENT.md). Current retrospective evaluation has zero eligible node histories/matched forecasts: MAE, RMSE, R² and success rate are null. Installing the MySQL driver reported zero dependency vulnerabilities.
 

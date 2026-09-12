@@ -5,10 +5,10 @@ import { Icon } from '../lib/icons.jsx';
 import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
 import { heatCategory, makeChartFromHistory, computeRealTrend } from '../lib/helpers.js';
 import { PredictionRing, HumidityBars, BatteryDonut } from '../components/Gaugecards.jsx';
-import { latestObservation, formatPht, freshBatterySummary } from '../lib/operationsUi.mjs';
+import { latestObservation, formatPht, freshBatterySummary, isFreshNode } from '../lib/operationsUi.mjs';
 
 export default function Dashboard() {
-  const { live, prediction, nodes, alerts, connection, history, settings } = useHeatsafe();
+  const { live, prediction, nodes, alerts, connection, history, nodeHistory, settings } = useHeatsafe();
   const [histMetric, setHistMetric] = useState('temperature');
 
   const primaryNode = latestObservation(nodes) || {
@@ -22,7 +22,9 @@ export default function Dashboard() {
   const extremeNodeCount = nodes.filter(n => n.cat === 'extreme').length;
   const cautionNodeCount = nodes.filter(n => n.cat === 'caution').length;
 
-  const sourceFresh = connection.status === 'online' && primaryNode.status !== 'offline';
+  const sourceFresh = connection.status === 'online' && isFreshNode(primaryNode, settings);
+  const temperature = sourceFresh && Number.isFinite(primaryNode.temp) ? primaryNode.temp : null;
+  const humidity = sourceFresh && Number.isFinite(primaryNode.hum) && primaryNode.hum >= 0 && primaryNode.hum <= 100 ? primaryNode.hum : null;
   const cat = sourceFresh ? heatCategory(live.heatIndex) : {
     label: 'Historical reading — not current conditions', cls: 'b-warning', color: '#B45309',
     desc: 'The latest recorded source is not reporting fresh telemetry. This value cannot establish current risk.',
@@ -57,8 +59,10 @@ export default function Dashboard() {
     heatIndex: hiSeries,
   }[histMetric] || tempSeries;
 
-  const tempTrend = computeRealTrend(history, 'temperature', live.temperature, 5, '°');
-  const recentHumidity = Array.isArray(history?.humidity) ? history.humidity.slice(-7) : [];
+  const sourceHistory = nodeHistory?.[primaryNode.id];
+  const trendSteps = Math.min(5, Math.max(1, (sourceHistory?.temperature?.length || 0) - 1));
+  const tempTrend = computeRealTrend(sourceHistory, 'temperature', temperature, trendSteps, '°');
+  const recentHumidity = sourceFresh && Array.isArray(sourceHistory?.humidity) ? sourceHistory.humidity.slice(-7) : [];
   const recentAlerts = alerts.slice(0, 3);
 
   if (!nodes.length) {
@@ -140,8 +144,8 @@ export default function Dashboard() {
 
       {/* Secondary metrics — trimmed to what isn't already in the hero above. */}
       <div className="grid grid-3" style={{ marginTop: 14 }}>
-        <StatCard icon="thermo" label="Temperature" value={live.temperature} unit="°C" sub={primaryNode.name} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" />
-        <HumidityBars value={live.humidity} recentValues={recentHumidity} />
+        <StatCard icon="thermo" label="Temperature" value={temperature} unit="°C" sub={temperature !== null ? primaryNode.name : sourceFresh ? 'Temperature not reported' : 'Waiting for fresh telemetry'} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" />
+        <HumidityBars value={humidity} recentValues={recentHumidity} sub={humidity !== null ? `Relative humidity · ${primaryNode.name}` : sourceFresh ? 'Humidity not reported' : 'Waiting for fresh telemetry'} />
         <BatteryDonut value={batterySummary.average} sub={`${batterySummary.count}/${nodes.length} with fresh battery readings · ${batterySummary.lowCount} low`} />
       </div>
 

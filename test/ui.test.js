@@ -1,6 +1,23 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+test('current metric freshness requires a valid receipt, supported status and unexpired device interval', async () => {
+  const { isFreshNode } = await import('../src/lib/operationsUi.mjs');
+  const now = Date.parse('2026-09-11T00:00:00Z');
+  const node = { status: 'online', lastSeen: new Date(now - 60000).toISOString() };
+  assert.equal(isFreshNode(node, {}, now), true);
+  assert.equal(isFreshNode({ ...node, status: 'low-battery' }, {}, now), true);
+  for (const lastSeen of [null, '', 'invalid', new Date(now + 1).toISOString(), new Date(now - 180001).toISOString()]) {
+    assert.equal(isFreshNode({ ...node, lastSeen }, {}, now), false);
+  }
+  assert.equal(isFreshNode({ ...node, status: 'offline' }, {}, now), false);
+  assert.equal(isFreshNode({ ...node, status: 'unknown' }, {}, now), false);
+  assert.equal(isFreshNode(null, {}, now), false);
+  const slowNode = { ...node, lastSeen: new Date(now - 600000).toISOString() };
+  assert.equal(isFreshNode(slowNode, { samplingInterval: 300 }, now), true);
+  assert.equal(isFreshNode({ ...slowNode, appliedSamplingIntervalSeconds: 300 }, {}, now), true);
+});
+
 test('shared startup state has no demo observations, sites, alerts or invented device health', async () => {
   const { createInitialState, hasServerSettings } = await import('../shared/initialState.mjs');
   const initial = createInitialState();

@@ -58,29 +58,31 @@ export function PredictionRing({ value, available, quality, sub, color }) {
   );
 }
 
-export function HumidityBars({ value, recentValues }) {
-  const bars = recentValues && recentValues.length ? recentValues.slice(-7) : [value];
-  const max = Math.max(...bars, 1);
+export function HumidityBars({ value, recentValues, sub }) {
+  const validHumidity = v => Number.isFinite(v) && v >= 0 && v <= 100;
+  const known = validHumidity(value);
+  const recent = Array.isArray(recentValues) ? recentValues.slice(-7).filter(validHumidity) : [];
+  const bars = known ? (recent.length ? recent : [value]) : [];
 
   return (
     <div className="card stat-card">
       <div className="card-title" style={{ marginBottom: 10 }}>Current humidity</div>
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 46 }}>
+        <div aria-hidden="true" className="humidity-bars" style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 46 }}>
           {bars.map((v, i) => (
             <div key={i} style={{
               width: 7,
-              height: `${Math.max(10, (Number(v) / max) * 100)}%`,
+              height: `${v}%`,
               background: '#2563EB',
               borderRadius: 3
             }} />
           ))}
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div className="stat-val">{value}<span style={{ fontSize: 13, color: 'var(--text-faint)', fontWeight: 500 }}> %</span></div>
+          <div className="stat-val">{known ? value : '—'}<span style={{ fontSize: 13, color: 'var(--text-faint)', fontWeight: 500 }}> %</span></div>
         </div>
       </div>
-      <div className="stat-sub" style={{ marginTop: 6 }}>Relative humidity</div>
+      <div className="stat-sub" style={{ marginTop: 6 }}>{sub || (known ? 'Relative humidity' : 'Humidity not reported')}</div>
     </div>
   );
 }

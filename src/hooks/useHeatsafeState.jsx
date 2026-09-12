@@ -13,6 +13,9 @@ function hydrate(prev, payload) {
   if (payload.live) next.live = { ...prev.live, ...payload.live };
   if (payload.prediction) next.prediction = { ...prev.prediction, ...payload.prediction };
   if (Array.isArray(payload.nodes)) next.nodes = payload.nodes.map(n => ({ ...n }));
+  // Never substitute the mixed-node network history for a source node's trend.
+  next.nodeHistory = payload.nodeHistory && typeof payload.nodeHistory === 'object' && !Array.isArray(payload.nodeHistory)
+    ? payload.nodeHistory : {};
   if (Array.isArray(payload.alerts)) next.alerts = payload.alerts.map(a => ({ ...a }));
   if (Array.isArray(payload.notificationLog)) next.notificationLog = payload.notificationLog.map(n => ({ ...n }));
   if (payload.settings) next.settings = { ...prev.settings, ...payload.settings };

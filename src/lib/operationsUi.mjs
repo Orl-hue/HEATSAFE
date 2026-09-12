@@ -29,13 +29,15 @@ export function latestObservation(nodes) {
     .reduce((latest, node) => !latest || Date.parse(node.lastSeen) > Date.parse(latest.lastSeen) ? node : latest, null);
 }
 
+export function isFreshNode(node, settings = {}, now = Date.now()) {
+  const received = node?.lastSeen ? Date.parse(node.lastSeen) : NaN;
+  const expiry = Math.max(180, 3 * (Number(settings.samplingInterval) || 60), 3 * (Number(node?.appliedSamplingIntervalSeconds) || 0)) * 1000;
+  return ['online', 'low-battery'].includes(node?.status) && Number.isFinite(received) && received <= now && now - received <= expiry;
+}
+
 export function freshBatterySummary(nodes, settings = {}, now = Date.now()) {
-  const readings = nodes.filter(node => {
-    const received = node.lastSeen ? Date.parse(node.lastSeen) : NaN;
-    const expiry = Math.max(180, 3 * (Number(settings.samplingInterval) || 60), 3 * (Number(node.appliedSamplingIntervalSeconds) || 0)) * 1000;
-    return ['online', 'low-battery'].includes(node.status) && Number.isFinite(received) && received <= now && now - received <= expiry &&
-      Number.isFinite(node.batt) && node.batt >= 0 && node.batt <= 100;
-  });
+  const readings = nodes.filter(node => isFreshNode(node, settings, now) &&
+    Number.isFinite(node.batt) && node.batt >= 0 && node.batt <= 100);
   return { count: readings.length, average: readings.length ? Math.round(readings.reduce((sum, node) => sum + node.batt, 0) / readings.length) : null,
     lowCount: readings.filter(node => node.batt <= 20).length };
 }

@@ -1,5 +1,12 @@
 # HEATSAFE — changes in this drop
 
+## Current-reading cards — 11 September 2026
+
+- Extended freshness checks to every Live monitoring node card. Stale measurements are hidden, battery/solar show Unknown, and stale or unreported alarm commands cannot light the indicators. Last-received timestamps and saved records remain intact.
+- Temperature and humidity now require a fresh, timestamped source node and a connected telemetry feed. Offline, expired, future-dated and missing readings show an explicit unavailable state instead of saved values.
+- Temperature trends and humidity bars use only the displayed node's history, never mixed-node network samples. Disconnects hide both; missing history clears cached trends. Humidity bars use the actual 0–100% scale without invented minimum heights or null-to-zero conversion.
+- Existing observations, site names and historical charts are preserved. No device telemetry or email was sent during verification.
+
 ## Online UI defaults and loading fixes — 10 September 2026
 
 - Removed automatic sample readings, sites and alerts from server/client startup defaults in every environment. Existing persisted records and names are preserved.
