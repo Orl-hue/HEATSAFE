@@ -3,6 +3,7 @@ import { Icon } from '../lib/icons.jsx';
 import { useToast } from '../hooks/useToast.jsx';
 import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
+import { useConfirm } from '../hooks/useConfirm.jsx';
 import { fetchSettings, saveSettings, sendTestEmail, changePassword } from '../lib/api.js';
 
 function Switch({ on, onToggle, disabled = false, label = 'Toggle setting' }) {
@@ -22,6 +23,7 @@ function Switch({ on, onToggle, disabled = false, label = 'Toggle setting' }) {
 
 export default function Settings() {
   const showToast = useToast();
+  const confirm = useConfirm();
   const { settings, settingsStatus, refresh, saveThresholds } = useHeatsafe();
   const { username, role } = useAuth();
 
@@ -39,6 +41,7 @@ export default function Settings() {
   const [sampInterval, setSampInterval] = useState(settings.samplingInterval ?? 60);
   const [savingThresholds, setSavingThresholds] = useState(false);
   const [sendingTest, setSendingTest] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
 
   // Wait for a complete server response. Clean drafts follow polling updates;
   // user edits are preserved until explicitly saved or the page is left.
@@ -126,6 +129,7 @@ export default function Settings() {
       return;
     }
 
+    if (!await confirm({ title: 'Save monitoring settings?', message: `Danger alarm: ${danger} °C\nExtreme alarm: ${extreme} °C\nForecast interval: ${predInterval} minutes\nSampling interval: ${sampInterval} seconds\n\nThese settings affect local alarms, forecasts and device sampling requests.`, confirmLabel: 'Save changes' })) return;
     setSavingThresholds(true);
     try {
       await saveThresholds({
@@ -145,7 +149,9 @@ export default function Settings() {
   }
 
   async function handleSaveNotifications() {
-    if (configStatus !== 'ready') return;
+    if (configStatus !== 'ready' || savingConfig) return;
+    if (!await confirm({ title: 'Save notification settings?', message: `Danger emails: ${notifDanger ? 'On' : 'Off'}\nExtreme danger emails: ${notifExtreme ? 'On' : 'Off'}\nLow battery emails: ${notifLowBattery ? 'On' : 'Off'}\nOffline node emails: ${notifOffline ? 'On' : 'Off'}\n\nDisabled notification types will not send emails. Prediction emails remain disabled.`, confirmLabel: 'Save notification settings' })) return;
+    setSavingConfig(true);
     try {
       await saveSettings({ notifications: { dangerAlerts: notifDanger, extremeAlerts: notifExtreme, predictionAlerts: false,
         deviceLowBatteryAlerts: notifLowBattery, deviceOfflineAlerts: notifOffline } });
@@ -153,11 +159,12 @@ export default function Settings() {
     } catch (err) {
       console.warn(err);
       showToast('Unable to save notification settings');
-    }
+    } finally { setSavingConfig(false); }
   }
 
   async function handleSendTestEmail() {
-    if (configStatus !== 'ready') return;
+    if (configStatus !== 'ready' || sendingTest || savingConfig) return;
+    if (!await confirm({ title: 'Send a test email?', message: 'This sends a real test email to the currently saved, enabled recipients. Unsaved recipient edits are not used.', confirmLabel: 'Send test email' })) return;
     setSendingTest(true);
     try {
       const result = await sendTestEmail();
@@ -175,6 +182,7 @@ export default function Settings() {
   }
 
   async function handleChangePassword() {
+    if (changingPassword) return;
     if (newPassword.length < 12) {
       showToast('New password must be at least 12 characters');
       return;
@@ -183,6 +191,7 @@ export default function Settings() {
       showToast('New password and confirmation do not match');
       return;
     }
+    if (!await confirm({ title: 'Change your password?', message: 'Your password will be replaced and your existing sessions revoked. You will need to sign in again with the new password.', confirmLabel: 'Update password' })) return;
     setChangingPassword(true);
     try {
       await changePassword(currentPassword, newPassword);
@@ -224,16 +233,20 @@ export default function Settings() {
     );
   }
 
-  function removeExtraRecipient(email) {
+  async function removeExtraRecipient(email) {
+    if (configStatus !== 'ready' || savingConfig) return;
+    if (!await confirm({ title: 'Remove email recipient?', message: `Remove ${email} from this draft recipient list?\n\nThe saved recipient list will not change until you select Save recipients and confirm.`, confirmLabel: 'Remove recipient', danger: true })) return;
     setExtraRecipients((prev) => prev.filter((r) => r.email !== email));
   }
 
   async function handleSaveRecipients() {
-    if (configStatus !== 'ready' || !recipientsHydrated) return;
+    if (configStatus !== 'ready' || !recipientsHydrated || savingConfig) return;
     const extras = extraRecipients.map((r) => ({
       email: r.email.trim().toLowerCase(),
       enabled: r.enabled,
     }));
+    if (!await confirm({ title: 'Save email recipients?', message: `Replace the saved recipient list with ${extras.length} recipient(s), ${extras.filter(r => r.enabled).length} enabled? Removed or disabled recipients will no longer receive alerts.\n\n${extras.map(r => `${r.email} (${r.enabled ? 'enabled' : 'disabled'})`).join('\n') || 'No recipients — alert emails will have no recipients.'}`, confirmLabel: 'Save recipients', danger: !extras.some(r => r.enabled) })) return;
+    setSavingConfig(true);
     try {
       // Explicitly clear any legacy admin/facilities/nurse keys an older
       // save might have left in config.json — resolveRecipients() no
@@ -246,7 +259,7 @@ export default function Settings() {
     } catch (err) {
       console.warn(err);
       showToast('Unable to save email recipients');
-    }
+    } finally { setSavingConfig(false); }
   }
 
   return (
@@ -297,7 +310,7 @@ export default function Settings() {
 
         <div className="card settings-group">
           <h3>Email recipients</h3>
-          <fieldset className="settings-fields" hidden={!recipientsHydrated} disabled={configStatus !== 'ready'}>
+          <fieldset className="settings-fields" hidden={!recipientsHydrated} disabled={configStatus !== 'ready' || savingConfig}>
           <div className="settings-card-body">
             <div className="recipient-add">
               <input
@@ -346,7 +359,7 @@ export default function Settings() {
 
         <div className="card settings-group">
           <h3>Notifications</h3>
-          <fieldset className="settings-fields" hidden={!recipientsHydrated} disabled={configStatus !== 'ready'}>
+          <fieldset className="settings-fields" hidden={!recipientsHydrated} disabled={configStatus !== 'ready' || savingConfig}>
           <div className="settings-card-body">
             <div className="toggle-list">
               <div className="switch-row"><span>Danger alerts</span><Switch label="Danger email alerts" on={notifDanger} onToggle={() => setNotifDanger(v => !v)} /></div>

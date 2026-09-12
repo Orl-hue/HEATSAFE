@@ -1,6 +1,10 @@
 # System verification
 
-Verified against the current local build on 2026-09-11.
+## September 13 confirmation-dialog verification
+
+Production build and 56 automated tests passed. `node scripts/confirmation-ui-check.cjs` verifies Cancel/Escape and safe Enter defaults, keyboard focus containment/restoration, two themes at 1440/390/320px, monitoring settings, notification preferences, recipient draft removal and saves, password changes without displaying passwords, staff creation/disabling, backup downloads, incident resolution and logout. It checks no request before approval or after cancellation, one write for duplicate approval clicks, failed-save recovery and failed-logout retry. All browser APIs are intercepted; no real mail, account mutation, logout or backup occurs. Existing settings/current-reading checks also pass. These are accidental-action safeguards, not an additional server-side authentication factor.
+
+Verified against the current local build on 2026-09-13; historical and external-service limitations below retain their original scope.
 
 ## Results
 

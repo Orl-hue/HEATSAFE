@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { Icon } from '../lib/icons.jsx';
+import BrandLogo from './BrandLogo.jsx';
 
 export const NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -20,16 +21,10 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
   return (
     <aside className={`sidebar${collapsed ? ' collapsed' : ''}`}>
       <button type="button" className="brand" aria-label="HEATSAFE dashboard" onClick={() => onNavigate('dashboard')}>
-        <div className="brand-mark">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8" />
-            <circle cx="12" cy="12" r="4" />
-          </svg>
-        </div>
-        <div className="brand-text">
-          <div className="t1">HEATSAFE</div>
-          <div className="t2">Early Warning Grid</div>
-        </div>
+        <span className="brand-artwork">
+          <BrandLogo decorative />
+          <BrandLogo compact decorative />
+        </span>
       </button>
       <nav className="navgroup" aria-label="Primary navigation">
         {NAV.filter(n => n.id !== 'administration' || role === 'administrator').map(n => (

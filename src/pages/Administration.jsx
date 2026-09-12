@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { operationsRequest } from '../lib/api.js';
+import { useConfirm } from '../hooks/useConfirm.jsx';
 
 export default function Administration() {
   const { role, username } = useAuth();
+  const confirm = useConfirm();
   const [users, setUsers] = useState([]);
   const [events, setEvents] = useState([]);
   const [message, setMessage] = useState('');
@@ -25,7 +27,8 @@ export default function Administration() {
   if (role !== 'administrator') return <div className="card">Administrator access required.</div>;
   async function save(event) {
     event.preventDefault();
-    if (editing && !window.confirm(`Save access changes for ${form.username}? This revokes all of that account's sessions.`)) return;
+    if (busy || loading) return;
+    if (!await confirm({ title: editing ? 'Save staff access changes?' : 'Create staff account?', message: `Account: ${form.username}\nRole: ${form.role}\nStatus: ${form.active ? 'Enabled' : 'Disabled'}\n\n${editing ? "All of this account's sessions will be revoked. Disabling access prevents sign-in." : 'This grants access to the system with the selected role.'}`, confirmLabel: editing ? 'Save account changes' : 'Create staff account', danger: editing && !form.active })) return;
     setBusy(true); setError(''); setMessage('');
     try {
       const payload = { username: form.username, role: form.role, active: form.active, password: form.password };
@@ -39,6 +42,7 @@ export default function Administration() {
     finally { setBusy(false); }
   }
   async function backup() {
+    if (busy || !await confirm({ title: 'Download encrypted backup?', message: 'The download includes encrypted staff credentials and operational records. Store it securely and keep the backup key separately. It does not include the MySQL historical archive.', confirmLabel: 'Download backup' })) return;
     setBusy(true);
     try {
       const data = await operationsRequest('backup', {});

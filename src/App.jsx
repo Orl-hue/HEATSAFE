@@ -18,6 +18,7 @@ import { HeatsafeProvider } from './hooks/useHeatsafeState.jsx';
 import { ToastProvider } from './hooks/useToast.jsx';
 import { useTheme } from './hooks/useTheme.js';
 import { AuthProvider, useAuth } from './hooks/useAuth.jsx';
+import { ConfirmProvider } from './hooks/useConfirm.jsx';
 
 function PageSwitch({ page, params }) {
   switch (page) {
@@ -91,7 +92,7 @@ function AuthGate() {
 
   return (
     <HeatsafeProvider>
-      <Shell />
+      <ConfirmProvider><Shell /></ConfirmProvider>
     </HeatsafeProvider>
   );
 }

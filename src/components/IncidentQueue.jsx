@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { operationsRequest } from '../lib/api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
+import { useConfirm } from '../hooks/useConfirm.jsx';
 import { filterIncidents, formatPht, summarizeIncidents } from '../lib/operationsUi.mjs';
 
 export default function IncidentQueue() {
   const { role } = useAuth();
+  const confirm = useConfirm();
   const canAct = ['administrator', 'operator'].includes(role);
   const [entries, setEntries] = useState([]);
   const [notes, setNotes] = useState({});
@@ -34,7 +36,8 @@ export default function IncidentQueue() {
     return () => { cancelled = true; clearInterval(timer); };
   }, []);
   async function act(id, action) {
-    if (action === 'resolved' && !window.confirm('Resolve this incident after reviewing the below-danger observation and your action note? This does not certify the site safe.')) return;
+    if (busy || !canAct) return;
+    if (action === 'resolved' && !await confirm({ title: 'Resolve incident?', message: `Record: ${id}\nAction note: ${notes[id] || ''}\n\nConfirm that you reviewed the below-danger observation and your action note. Resolution does not certify the site safe.`, confirmLabel: 'Resolve incident', danger: true })) return;
     version.current++;
     setBusy(true);
     try {

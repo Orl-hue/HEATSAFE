@@ -1,5 +1,18 @@
 # HEATSAFE — changes in this drop
 
+## Sensitive-action confirmations — 13 September 2026
+
+- Added a shared, theme-aware modal confirmation dialog with action summaries, Cancel as the initial focus, Escape cancellation, keyboard focus containment/restoration, and duplicate-request protection.
+- Confirm monitoring settings, notification preferences, recipient saves/removal, password changes, staff creation/access changes, backup downloads, test emails, incident resolution and logout. Recipient removal changes only the draft until Save recipients is also confirmed; no general sensor/history deletion feature was added.
+- Notifications/recipient saves disable controls while in flight. Existing server-side authorization, validation, audit and session-revocation behavior is unchanged. Confirmation dialogs prevent accidental actions; they are not an authentication or authorization boundary.
+- Verified the production build, 56 automated tests and mocked browser regressions for cancellation/no writes, one request per approval, keyboard behavior, narrow screens, both themes, error recovery and existing UI flows. No real test emails, account changes, backups or logout were issued by browser tests.
+
+## Approved logo integration — 12 September 2026
+
+- Applied the blue HEAT / white SAFE logo to the sign-in page and sidebar. The collapsed desktop sidebar frames the same artwork's shield; mobile retains the complete wordmark.
+- Kept a navy backing in both themes for legibility. The shared BrandLogo component bundles the original PNG locally and preserves accessible branding/navigation names. No generated replacement or external image service is used at runtime.
+- Built the production frontend and passed 56 automated software tests. The read-only branding browser check covers actual image decoding, login, keyboard navigation, expanded/collapsed sidebar widths, light/dark themes and 1440/390/320px layouts.
+
 ## Current-reading cards — 11 September 2026
 
 - Extended freshness checks to every Live monitoring node card. Stale measurements are hidden, battery/solar show Unknown, and stale or unreported alarm commands cannot light the indicators. Last-received timestamps and saved records remain intact.

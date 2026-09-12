@@ -161,6 +161,7 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
           checks++;
         }
         await page.getByRole('button', { name: 'Save notification settings', exact: true }).click();
+        await page.getByRole('dialog', { name: 'Save notification settings?' }).getByRole('button', { name: 'Save notification settings', exact: true }).click();
         await page.getByRole('status').filter({ hasText: 'Notification settings saved successfully' }).waitFor();
         assert.equal(savedNotifications.deviceOfflineAlerts, true);
         assert.equal(savedNotifications.deviceLowBatteryAlerts, true);

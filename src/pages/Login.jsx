@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
+import BrandLogo from '../components/BrandLogo.jsx';
 
 export default function Login() {
   const { login } = useAuth();
@@ -29,16 +30,8 @@ export default function Login() {
 
       <form onSubmit={handleSubmit} className="login-card" noValidate>
         <div className="login-brand">
-          <div className="login-brand-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20">
-              <path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8" />
-              <circle cx="12" cy="12" r="4" />
-            </svg>
-          </div>
-          <div className="login-brand-text">
-            <div className="login-brand-title">HEATSAFE</div>
-            <div className="login-brand-sub">CDRRMO admin dashboard</div>
-          </div>
+          <div className="brand-artwork"><BrandLogo /></div>
+          <div className="login-brand-sub">CDRRMO admin dashboard</div>
         </div>
 
         <h1 className="login-heading">Sign in</h1>

@@ -1,0 +1,86 @@
+// Read-only regression: no login, telemetry, settings or mail writes reach the API.
+const { chromium } = require('../.tmp-ui-tools/node_modules/playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { createInitialState } = require('../shared/initialState.mjs');
+const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
+
+(async () => {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  try {
+    fs.mkdirSync('.tmp-ui-results', { recursive: true });
+    const context = await browser.newContext();
+    let authenticated = false;
+    let writes = 0;
+    const errors = [];
+    await context.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== new URL(base).origin) return route.abort();
+      if (!url.pathname.startsWith('/api/')) return route.continue();
+      if (route.request().method() !== 'GET') { writes++; return route.abort(); }
+      const body = url.pathname === '/api/me'
+        ? { authenticated, ...(authenticated ? { username: 'branding-fixture', role: 'administrator' } : {}) }
+        : url.pathname === '/api/state' ? createInitialState() : {};
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    });
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base);
+    await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 950 });
+        const logo = page.getByRole('img', { name: 'HEATSAFE', exact: true });
+        assert.equal(await logo.isVisible(), true);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert.equal(await page.locator('.login-brand .brand-artwork').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(11, 18, 32)');
+        assert.equal(await page.getByRole('button', { name: 'Sign in', exact: true }).isVisible(), true);
+      }
+      await page.screenshot({ path: `.tmp-ui-results/branding-login-${theme}.png`, fullPage: true });
+    }
+    authenticated = true;
+    await page.reload();
+    await page.getByRole('heading', { name: 'Waiting for sensor telemetry', exact: true }).waitFor();
+    // Decode the actual bundled PNG rather than merely checking an SVG exists.
+    const href = await page.locator('.brand-logo-full image').getAttribute('href');
+    assert.match(href, /heatsafe-logo-concept-v2/);
+    const dimensions = await page.evaluate(async src => {
+      const img = new Image(); img.src = src; await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    }, href);
+    assert.deepEqual(dimensions, [1983, 793]);
+    for (const theme of ['dark', 'light']) {
+      if (theme === 'light') await page.getByRole('button', { name: 'Switch to light theme' }).click();
+      await page.setViewportSize({ width: 1440, height: 950 });
+      await page.waitForFunction(() => Math.abs(document.querySelector('.sidebar').getBoundingClientRect().width - 240) < 1);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const brand = page.getByRole('button', { name: 'HEATSAFE dashboard', exact: true });
+      assert.equal(await brand.locator('.brand-logo-full').isVisible(), true);
+      assert.equal(await brand.locator('.brand-logo-compact').isVisible(), false);
+      await page.screenshot({ path: `.tmp-ui-results/branding-dashboard-${theme}.png`, fullPage: true });
+      await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+      await page.waitForFunction(() => Math.abs(document.querySelector('.sidebar').getBoundingClientRect().width - 76) < 1);
+      assert.equal(await brand.locator('.brand-logo-full').isVisible(), false);
+      assert.equal(await brand.locator('.brand-logo-compact').isVisible(), true);
+      await page.screenshot({ path: `.tmp-ui-results/branding-collapsed-${theme}.png`, fullPage: true });
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 950 });
+        assert.equal(await brand.locator('.brand-logo-full').isVisible(), true);
+        assert.equal(await brand.locator('.brand-logo-compact').isVisible(), false);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+      await page.screenshot({ path: `.tmp-ui-results/branding-mobile-${theme}.png`, fullPage: true });
+      await page.setViewportSize({ width: 1440, height: 950 });
+      await page.getByRole('button', { name: 'Expand sidebar' }).click();
+      await page.getByRole('navigation').getByRole('button', { name: 'Live monitoring', exact: true }).click();
+      await brand.focus();
+      await page.keyboard.press('Enter');
+      await page.getByRole('heading', { name: 'Waiting for sensor telemetry', exact: true }).waitFor();
+    }
+    assert.equal(writes, 0);
+    assert.deepEqual(errors, []);
+    console.log('Branding checks passed: actual logo asset, login, sidebar, collapse, keyboard navigation, two themes and 1440/390/320px layouts. No live API writes.');
+    await context.close();
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });
