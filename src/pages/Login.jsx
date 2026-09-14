@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 import BrandLogo from '../components/BrandLogo.jsx';
 
@@ -9,41 +9,60 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const pending = useRef(false);
+  const usernameInput = useRef(null);
+  const passwordInput = useRef(null);
+
+  useEffect(() => { document.title = 'Sign in | HEATSAFE'; }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (pending.current) return;
+    if (!username.trim() || !password) {
+      setError('Enter your username and password.');
+      (!username.trim() ? usernameInput : passwordInput).current?.focus();
+      return;
+    }
+    pending.current = true;
     setError('');
     setSubmitting(true);
     try {
-      await login(username, password);
+      await login(username.trim(), password);
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {
+      pending.current = false;
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="login-page">
+    <main className="login-page" aria-labelledby="login-heading">
       <div className="login-decoration login-decoration-a" aria-hidden="true" />
       <div className="login-decoration login-decoration-b" aria-hidden="true" />
 
-      <form onSubmit={handleSubmit} className="login-card" noValidate>
+      <form onSubmit={handleSubmit} className="login-card" noValidate aria-busy={submitting}>
         <div className="login-brand">
           <div className="brand-artwork"><BrandLogo /></div>
-          <div className="login-brand-sub">CDRRMO admin dashboard</div>
+          <div className="login-brand-sub">Tagum City · CDRRMO</div>
         </div>
 
-        <h1 className="login-heading">Sign in</h1>
+        <h1 className="login-heading" id="login-heading">Sign in</h1>
         <p className="login-desc">
-          Monitor live heat index conditions, forecast alerts, and manage your weather node network.
+          Access heat monitoring, early warnings, and your sensor network.
         </p>
 
         <div className="login-field">
           <label htmlFor="login-username">Username</label>
           <input
             id="login-username"
+            ref={usernameInput}
+            name="username"
             type="text"
+            autoCapitalize="none"
+            spellCheck={false}
+            readOnly={submitting}
+            aria-describedby={error ? 'login-error' : undefined}
             autoComplete="username"
             placeholder="Enter your username"
             value={username}
@@ -57,6 +76,10 @@ export default function Login() {
           <div className="login-password-wrap">
             <input
               id="login-password"
+              ref={passwordInput}
+              name="password"
+              readOnly={submitting}
+              aria-describedby={error ? 'login-error' : undefined}
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               placeholder="Enter your password"
@@ -67,6 +90,8 @@ export default function Login() {
             <button
               type="button"
               className="login-password-toggle"
+              aria-controls="login-password"
+              aria-pressed={showPassword}
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
               title={showPassword ? 'Hide password' : 'Show password'}
@@ -89,16 +114,16 @@ export default function Login() {
         </div>
 
         {error && (
-          <div className="login-error" role="alert">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="14" height="14">
+          <div className="login-error" id="login-error" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="14" height="14" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
               <path d="M12 8v4M12 16h.01" />
             </svg>
-            {error}
+            <span>{error}</span>
           </div>
         )}
 
-        <button className="login-btn" type="submit" disabled={submitting}>
+        <button className="login-btn" type="submit" disabled={submitting} aria-live="polite">
           {submitting ? (
             <>
               <span className="login-spinner" aria-hidden="true" />
@@ -113,6 +138,6 @@ export default function Login() {
           Protected area for authorized CDRRMO personnel only.
         </p>
       </form>
-    </div>
+    </main>
   );
 }
