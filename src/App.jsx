@@ -14,11 +14,23 @@ import Reports from './pages/Reports.jsx';
 import Settings from './pages/Settings.jsx';
 import Administration from './pages/Administration.jsx';
 import Login from './pages/Login.jsx';
-import { HeatsafeProvider } from './hooks/useHeatsafeState.jsx';
+import { HeatsafeProvider, useHeatsafe } from './hooks/useHeatsafeState.jsx';
 import { ToastProvider } from './hooks/useToast.jsx';
 import { useTheme } from './hooks/useTheme.js';
 import { AuthProvider, useAuth } from './hooks/useAuth.jsx';
 import { ConfirmProvider } from './hooks/useConfirm.jsx';
+import LoadingScreen from './components/LoadingScreen.jsx';
+
+function WorkspaceGate() {
+  const { initialLoading } = useHeatsafe();
+  const [minimumElapsed, setMinimumElapsed] = useState(false);
+  useEffect(() => {
+    // Briefly retain the transition on fast local requests to avoid a flash.
+    const timer = setTimeout(() => setMinimumElapsed(true), 600);
+    return () => clearTimeout(timer);
+  }, []);
+  return initialLoading || !minimumElapsed ? <LoadingScreen /> : <Shell />;
+}
 
 function PageSwitch({ page, params }) {
   switch (page) {
@@ -37,6 +49,7 @@ function PageSwitch({ page, params }) {
 }
 
 function Shell() {
+  const { startupError } = useHeatsafe();
   const [page, setPage] = useState('dashboard');
   const [pageParams, setPageParams] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -61,6 +74,7 @@ function Shell() {
       <div className="main">
         <Navbar onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
         <main className="content" id="main-content" ref={contentRef} tabIndex={-1}>
+          {startupError && <p className="feedback error" role="alert">Monitoring data could not be loaded. The connection will retry automatically; displayed defaults are not sensor readings.</p>}
           <OperationalStatus onNavigate={navigate} />
           <PageSwitch page={page} params={pageParams} />
         </main>
@@ -79,11 +93,7 @@ function AuthGate() {
   const { isAuthenticated, checking } = useAuth();
 
   if (checking) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-faint)' }}>
-        Loading…
-      </div>
-    );
+    return <LoadingScreen checkingSession />;
   }
 
   if (!isAuthenticated) {
@@ -92,7 +102,7 @@ function AuthGate() {
 
   return (
     <HeatsafeProvider>
-      <ConfirmProvider><Shell /></ConfirmProvider>
+      <ConfirmProvider><WorkspaceGate /></ConfirmProvider>
     </HeatsafeProvider>
   );
 }

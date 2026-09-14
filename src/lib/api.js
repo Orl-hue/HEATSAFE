@@ -15,10 +15,14 @@ export class AuthError extends Error {
 }
 
 export async function fetchState() {
-  const res = await fetch('/api/state', { credentials: 'include' });
-  if (res.status === 401) throw new AuthError('Session expired');
-  if (!res.ok) throw new Error('Unable to reach HEATSAFE API');
-  return res.json();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch('/api/state', { credentials: 'include', signal: controller.signal });
+    if (res.status === 401) throw new AuthError('Session expired');
+    if (!res.ok) throw new Error('Unable to reach HEATSAFE API');
+    return await res.json();
+  } finally { clearTimeout(timeout); }
 }
 
 export async function pushState(payload) {

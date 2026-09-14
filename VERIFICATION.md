@@ -1,5 +1,9 @@
 # System verification
 
+## September 14 post-login loading verification
+
+Production build and 58 automated tests passed. `node scripts/loading-ui-check.cjs` verifies a branded loading state only after successful login (and on session restoration), waits for initial monitoring data, handles an empty sensor list, preserves the active page during background polling, exits on failed or timed-out state requests, recovers automatically, and returns to sign-in on an expired session. Light/dark themes, 1440/390/320px widths and reduced motion were checked with mocked APIs. The state request timeout is 10 seconds; the initial transition has a 600ms minimum, not fabricated percentage progress. Existing settings/loading regression checks passed after adapting them to the startup gate. No real credentials or writes were sent by browser tests.
+
 ## September 13 confirmation-dialog verification
 
 Production build and 56 automated tests passed. `node scripts/confirmation-ui-check.cjs` verifies Cancel/Escape and safe Enter defaults, keyboard focus containment/restoration, two themes at 1440/390/320px, monitoring settings, notification preferences, recipient draft removal and saves, password changes without displaying passwords, staff creation/disabling, backup downloads, incident resolution and logout. It checks no request before approval or after cancellation, one write for duplicate approval clicks, failed-save recovery and failed-logout retry. All browser APIs are intercepted; no real mail, account mutation, logout or backup occurs. Existing settings/current-reading checks also pass. These are accidental-action safeguards, not an additional server-side authentication factor.

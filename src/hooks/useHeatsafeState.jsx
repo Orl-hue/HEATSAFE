@@ -42,6 +42,9 @@ function hydrate(prev, payload) {
 export function HeatsafeProvider({ children }) {
   const [state, setState] = useState(DEFAULT_STATE);
   const [settingsStatus, setSettingsStatus] = useState('loading');
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [startupError, setStartupError] = useState(false);
+  const loadedOnce = useRef(false);
   const stateRef = useRef(state);
   stateRef.current = state;
   const { logout } = useAuth();
@@ -49,13 +52,17 @@ export function HeatsafeProvider({ children }) {
   const refresh = useCallback(async () => {
     try {
       const payload = await fetchState();
+      if (!payload || !Array.isArray(payload.nodes)) throw new Error('Incomplete monitoring response');
       setState(prev => hydrate({
         ...prev,
         connection: { status: 'offline', lastSync: 'Telemetry status unavailable' }
       }, payload));
       setSettingsStatus(hasServerSettings(payload?.settings) ? 'ready' : 'error');
+      loadedOnce.current = true;
+      setStartupError(false);
       return true;
     } catch (err) {
+      if (!loadedOnce.current) setStartupError(true);
       setSettingsStatus('error');
       if (err instanceof AuthError) {
         // Session expired server-side (e.g. server restarted, or the 12h
@@ -67,7 +74,7 @@ export function HeatsafeProvider({ children }) {
       console.warn(err);
       setState(prev => ({ ...prev, connection: { status: 'offline', lastSync: 'offline' } }));
       return false;
-    }
+    } finally { setInitialLoading(false); }
   }, [logout]);
 
   const push = useCallback(async (silent = true) => {
@@ -160,7 +167,7 @@ export function HeatsafeProvider({ children }) {
     ? { ...state.prediction, available: false, status: 'stale', reason: 'Forecast unavailable while telemetry is disconnected.', temperature: null, humidity: null, heatIndex: null }
     : state.prediction;
   const nodes = connectionAwareNodes(state.nodes, state.connection);
-  const value = { ...state, nodes, prediction, settingsStatus, refresh, pushState: push, saveThresholds };
+  const value = { ...state, nodes, prediction, settingsStatus, initialLoading, startupError, refresh, pushState: push, saveThresholds };
   return <HeatsafeContext.Provider value={value}>{children}</HeatsafeContext.Provider>;
 }
 

@@ -1,5 +1,12 @@
 # HEATSAFE — changes in this drop
 
+## Post-login loading screen — 14 September 2026
+
+- Added a branded loading screen after successful authentication while the first dashboard response loads, with a short 600ms minimum transition to avoid flashing. Routine polling does not hide or remount the dashboard.
+- Added a 10-second timeout to state requests. Failed initial loading opens the dashboard with an explicit connection warning and automatic retries; no connected sensors is a valid empty state, not an endless loading condition.
+- Added accessible status text, a responsive layout and reduced-motion support. The session-check screen uses the same component with distinct wording.
+- Verified production build and 58 automated tests. Mocked browser checks cover invalid/successful login, slow loading, no sensors, background polling, failure/timeout recovery, expired sessions, two themes, mobile widths and reduced motion. No real login, sensor data or email was sent by these checks.
+
 ## Sensitive-action confirmations — 13 September 2026
 
 - Added a shared, theme-aware modal confirmation dialog with action summaries, Cancel as the initial focus, Escape cancellation, keyboard focus containment/restoration, and duplicate-request protection.
