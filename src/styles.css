@@ -742,7 +742,7 @@ tr:hover td { background: var(--card-2); }
 .login-brand-title { font-family: 'Space Grotesk'; font-size: 15px; font-weight: 700; letter-spacing: 0.02em; }
 .login-brand-sub { font-size: 10.5px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; }
 
-.login-heading { font-family: 'Space Grotesk'; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 6px; }
+.login-heading { font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 6px; }
 .login-desc { font-size: 12.5px; color: var(--text-dim); line-height: 1.6; margin-bottom: 22px; }
 
 .login-field { margin-bottom: 16px; }

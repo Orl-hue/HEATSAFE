@@ -1,5 +1,12 @@
 # HEATSAFE — changes in this drop
 
+## Login frontend fixes — 14 September 2026
+
+- Improved mobile spacing, readable input sizing, password-toggle touch targets and password-text clearance; retained the approved logo and added a local font fallback.
+- Added empty-credential validation, focus guidance, duplicate-submit protection, accessible error associations and a sign-in page title. Editing credentials clears obsolete errors; passwords are never trimmed.
+- Bounded login and session-check requests to 10 seconds, with actionable connection/service/rate-limit errors and retry. Existing post-login loading remains intact; backend authorization is unchanged.
+- Verified production build, 58 automated tests and mocked login/loading browser checks. No real credentials or API writes were sent by browser checks.
+
 ## Post-login loading screen — 14 September 2026
 
 - Added a branded loading screen after successful authentication while the first dashboard response loads, with a short 600ms minimum transition to avoid flashing. Routine polling does not hide or remount the dashboard.

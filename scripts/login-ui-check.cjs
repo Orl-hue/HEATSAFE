@@ -58,7 +58,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       for (const [width, height] of [[1440, 950], [390, 844], [320, 568], [740, 360]]) {
         await page.setViewportSize({ width, height });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        assert.ok(await page.locator('.login-card').evaluate(el => el.getBoundingClientRect().top >= 0));
+        assert.ok(await page.locator('.login-card').evaluate(el => el.getBoundingClientRect().top + scrollY >= 0));
         assert.ok(await password.evaluate(el => parseFloat(getComputedStyle(el).paddingRight) >= 50));
         assert.ok((await page.getByRole('button', { name: 'Show password' }).boundingBox()).height >= 44);
         await submit.scrollIntoViewIfNeeded();

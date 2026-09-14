@@ -66,7 +66,7 @@ export default function Login() {
             autoComplete="username"
             placeholder="Enter your username"
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={(e) => { setUsername(e.target.value); setError(''); }}
             required
           />
         </div>
@@ -84,7 +84,7 @@ export default function Login() {
               autoComplete="current-password"
               placeholder="Enter your password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); setError(''); }}
               required
             />
             <button

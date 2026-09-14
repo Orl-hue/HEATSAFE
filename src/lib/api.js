@@ -76,19 +76,19 @@ export async function login(username, password) {
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const res = await fetch('/api/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    signal: controller.signal,
-    body: JSON.stringify({ username, password })
-  });
-  const data = await res.json().catch(() => ({}));
-  if (controller.signal.aborted) throw new Error('Sign-in timed out. Check your connection and try again.');
-  if (res.status === 429) throw new Error('Too many sign-in attempts. Please wait before trying again.');
-  if (res.status >= 500) throw new Error('The sign-in service is unavailable. Please try again shortly.');
-  if (!res.ok) throw new Error(data.error || 'Login failed');
-  if (!data.username || !data.role) throw new Error('Unable to verify sign-in. Please try again.');
-  return data;
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      signal: controller.signal,
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (controller.signal.aborted) throw new Error('Sign-in timed out. Check your connection and try again.');
+    if (res.status === 429) throw new Error('Too many sign-in attempts. Please wait before trying again.');
+    if (res.status >= 500) throw new Error('The sign-in service is unavailable. Please try again shortly.');
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+    if (!data.username || !data.role) throw new Error('Unable to verify sign-in. Please try again.');
+    return data;
   } catch (error) {
     if (controller.signal.aborted) throw new Error('Sign-in timed out. Check your connection and try again.');
     if (error instanceof TypeError) throw new Error('Cannot reach HEATSAFE. Check your connection and try again.');

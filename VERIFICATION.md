@@ -1,5 +1,9 @@
 # System verification
 
+## September 14 login frontend fixes
+
+Production build and 58 automated tests passed. `node scripts/login-ui-check.cjs` covers empty-field validation and focus, password visibility, unmodified password whitespace, duplicate-submit prevention, failed credentials, rate limiting, server/network errors, malformed responses, 10-second login/session-check timeouts, retry and successful dashboard entry. Responsive checks cover both themes at desktop, 390px, 320px and short landscape sizes, 44px password controls, reserved password-text space and reduced motion. Existing loading-screen browser checks also passed. All browser APIs are mocked and external requests blocked; no actual credentials, emails or account changes are sent. These checks do not establish government acceptance or real sensor reliability.
+
 ## September 14 post-login loading verification
 
 Production build and 58 automated tests passed. `node scripts/loading-ui-check.cjs` verifies a branded loading state only after successful login (and on session restoration), waits for initial monitoring data, handles an empty sensor list, preserves the active page during background polling, exits on failed or timed-out state requests, recovers automatically, and returns to sign-in on an expired session. Light/dark themes, 1440/390/320px widths and reduced motion were checked with mocked APIs. The state request timeout is 10 seconds; the initial transition has a 600ms minimum, not fabricated percentage progress. Existing settings/loading regression checks passed after adapting them to the startup gate. No real credentials or writes were sent by browser tests.
