@@ -1,0 +1,19 @@
+.mobile-navigation, .mobile-refresh { display: none; }
+.network-notice { margin: 0; padding: 12px max(16px, env(safe-area-inset-left)); color: var(--text); background: var(--card-2); border-bottom: 2px solid var(--warning); font-size: 14px; }
+.mobile-install { margin-bottom: 20px; }
+.mobile-install h2 { font-size: 18px; margin-bottom: 8px; }
+.mobile-install p { font-size: 14px; line-height: 1.6; color: var(--text-dim); margin: 10px 0; }
+@media (max-width: 720px) {
+  html { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .app .content { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .mobile-navigation { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; z-index: 1100; bottom: 0; left: 0; right: 0; border-top: 1px solid var(--border-strong); background: var(--card); padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); box-shadow: 0 -4px 16px var(--shadow-color); }
+  .mobile-navigation button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; min-width: 0; border: 0; border-radius: 8px; padding: 5px 2px; background: transparent; color: var(--text-dim); font-size: 11px; }
+  .mobile-navigation button[aria-current="page"] { color: var(--accent); background: var(--card-2); font-weight: 700; }
+  .mobile-navigation svg { width: 21px; height: 21px; }
+  .mobile-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .mobile-refresh button { min-height: 44px; }
+  .mobile-refresh span { font-size: 12px; color: var(--text-dim); }
+  .app input, .app input[type], .app .navbar input, .app select, .app textarea { font-size: 16px; }
+  .toast { z-index: 1200; bottom: calc(86px + env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); width: max-content; border-radius: 12px; }
+}
+@media print { .mobile-navigation, .mobile-refresh, .mobile-install, .network-notice { display: none !important; } }

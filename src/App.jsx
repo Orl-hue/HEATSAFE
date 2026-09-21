@@ -20,6 +20,9 @@ import { useTheme } from './hooks/useTheme.js';
 import { AuthProvider, useAuth } from './hooks/useAuth.jsx';
 import { ConfirmProvider } from './hooks/useConfirm.jsx';
 import LoadingScreen from './components/LoadingScreen.jsx';
+import { MobileAppProvider } from './hooks/useMobileApp.jsx';
+import { MobileNavigation, MobileRefresh } from './components/MobileFeatures.jsx';
+import './mobile.css';
 
 function WorkspaceGate() {
   const { initialLoading } = useHeatsafe();
@@ -76,9 +79,11 @@ function Shell() {
         <main className="content" id="main-content" ref={contentRef} tabIndex={-1}>
           {startupError && <p className="feedback error" role="alert">Monitoring data could not be loaded. The connection will retry automatically; displayed defaults are not sensor readings.</p>}
           <OperationalStatus onNavigate={navigate} />
+          <MobileRefresh />
           <PageSwitch page={page} params={pageParams} />
         </main>
       </div>
+      <MobileNavigation page={page} onNavigate={navigate} />
     </div>
   );
 }
@@ -109,10 +114,10 @@ function AuthGate() {
 
 export default function App() {
   return (
-    <ToastProvider>
+    <MobileAppProvider><ToastProvider>
       <AuthProvider>
         <AuthGate />
       </AuthProvider>
-    </ToastProvider>
+    </ToastProvider></MobileAppProvider>
   );
 }

@@ -5,6 +5,7 @@ import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useConfirm } from '../hooks/useConfirm.jsx';
 import { fetchSettings, saveSettings, sendTestEmail, changePassword } from '../lib/api.js';
+import { MobileInstallPanel } from '../components/MobileFeatures.jsx';
 
 function Switch({ on, onToggle, disabled = false, label = 'Toggle setting' }) {
   return (
@@ -267,6 +268,7 @@ export default function Settings() {
       <div className="page-head">
         <div><h1>Settings</h1><p>Configure thresholds, notifications, recipients, and account security</p></div>
       </div>
+      <MobileInstallPanel />
       {role !== 'administrator' && <p>Only administrators may change system settings. Your account security controls are below.</p>}
       {role === 'administrator' && configStatus !== 'ready' && <div className="card" role={configStatus === 'error' ? 'alert' : 'status'}>
         {configStatus === 'error' ? 'Unable to load email settings. Controls are disabled to protect saved recipients and preferences.' : 'Loading saved email settings…'}

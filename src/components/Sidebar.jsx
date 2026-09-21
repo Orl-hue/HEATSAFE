@@ -26,7 +26,7 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
           <BrandLogo compact decorative />
         </span>
       </button>
-      <nav className="navgroup" aria-label="Primary navigation">
+      <nav id="primary-navigation" className="navgroup" aria-label="Primary navigation">
         {NAV.filter(n => n.id !== 'administration' || role === 'administrator').map(n => (
           <button type="button"
             key={n.id}

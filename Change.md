@@ -1,5 +1,12 @@
 # HEATSAFE — changes in this drop
 
+## Mobile web support — 21 September 2026
+
+- Added mobile quick navigation, touch-friendly controls, safe-area spacing, explicit refresh and an offline connection notice while preserving all existing role restrictions and confirmations.
+- Added a standalone web-app manifest, framed approved-logo icons, install controls/manual guidance in Settings, and a generic offline fallback. The worker caches only the generic notice and stylesheet, never authenticated monitoring responses or operations. No background push alerts or queued offline writes were added.
+- Added public assets to the Docker build and documented HTTPS/phone reachability in MOBILE.md. Localhost binding, firewall, live configuration and hardware enrollment were not changed.
+- Verification: production build, 70 automated tests, mobile/offline browser checks and 161 existing role/layout assertions passed. No real mobile OS installation, physical phone or sensor test was performed.
+
 ## Security hardening — 14 September 2026
 
 - Added persistent per-account login and password-change limits alongside the existing IP limit. Failed/corrupt limiter storage blocks authentication rather than silently resetting limits. Empty installations no longer seed a documented default password.

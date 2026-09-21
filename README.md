@@ -6,6 +6,8 @@ Thesis alignment is in progress: see [the requirement matrix and remaining work]
 
 ## Requirements
 
+Phone support: see [mobile navigation, home-screen installation and connection requirements](MOBILE.md). Mobile monitoring still requires a reachable running server; no offline readings or background push alerts are provided.
+
 - Node.js 22.12 or newer
 - npm 10 or newer
 - A persistent writable directory when deployed

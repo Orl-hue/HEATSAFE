@@ -1,5 +1,11 @@
 # System verification
 
+## September 21 mobile web verification
+
+Production build and **70 automated tests passed**. The new mobile browser suite passed quick navigation, administrator/viewer visibility, touch targets, 320/390/720px layouts in both themes, 16px password inputs, refresh success/failure, network notices, install cancellation/acceptance UI, manifest/icon decoding, actual service-worker offline navigation and reconnection. Chromium reported no technical installability errors other than its private-test-profile restriction. Browser install events were simulated; no real OS install, physical phone or live sensor test was performed.
+
+Worker unit tests verify that only the generic offline notice and stylesheet are cached, API/mutation/external requests bypass the worker, only its own old caches are cleaned, and server error responses remain visible. The existing three-role UI smoke suite also passed **161 assertions**. Browser APIs were mocked and external requests blocked; no real mail, settings or telemetry writes were sent. The running local server returned readiness 200 and served manifest, worker and offline assets with the expected content types. Remote phone access still requires an approved reachable HTTPS deployment; the local bind was not changed.
+
 ## September 14 security hardening
 
 Final production build and **66 automated tests passed**. The session, login, loading and confirmation browser suites passed; the broader three-role UI smoke suite passed **161 assertions**. Production dependency audit reported **zero known vulnerabilities** at review time. This does not cover unknown vulnerabilities, host/container scanning or live penetration testing.

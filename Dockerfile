@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY index.html vite.config.js ./
 COPY src ./src
+COPY public ./public
 COPY shared ./shared
 COPY assets/branding/heatsafe-logo-concept-v2.png ./assets/branding/heatsafe-logo-concept-v2.png
 RUN npm run build
