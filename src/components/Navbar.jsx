@@ -9,7 +9,7 @@ import { useConfirm } from '../hooks/useConfirm.jsx';
 export default function Navbar({ onNavigate, theme, onToggleTheme }) {
   const { date, time } = useClock();
   const { nodes, connection } = useHeatsafe();
-  const { username, role, logout } = useAuth();
+  const { username, role, logout, idleExpiresAt } = useAuth();
   const showToast = useToast();
   const confirm = useConfirm();
   const [query, setQuery] = useState('');
@@ -51,5 +51,6 @@ export default function Navbar({ onNavigate, theme, onToggleTheme }) {
         finally { setLoggingOut(false); }
       }}><Icon name="logout" /></button>
     </div>
+    {Number.isFinite(idleExpiresAt) && idleExpiresAt - Date.now() <= 120000 && <p className="session-warning status-tag warning" role="status">Session ending soon. Interact to stay signed in.</p>}
   </header>;
 }

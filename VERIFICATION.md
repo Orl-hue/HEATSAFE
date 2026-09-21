@@ -1,5 +1,13 @@
 # System verification
 
+## September 14 security hardening
+
+Final production build and **66 automated tests passed**. The session, login, loading and confirmation browser suites passed; the broader three-role UI smoke suite passed **161 assertions**. Production dependency audit reported **zero known vulnerabilities** at review time. This does not cover unknown vulnerabilities, host/container scanning or live penetration testing.
+
+The security pass adds isolated checks for durable/reloaded/corrupt/full authentication limit storage, server-enforced idle/absolute expiry, node-bound credentials and revocation, malformed/reused credential registries, explicit initial passwords, production configuration and HTTP enforcement on both ingestion routes. The HTTP fixture also checks activity authentication/origin rejection, password-change throttling and fail-closed login storage. No live credentials or telemetry are used.
+
+Mocked Chrome checks cover idle expiry despite dashboard polling, user-interaction renewal, rejection of synthetic activity, failed-renewal expiry, server-401 sign-out and mobile warning layout. Existing login, loading and confirmation checks were rerun. All browser APIs are intercepted and external requests blocked. Deployment activation still requires restarting the actual backend; production migration, MFA, off-host recovery and independent security assessment remain release gates in SECURITY_HARDENING.md. A passing test suite is not a security score or government acceptance.
+
 ## September 14 login frontend fixes
 
 Production build and 58 automated tests passed. `node scripts/login-ui-check.cjs` covers empty-field validation and focus, password visibility, unmodified password whitespace, duplicate-submit prevention, failed credentials, rate limiting, server/network errors, malformed responses, 10-second login/session-check timeouts, retry and successful dashboard entry. Responsive checks cover both themes at desktop, 390px, 320px and short landscape sizes, 44px password controls, reserved password-text space and reduced motion. Existing loading-screen browser checks also passed. All browser APIs are mocked and external requests blocked; no actual credentials, emails or account changes are sent. These checks do not establish government acceptance or real sensor reliability.

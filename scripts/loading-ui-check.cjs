@@ -56,7 +56,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
         assert.equal(await nav.count(), 0);
         assert.equal(await loader.count(), 0);
-        assert.ok(writes.includes('/api/logout'));
+        assert.ok(!writes.includes('/api/logout'), 'server expiry clears local access without revoking other sessions');
       } else if (scenario === 'success') {
         await loader.waitFor();
         assert.equal(await nav.count(), 0);

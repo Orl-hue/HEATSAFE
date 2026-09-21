@@ -3,7 +3,7 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import BrandLogo from '../components/BrandLogo.jsx';
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, sessionNotice } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -48,6 +48,7 @@ export default function Login() {
         </div>
 
         <h1 className="login-heading" id="login-heading">Sign in</h1>
+        {sessionNotice && <p className="login-error" role="status">{sessionNotice}</p>}
         <p className="login-desc">
           Access heat monitoring, early warnings, and your sensor network.
         </p>
@@ -135,7 +136,7 @@ export default function Login() {
         </button>
 
         <p className="login-foot">
-          Protected area for authorized CDRRMO personnel only.
+          Authorized CDRRMO personnel only. Sessions end after 30 minutes without interaction.
         </p>
       </form>
     </main>

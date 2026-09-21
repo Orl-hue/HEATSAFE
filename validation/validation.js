@@ -146,7 +146,7 @@ function validateLoginPayload(payload) {
 
 function validateAccountPayload(payload) {
   if (!isPlainObject(payload)) return { ok: false, error: 'Payload must be a JSON object' };
-  if (typeof payload.currentPassword !== 'string' || !payload.currentPassword) {
+  if (typeof payload.currentPassword !== 'string' || !payload.currentPassword || payload.currentPassword.length > 1024) {
     return { ok: false, error: "'currentPassword' is required" };
   }
   if (typeof payload.newPassword !== 'string' || payload.newPassword.length < 12 || payload.newPassword.length > 128) {

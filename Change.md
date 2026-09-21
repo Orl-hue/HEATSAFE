@@ -1,5 +1,13 @@
 # HEATSAFE — changes in this drop
 
+## Security hardening — 14 September 2026
+
+- Added persistent per-account login and password-change limits alongside the existing IP limit. Failed/corrupt limiter storage blocks authentication rather than silently resetting limits. Empty installations no longer seed a documented default password.
+- Added server-enforced 30-minute idle sessions with a 12-hour absolute limit; restart invalidates sessions. Only authenticated interaction renews the idle lease, not dashboard polling. Added a two-minute warning and safe automatic return to sign-in without issuing logout writes against other sessions.
+- Production now requires unique, hash-stored sensor credentials scoped to node IDs on both ingestion endpoints. Shared keys remain development-only. This is a deployment configuration change: see SECURITY_HARDENING.md before switching to production.
+- Added HTTP timeout/header limits, password-input bounds, generic update failures, and additional secret/limiter-file exclusions. Preserved live accounts, configuration and secrets; MFA and external deployment/backup controls remain pending.
+- Verification: production build, 66 automated tests, session/login/loading/confirmation browser checks, and 161 role/layout smoke assertions passed. Browser APIs were mocked; the production dependency audit reported no known vulnerabilities, not a guarantee of security.
+
 ## Login frontend fixes — 14 September 2026
 
 - Improved mobile spacing, readable input sizing, password-toggle touch targets and password-text clearance; retained the approved logo and added a local font fallback.

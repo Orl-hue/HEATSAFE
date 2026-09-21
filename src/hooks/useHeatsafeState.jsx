@@ -47,7 +47,7 @@ export function HeatsafeProvider({ children }) {
   const loadedOnce = useRef(false);
   const stateRef = useRef(state);
   stateRef.current = state;
-  const { logout } = useAuth();
+  const { expireSession } = useAuth();
 
   const refresh = useCallback(async () => {
     try {
@@ -65,17 +65,17 @@ export function HeatsafeProvider({ children }) {
       if (!loadedOnce.current) setStartupError(true);
       setSettingsStatus('error');
       if (err instanceof AuthError) {
-        // Session expired server-side (e.g. server restarted, or the 12h
-        // TTL lapsed) — bounce back to the login screen instead of
+        // Session expired server-side (restart, inactivity or absolute
+        // lifetime) — bounce back to the login screen instead of
         // quietly polling a 401 forever.
-        logout();
+        expireSession();
         return false;
       }
       console.warn(err);
       setState(prev => ({ ...prev, connection: { status: 'offline', lastSync: 'offline' } }));
       return false;
     } finally { setInitialLoading(false); }
-  }, [logout]);
+  }, [expireSession]);
 
   const push = useCallback(async (silent = true) => {
     const current = stateRef.current;
@@ -93,14 +93,14 @@ export function HeatsafeProvider({ children }) {
       return next;
     } catch (err) {
       if (err instanceof AuthError) {
-        logout();
+        expireSession();
         return null;
       }
       console.warn(err);
       setState(prev => ({ ...prev, connection: { status: 'offline', lastSync: 'offline' } }));
       return null;
     }
-  }, [logout]);
+  }, [expireSession]);
 
   // Merges the given partial settings into the current settings and
   // persists the result to the backend via the same /api/state endpoint
@@ -117,12 +117,12 @@ export function HeatsafeProvider({ children }) {
       setState(prev => hydrate(prev, next));
       return next;
     } catch (err) {
-      if (err instanceof AuthError) logout();
+      if (err instanceof AuthError) expireSession();
       console.warn(err);
       setState(prev => ({ ...prev, connection: { status: 'offline', lastSync: 'offline' } }));
       throw err;
     }
-  }, [logout]);
+  }, [expireSession]);
 
   // Realtime-ish polling: 2s while healthy, backs off to 5s on failure,
   // and pauses entirely while the tab is hidden — mirrors the original app.

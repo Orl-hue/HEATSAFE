@@ -68,7 +68,8 @@ const char* SERVER_BASE_URL = "https://REPLACE_WITH_DEPLOYED_HOST";
 // Explicit opt-in for isolated bench testing only. Never enable in the field.
 const bool ALLOW_INSECURE_HTTP_FOR_BENCH_TEST = false;
 
-// Must exactly match the backend's SENSOR_API_KEY environment variable.
+// Unique random key for this NODE_ID. Production stores its SHA-256 hash in
+// SENSOR_KEY_HASHES; never place the hash here. Shared server keys are dev-only.
 // Use a unique random value of at least 32 characters in production.
 const char* SENSOR_API_KEY = "REPLACE_WITH_SENSOR_API_KEY";
 

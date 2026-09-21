@@ -594,6 +594,11 @@ const server = http.createServer(async (req, res) => {
   return serveStatic(req, res, parsedUrl.pathname);
 });
 
+server.headersTimeout = 15000;
+server.requestTimeout = 30000;
+server.keepAliveTimeout = 5000;
+server.maxHeadersCount = 100;
+
 async function start() {
   if (historyArchive) {
     try { await historyArchive.initialize(); }
@@ -618,7 +623,7 @@ async function start() {
     const onListening = () => {
       server.off('error', onError);
       console.log(`HEATSAFE server listening on ${runtime.host}:${runtime.port}`);
-      if (!process.env.SENSOR_API_KEY) console.warn('Sensor ingestion is disabled: configure SENSOR_API_KEY on the server and each device.');
+      if (!process.env.SENSOR_API_KEY && !process.env.SENSOR_KEY_HASHES) console.warn('Sensor ingestion is disabled: configure per-node SENSOR_KEY_HASHES on the server and a separate SENSOR_API_KEY on each device.');
       resolve();
     };
     server.once('error', onError);

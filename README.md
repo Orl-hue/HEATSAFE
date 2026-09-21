@@ -19,7 +19,7 @@ npm run build
 npm start
 ```
 
-Open `http://127.0.0.1:3000`. Development binds only to loopback. Without environment variables, an empty local data directory seeds `admin` / `heatsafe123`; existing accounts are unchanged. Device requests are rejected until `SENSOR_API_KEY` is explicitly configured on both server and device. There is no fallback sensor key. Production rejects placeholder/default credentials. Do not expose a development server through a tunnel or public proxy.
+Open `http://127.0.0.1:3000`. Development binds only to loopback. Before first startup with an empty data directory, configure `ADMIN_USERNAME` and an `ADMIN_PASSWORD` of 12–128 characters; there is no default password. Existing accounts are unchanged. Local bench tests can use an explicitly configured shared `SENSOR_API_KEY`; production requires a unique key for each node through `SENSOR_KEY_HASHES`. See [security setup and remaining release gates](SECURITY_HARDENING.md). Do not expose a development server through a tunnel or public proxy.
 
 Run all checks with:
 
@@ -68,15 +68,15 @@ If the existing password is unavailable, set `ADMIN_USERNAME`, `ADMIN_PASSWORD`,
 
 ## Device authentication
 
-Every device must send the production `SENSOR_API_KEY` through either:
+Every production device must send its own unique random key (not its hash) through either:
 
 ```http
 X-API-Key: your-random-sensor-key
 ```
 
-or a Bearer authorization header. The included firmware and telemetry simulator use `X-API-Key`.
+or a Bearer authorization header. The server's `SENSOR_KEY_HASHES` maps that device's node ID to the SHA-256 hash of its key. A key cannot submit another node's readings. Remove/replace a node's hash and restart the server to revoke/rotate access. A shared `SENSOR_API_KEY` is accepted only in development when no registry is configured. The firmware uses `X-API-Key`.
 
-For the simulator:
+For the multi-node simulator, use only an isolated local-development instance with a dedicated shared test key; never send simulations to production:
 
 ```powershell
 $env:SENSOR_API_KEY = 'the-same-key-used-by-the-server'
@@ -104,10 +104,12 @@ For the proposed Tagum City CDRRMO rollout, see [the readiness and acceptance ma
 Map locations must be surveyed WGS84 coordinates. Send `coordinateSystem: "WGS84"` with valid `lat` and `lng`; old 0–100 demo grid values are intentionally not plotted. In the firmware, set the surveyed coordinates and enable `NODE_LOCATION_CONFIGURED` only after checking the site.
 
 - Monitoring, reports and sensor reads require a named staff session. Settings, account management, audit history and backups require the administrator role; incident actions also allow operators.
-- `/api/sensors` and `/api/firebase` writes require the sensor API key and are rate-limited.
+- `/api/sensors` and `/api/firebase` writes require a key authorized for the submitted node ID and are rate-limited.
 - Telemetry ranges and node identifiers are validated server-side; danger categories are computed by the server.
 - Session cookies are signed, HTTP-only, `SameSite=Strict`, and `Secure` in production.
 - Password changes, role/status changes and logout invalidate previously issued sessions for that user.
+- Sessions expire after 30 minutes without interaction or 12 hours total, and on server restart. Dashboard polling does not extend them. A read-only wall display also expires; do not bypass this with simulated input.
+- Login has IP throttling plus persistent per-account throttling; password changes have their own persistent limit. Keep `DATA_DIR/auth-limits.json` private and persistent. Do not reset it to evade a lockout; wait for the 15-minute window.
 - State/config/user writes use atomic file replacement.
 
 See [the operating guide](OPERATIONS.md) for Administration, incident acknowledgement/escalation, SMTP retry behavior, encrypted backup configuration and safe restore commands. Use [the acceptance record](ACCEPTANCE_RECORD.md) for the city-witnessed field tests and approvals. The new local operations journal is independent of the Firebase mirror and included in backups; protect its volume and off-host copies. Automatic backups are inactive until a separate `BACKUP_KEY` and approved `BACKUP_DIR` are configured.

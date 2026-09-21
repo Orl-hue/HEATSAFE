@@ -6,6 +6,8 @@ dist/
 
 # Environment / local
 .env
+.env.*
+!.env.example
 .venv/
 *.log
 *.zip
@@ -22,6 +24,7 @@ data/config.json
 # Admin credentials (salted+hashed, but still never committed)
 data/users.json
 data/operations.jsonl
+data/auth-limits.json*
 *.backup.json
 *.backup.json.tmp
 

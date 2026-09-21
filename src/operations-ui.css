@@ -18,6 +18,7 @@ button:disabled { cursor: not-allowed; }
 .app .navitem.active { background: var(--accent); color: white; }
 .app .navitem:hover:not(.active), .app .collapse-btn:hover { background: var(--card-2); }
 .app .navbar { gap: 16px; flex-wrap: wrap; }
+.navbar .session-warning { flex-basis: 100%; margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .nav-clock { display: grid; font-size: 12px; color: var(--text-dim); }
 .nav-clock strong { color: var(--text); font-size: 12px; }
 .navbar .search { min-width: 160px; }

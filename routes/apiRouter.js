@@ -12,7 +12,8 @@ const { deviceConfig } = require('../lib/deviceConfig');
 const { parseHistoryQuery } = require('../lib/historyQuery');
 const operations = require('../lib/operations');
 const { createBackup, backupKey } = require('../lib/backup');
-const { clientIp, createRateLimiter, hasValidSensorKey } = require('../lib/security');
+const { clientIp, createRateLimiter, hasValidSensorKey, sensorMayWriteNode } = require('../lib/security');
+const { consumeAuthLimit } = require('../lib/authLimits');
 
 const MAX_BODY_BYTES = 64 * 1024;
 const checkLoginRate = createRateLimiter({ max: 5, windowMs: 15 * 60 * 1000 });
@@ -152,6 +153,11 @@ function createApiRouter({
         return sendJson(res, 400, { error: validation.error });
       }
 
+      let accountRate;
+      try { accountRate = consumeAuthLimit('login', payload.username); }
+      catch { return sendJson(res, 503, { error: 'Sign-in temporarily unavailable' }); }
+      if (!accountRate.allowed) return sendRateLimit(res, accountRate.retryAfter);
+
       const result = auth.login(payload.username, payload.password);
       if (!result.ok) {
         operations.audit('anonymous', 'login.failed');
@@ -160,7 +166,7 @@ function createApiRouter({
 
       operations.audit(result.username, 'login.succeeded');
       auth.setSessionCookie(res, result.token);
-      return sendJson(res, 200, { ok: true, username: result.username, role: result.role });
+      return sendJson(res, 200, { ok: true, username: result.username, role: result.role, idleExpiresAt: result.idleExpiresAt });
     }
 
     if (req.method === "POST" && pathname === "/api/logout") {
@@ -184,7 +190,13 @@ function createApiRouter({
       if (!session) {
         return sendJson(res, 200, { authenticated: false });
       }
-      return sendJson(res, 200, { authenticated: true, username: session.username, role: session.role });
+      return sendJson(res, 200, { authenticated: true, username: session.username, role: session.role, idleExpiresAt: session.idleExpiresAt });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/session/activity') {
+      const session = auth.getRequestSession(req, true);
+      if (!session) return sendJson(res, 401, { error: 'Session expired' });
+      return sendJson(res, 200, { idleExpiresAt: session.idleExpiresAt });
     }
 
     if (req.method === "POST" && pathname === "/api/account/password") {
@@ -192,6 +204,10 @@ function createApiRouter({
       if (!session) {
         return sendJson(res, 401, { error: "Not authenticated" });
       }
+      let rate;
+      try { rate = consumeAuthLimit('password-change', session.username); }
+      catch { return sendJson(res, 503, { error: 'Password change temporarily unavailable' }); }
+      if (!rate.allowed) return sendRateLimit(res, rate.retryAfter);
 
       let payload;
       try {
@@ -216,7 +232,7 @@ function createApiRouter({
         operations.audit(session.username, 'password.changed');
         return sendJson(res, 200, { ok: true });
       } catch (err) {
-        return sendJson(res, 500, { error: err.message });
+        return sendJson(res, 500, { error: 'Unable to change password' });
       }
     }
 
@@ -396,6 +412,9 @@ function createApiRouter({
         });
       }
 
+      if (!sensorMayWriteNode(req, extractTelemetry(payload).nodeId)) {
+        return sendJson(res, 403, { error: 'Sensor credential does not authorize this node' });
+      }
       try {
         const updatedState = await applyIncomingTelemetry(payload);
         const { nodeId } = extractTelemetry(payload);
@@ -441,6 +460,9 @@ function createApiRouter({
         });
       }
 
+      if (!sensorMayWriteNode(req, extractTelemetry(payload).nodeId)) {
+        return sendJson(res, 403, { error: 'Sensor credential does not authorize this node' });
+      }
       try {
         const updatedState = await applyIncomingTelemetry(payload);
         const { nodeId } = extractTelemetry(payload);

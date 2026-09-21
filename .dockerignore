@@ -16,6 +16,7 @@ data/state.json
 data/config.json
 data/users.json
 data/operations.jsonl
+data/auth-limits.json*
 *.backup.json
 *.backup.json.tmp
 validation-results/
