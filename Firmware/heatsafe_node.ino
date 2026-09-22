@@ -55,6 +55,7 @@
 #include <time.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+#include <math.h>
 
 // ---------------------------------------------------------------
 // CONFIGURATION — edit these per deployment
