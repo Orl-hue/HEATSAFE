@@ -20,6 +20,33 @@ live-state cache are still file-backed. Sessions still use process memory.**
 This stage does not make the app safe to deploy on an ephemeral filesystem and
 does not repair Vercel's missing `/api/login` or `/api/me` endpoints.
 
+## React/Vite settings versus database credentials
+
+HEATSAFE is a React/Vite client with a Node.js backend, not Next.js. The requested
+`@supabase/supabase-js` and `@supabase/ssr` dependencies are installed, but no
+Supabase Auth or browser Data API client has been activated. `@supabase/ssr` is
+for server-side rendering/cookie integration; it is not needed by the current
+client-rendered frontend.
+
+The dashboard's `NEXT_PUBLIC_SUPABASE_*` instructions target Next.js. A future
+Vite Supabase client would instead read:
+
+```dotenv
+VITE_SUPABASE_URL=https://your-project-reference.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+```
+
+These names are examples for a future client, **not settings consumed by the
+current implementation**. A publishable key is intended for browser use but
+does not authenticate a staff member or replace database credentials. Never use
+a database password, secret key or service-role key in `VITE_*` variables. Do
+not expose the private heatsafe archive schema to make a browser example work.
+
+For the implemented PostgreSQL archive, use the backend-only `POSTGRES_*` fields
+below. Installing SDKs or renaming frontend variables will not fix the missing
+Vercel login API. Follow the [Supabase React guide](https://supabase.com/docs/guides/getting-started/quickstarts/reactjs)
+only for the intended framework, without replacing HEATSAFE with its sample app.
+
 ## Create a project when ready
 
 1. Create a Supabase account and a **Free** project. Choose a suitable region and
