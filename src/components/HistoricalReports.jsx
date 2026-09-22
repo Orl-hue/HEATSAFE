@@ -88,7 +88,7 @@ export default function HistoricalReports({ nodes, onBack }) {
     {error && <div className="card no-print" role="alert">{error}{result && ' Previously loaded records remain below; the requested next page was not loaded.'}</div>}
     <div className="card" id="print-report-root" aria-busy={busy}>
       <h2>Historical record preview</h2>
-      {!result ? <p>Choose filters and load records. MySQL archival must be configured by an administrator.</p> : <>
+      {!result ? <p>Choose filters and load records. Historical storage must be configured by an administrator.</p> : <>
         <p>From {formatPht(result.from)} to {formatPht(result.to)} (end exclusive) · {result.nodeId || 'All nodes'} · {result.rows.length} loaded</p>
         <p role="status">{result.nextCursor ? 'Partial result: more records exist. Exports include loaded records only.' : 'All matching records in the selected range are loaded.'}</p>
         <p>Generated {formatPht(result.generatedAt)}. Local HEATSAFE data, not an official PAGASA bulletin. Archived forecasts may be unvalidated and must not be treated as current warnings.</p>

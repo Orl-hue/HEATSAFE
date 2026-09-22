@@ -25,6 +25,9 @@ COPY scripts/backup.js ./scripts/backup.js
 COPY scripts/mysql-setup.js ./scripts/mysql-setup.js
 COPY scripts/mysql-archive-integration.js ./scripts/mysql-archive-integration.js
 COPY database/mysql ./database/mysql
+COPY scripts/postgres-setup.js ./scripts/postgres-setup.js
+COPY scripts/postgres-archive-integration.js ./scripts/postgres-archive-integration.js
+COPY database/postgres ./database/postgres
 COPY data/heat-index-model.json ./data/heat-index-model.json
 COPY --from=build /app/dist ./dist
 RUN mkdir -p /var/lib/heatsafe && chown -R node:node /app /var/lib/heatsafe

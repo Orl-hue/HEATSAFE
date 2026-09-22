@@ -257,7 +257,7 @@ function createApiRouter({
       let query;
       try { query = parseHistoryQuery(url.searchParams); }
       catch (error) { return sendJson(res, 400, { error: error.message }); }
-      if (!historyArchive) return sendJson(res, 503, { error: 'MySQL history is not enabled. An administrator must configure and verify the archive first.' });
+      if (!historyArchive) return sendJson(res, 503, { error: 'Historical storage is not enabled. An administrator must configure and verify the archive first.' });
       try {
         const result = await historyArchive.history(query);
         operations.audit(session.username, 'history.page.read', { kind: query.kind, nodeId: query.nodeId, from: query.from, to: query.to, count: result.rows.length });

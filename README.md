@@ -2,7 +2,7 @@
 
 HEATSAFE is a Node.js and React heat-index monitoring dashboard with authenticated administration, ESP32/BME280 telemetry ingestion, email alerts, local JSON persistence, and an optional server-side Firebase mirror.
 
-Thesis alignment is in progress: see [the requirement matrix and remaining work](THESIS_ALIGNMENT.md). An opt-in [MySQL observation/forecast archive and historical reports](MYSQL_HISTORY.md) are implemented but not activated by default. Auth and operational workflows remain file-backed. The current forecast is a labeled trend baseline, not the thesis Random Forest model.
+Thesis alignment is in progress: see [the requirement matrix and remaining work](THESIS_ALIGNMENT.md). Opt-in [MySQL](MYSQL_HISTORY.md) and [Supabase/PostgreSQL observation/forecast archives](SUPABASE.md) are implemented but not activated by default. The user approved the PostgreSQL change; migration is stage 1 only. Auth and operational workflows remain file-backed, so the backend still requires persistent storage and is not ready for Vercel Functions or Render Free. The current forecast is a labeled trend baseline, not the thesis Random Forest model.
 
 ## Requirements
 

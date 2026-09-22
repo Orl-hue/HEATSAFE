@@ -1,5 +1,13 @@
 # HEATSAFE — changes in this drop
 
+## Supabase/PostgreSQL stage 1 — 22 September 2026
+
+- Added opt-in `HISTORY_STORAGE=postgres` for paired observations and forecasts, preserving MySQL and disabled modes. PostgreSQL queries use bound parameters, verified remote TLS, bounded connection/query limits, exact bigint identifiers, UTC timestamps and rollback on failed writes.
+- Added a private `heatsafe` schema with guarded transactional initialization, migration checksum validation and removal of browser-role grants. Existing schemas are refused, not replaced. Added setup commands, an explicitly isolated live integration-test command, Docker assets and backend-only configuration examples.
+- Generalized historical-report and backup warnings for either SQL provider. Recorded the user-confirmed adviser approval for PostgreSQL and documented the next stages in SUPABASE.md.
+- Accounts, settings, audit/incident/outbox records and live state are still file-backed; sessions remain process-local. No live Supabase connection, import, account change or deployment was performed. This increment does not fix the missing Vercel authentication routes.
+- Verification: production build and 83 automated tests passed, including 13 new PostgreSQL checks with mocked database calls. The existing browser suite passed 161 role/layout assertions with intercepted APIs. Schema plan succeeded; the live integration test was not run.
+
 ## Mobile web support — 21 September 2026
 
 - Added mobile quick navigation, touch-friendly controls, safe-area spacing, explicit refresh and an offline connection notice while preserving all existing role restrictions and confirmations.

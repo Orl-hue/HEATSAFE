@@ -1,5 +1,26 @@
 # System verification
 
+## September 22 Supabase/PostgreSQL stage 1
+
+Production build and **83 automated tests passed**. Thirteen new checks cover
+explicit credentials, verified remote TLS, opt-in provider selection, private
+schema planning, guarded/transactional initialization, schema checksum checks,
+paired reading/forecast writes, rollback/error redaction, bigint-safe pagination,
+UTC/null/boolean mapping and Docker asset inclusion. Database calls in these
+tests are mocked; no live PostgreSQL server or Supabase project was contacted.
+The existing Chrome UI smoke suite passed **161 assertions** across three roles
+and desktop/390px/320px layouts against a loopback-only static preview. All API
+responses were mocked and external requests blocked; no real monitoring backend,
+email delivery, account updates or telemetry writes were started for that check.
+
+`npm run postgres:plan` succeeded without connecting. `npm run test:postgres`
+without `--run` printed the isolated test prerequisites; this is **not** a passing
+live integration test. No live migration, import, database backup/restore,
+container build, Vercel deployment or physical-device test was performed.
+Dependency installation reported zero known vulnerabilities. This does not
+establish complete security or thesis acceptance. File-backed operational
+storage and process-local sessions remain; see SUPABASE.md before deployment.
+
 ## September 21 mobile web verification
 
 Production build and **70 automated tests passed**. The new mobile browser suite passed quick navigation, administrator/viewer visibility, touch targets, 320/390/720px layouts in both themes, 16px password inputs, refresh success/failure, network notices, install cancellation/acceptance UI, manifest/icon decoding, actual service-worker offline navigation and reconnection. Chromium reported no technical installability errors other than its private-test-profile restriction. Browser install events were simulated; no real OS install, physical phone or live sensor test was performed.

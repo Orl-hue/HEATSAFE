@@ -2,6 +2,20 @@
 
 Baseline: the supplied **Heatsafe (2).pdf**, 82 PDF pages, July 2026 proposal. Page references below are PDF page positions. This document records implementation evidence, not thesis results or Tagum City approval. Updated 10 September 2026.
 
+## Approved database direction — 22 September 2026
+
+The user confirmed adviser approval to use Supabase/PostgreSQL instead of MySQL.
+The MySQL references below describe the original proposal and earlier work, not
+the new target engine. Update the formal thesis database description and diagrams
+through the adviser process; the original PDF has not been edited here.
+
+Stage 1 adds an opt-in PostgreSQL archive for observations and forecasts with
+private-schema initialization, transactional writes and existing authenticated
+history/report behavior. See [SUPABASE.md](SUPABASE.md). Accounts, settings,
+operational workflows and sessions are not migrated. A Supabase project and
+live database verification are still pending. This change alone does not fix
+the missing Vercel login API or establish a cloud deployment.
+
 ## Build phase: MySQL history and reports — 10 September
 
 Implemented an opt-in `HISTORY_STORAGE=mysql` runtime archive. A node update, reading and available forecast are committed in one MySQL transaction before the device receives success. Failure rejects ingestion with 503 rather than silently losing archive data. A bounded queue serializes telemetry inside the single application process. Startup verifies the engine and schema; readiness checks archive connectivity when enabled. Configuration remains **disabled on this machine** because MySQL credentials and sensor authentication are not configured.

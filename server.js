@@ -543,7 +543,7 @@ async function readiness() {
     fs.accessSync(path.join(CLIENT_DIST, 'index.html'), fs.constants.R_OK);
     fs.accessSync(runtime.dataDir, fs.constants.R_OK | fs.constants.W_OK);
     operations.readJournal();
-    if (historyArchive && !await historyArchive.health()) throw new Error('MySQL archive unavailable');
+    if (historyArchive && !await historyArchive.health()) throw new Error('Historical archive unavailable');
     if (backupFailure) throw new Error('Scheduled backup failed; check operator logs');
     return { ready: true };
   } catch (err) {

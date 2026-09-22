@@ -42,7 +42,7 @@ export default function Administration() {
     finally { setBusy(false); }
   }
   async function backup() {
-    if (busy || !await confirm({ title: 'Download encrypted backup?', message: 'The download includes encrypted staff credentials and operational records. Store it securely and keep the backup key separately. It does not include the MySQL historical archive.', confirmLabel: 'Download backup' })) return;
+    if (busy || !await confirm({ title: 'Download encrypted backup?', message: 'The download includes encrypted staff credentials and operational records. Store it securely and keep the backup key separately. It does not include the SQL historical archive.', confirmLabel: 'Download backup' })) return;
     setBusy(true);
     try {
       const data = await operationsRequest('backup', {});
@@ -74,7 +74,7 @@ export default function Administration() {
         <div className="button-row"><button className="tb-btn" disabled={busy || loading}>{busy ? 'Working…' : editing ? 'Save account changes' : 'Create staff account'}</button>{editing && <button className="tb-btn ghost" type="button" disabled={busy} onClick={() => { setEditing(false); setForm({ username: '', role: 'viewer', active: true, password: '' }); }}>Cancel editing</button>}</div>
       </form>
     </section>
-    <section className="card" style={{ marginTop: 18 }}><h2>Recovery</h2><p>Requires BACKUP_KEY on the server. Automatic backups additionally require BACKUP_DIR. This download contains encrypted file-backed staff credentials and operational records; restrict access. It does not include the MySQL historical archive. Back up and restore that database separately before claiming full recovery.</p><button className="tb-btn" disabled={busy} onClick={backup}>Download encrypted backup</button></section>
+    <section className="card" style={{ marginTop: 18 }}><h2>Recovery</h2><p>Requires BACKUP_KEY on the server. Automatic backups additionally require BACKUP_DIR. This download contains encrypted file-backed staff credentials and operational records; restrict access. It does not include the SQL historical archive. Back up and restore that database separately before claiming full recovery.</p><button className="tb-btn" disabled={busy} onClick={backup}>Download encrypted backup</button></section>
     <section className="card">
       <h2>Audit journal</h2><p>Newest first, UTC. Export entries record requests, not proof that a download was saved or a print completed. Host administrators can alter local files; retain protected off-host copies.</p>
       <button className="tb-btn ghost" disabled={loading || busy} onClick={() => refresh().catch(error => setError(error.message))}>Refresh latest</button>
