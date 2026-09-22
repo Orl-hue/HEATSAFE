@@ -8,7 +8,7 @@ const { normalizeTelemetryPayload, MODEL_VERSION } = require('./lib/telemetry');
 const { createInitialState } = require('./shared/initialState.mjs');
 const { readStateFromFirebase, syncStateToFirebase } = require('./lib/firebase');
 const { resolveRecipients } = require('./lib/email');
-const { createApiRouter } = require('./routes/apiRouter');
+const { createApiRouter, readJsonBody, sendBodyError } = require('./routes/apiRouter');
 const operations = require('./lib/operations');
 const { backupKey, writeScheduledBackup } = require('./lib/backup');
 const { queueEmail, processOutbox } = require('./lib/outbox');
@@ -18,10 +18,14 @@ const { isProduction, validateRuntimeConfig } = require('./lib/runtimeConfig');
 const { buildPublicState } = require('./lib/stateView');
 const { createHistoryArchive } = require('./lib/mysqlArchive');
 const { serialTasks } = require('./lib/serialTasks');
+const storage = require('./lib/appStorage');
+const { createPostgresStore } = require('./lib/postgresStore');
+const { bufferedResponse } = require('./lib/bufferedResponse');
 
 const root = __dirname;
 const runtime = validateRuntimeConfig();
 const historyArchive = createHistoryArchive();
+const appStore = storage.storageMode() === 'postgres' ? createPostgresStore() : null;
 
 const STATE_FILE = path.join(runtime.dataDir, 'state.json');
 const CONFIG_FILE = path.join(runtime.dataDir, 'config.json');
@@ -67,11 +71,11 @@ const initialState = createInitialState(MODEL_VERSION);
 
 function loadConfigFile() {
   try {
-    if (!fs.existsSync(CONFIG_FILE)) {
+    if (!appStore && !fs.existsSync(CONFIG_FILE)) {
       return structuredClone(initialConfig);
     }
 
-    const parsed = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
+    const parsed = appStore ? storage.readDocument('config') : JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
     const { firebase: _legacyFirebase, ...persistedConfig } = parsed;
 
     return {
@@ -92,7 +96,7 @@ function loadConfigFile() {
     };
   } catch (err) {
     console.warn("Unable to read persisted config, using defaults:", err.message);
-    if (isProduction()) throw err;
+    if (appStore || isProduction()) throw err;
     return structuredClone(initialConfig);
   }
 }
@@ -106,17 +110,18 @@ function writeJsonAtomic(file, value) {
 
 function saveConfigFile(nextConfig) {
   const value = nextConfig === undefined ? config : nextConfig;
-  writeJsonAtomic(CONFIG_FILE, value);
+  if (appStore) storage.writeDocument('config', value);
+  else writeJsonAtomic(CONFIG_FILE, value);
   config = value;
 }
 
 function loadStateFile() {
   try {
-    if (!fs.existsSync(STATE_FILE)) {
+    if (!appStore && !fs.existsSync(STATE_FILE)) {
       return structuredClone(initialState);
     }
 
-    const parsed = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
+    const parsed = appStore ? storage.readDocument('state') : JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
 
     return {
       ...initialState,
@@ -165,7 +170,7 @@ function loadStateFile() {
     };
   } catch (err) {
     console.warn("Unable to read persisted state, using defaults:", err.message);
-    if (isProduction()) throw err;
+    if (appStore || isProduction()) throw err;
     return structuredClone(initialState);
   }
 }
@@ -176,14 +181,24 @@ function loadStateFile() {
 // telemetry ingest path does.
 function saveStateFile(nextState) {
   const value = nextState === undefined ? state : nextState;
-  writeJsonAtomic(STATE_FILE, value);
+  if (appStore) storage.writeDocument('state', value);
+  else writeJsonAtomic(STATE_FILE, value);
   state = value;
 }
 
-let state = loadStateFile();
-let config = loadConfigFile();
+let state = appStore ? structuredClone(initialState) : loadStateFile();
+let config = appStore ? structuredClone(initialConfig) : loadConfigFile();
 
-ensureSeedUser();
+if (!appStore) ensureSeedUser();
+
+function runOperational(task) {
+  if (!appStore) return task();
+  return appStore.run(async () => {
+    const previousState = state, previousConfig = config;
+    try { state = loadStateFile(); config = loadConfigFile(); return await task(); }
+    finally { state = previousState; config = previousConfig; }
+  });
+}
 
 // Appends an entry to the notification log (bounded to the most recent 50)
 // and persists it. Used both for automatic threshold-triggered alert
@@ -541,8 +556,8 @@ let outboxTimer;
 async function readiness() {
   try {
     fs.accessSync(path.join(CLIENT_DIST, 'index.html'), fs.constants.R_OK);
-    fs.accessSync(runtime.dataDir, fs.constants.R_OK | fs.constants.W_OK);
-    operations.readJournal();
+    if (!appStore) fs.accessSync(runtime.dataDir, fs.constants.R_OK | fs.constants.W_OK);
+    await runOperational(() => { operations.readJournal(); });
     if (historyArchive && !await historyArchive.health()) throw new Error('Historical archive unavailable');
     if (backupFailure) throw new Error('Scheduled backup failed; check operator logs');
     return { ready: true };
@@ -579,12 +594,42 @@ const server = http.createServer(async (req, res) => {
 
   if (parsedUrl.pathname.startsWith('/api/')) {
     try {
+      if (appStore) {
+        // Consume bounded bodies BEFORE taking the DB lock. Slow uploads must
+        // not block monitoring/account operations inside an idle transaction.
+        if (req.method === 'POST') {
+          let timer;
+          try {
+            req.heatsafeParsedBody = await Promise.race([readJsonBody(req), new Promise((_, reject) => {
+              timer = setTimeout(() => reject(Object.assign(new Error('Request timed out'), { statusCode: 408 })), 10000);
+            })]);
+          } catch (error) {
+            if (error.statusCode === 408) {
+              res.writeHead(408, { 'Content-Type': 'application/json', 'Connection': 'close', 'Cache-Control': 'no-store' });
+              return res.end(JSON.stringify({ error: 'Request timed out' }));
+            }
+            return sendBodyError(req, res, error);
+          } finally { clearTimeout(timer); }
+        }
+        const pending = bufferedResponse(res);
+        try {
+          await runOperational(async () => {
+            const handled = await handleApi(req, pending, parsedUrl);
+            if (handled === null) { pending.writeHead(404, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); pending.end(JSON.stringify({ error: 'Not found' })); }
+            pending.abortOnServerError();
+          });
+        } catch (error) {
+          if (error.responseAborted) return pending.flush();
+          throw error;
+        }
+        return pending.flush();
+      }
       const handled = await handleApi(req, res, parsedUrl);
       if (handled !== null) return;
     } catch (err) {
-      console.error('Unhandled API error:', err);
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ error: 'Internal server error' }));
+      console.error('API operation failed');
+      res.writeHead(appStore ? 503 : 500, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify({ error: appStore ? 'Application database unavailable; please retry' : 'Internal server error' }));
     }
 
     res.writeHead(404, { 'Content-Type': 'application/json' });
@@ -604,17 +649,22 @@ async function start() {
     try { await historyArchive.initialize(); }
     catch {
       await historyArchive.close().catch(() => {});
-      throw new Error('MySQL archive startup validation failed. Check credentials, engine and schema privately; storage was not switched to JSON.');
+      await appStore?.close().catch(() => {});
+      throw new Error('SQL archive startup validation failed. Check credentials, engine and schema privately; storage was not switched to JSON.');
     }
   }
-  operations.readJournal();
+  if (appStore) {
+    try { await appStore.initialize(); }
+    catch (error) { await appStore.close(); await historyArchive?.close(); throw error; }
+  }
+  await runOperational(() => { operations.readJournal(); ensureSeedUser(); });
   operations.escalationMinutes();
   if (process.env.BACKUP_DIR) {
     backupKey();
     const hours = Number(process.env.BACKUP_INTERVAL_HOURS || 24);
     if (!Number.isInteger(hours) || hours < 1 || hours > 168) throw new Error('BACKUP_INTERVAL_HOURS must be 1 to 168');
   }
-  await hydrateStateFromFirebase();
+  if (!appStore) await hydrateStateFromFirebase();
   await new Promise((resolve, reject) => {
     const onError = (err) => {
       server.off('listening', onListening);
@@ -631,11 +681,13 @@ async function start() {
     server.listen(runtime.port, runtime.host);
   });
   if (process.env.BACKUP_DIR) {
-    const runBackup = () => {
+    const runBackup = async () => {
       try {
+        await runOperational(() => {
         operations.audit('system', 'backup.scheduled.requested');
         writeScheduledBackup(state, config);
         operations.audit('system', 'backup.scheduled.completed');
+        });
         backupFailure = false;
       } catch (error) {
         backupFailure = true;
@@ -648,8 +700,10 @@ async function start() {
   }
   const dispatch = async () => {
     try {
+      await runOperational(async () => {
       monitorDeviceHealth(state, config);
       await processOutbox(() => config, recordNotification, undefined, Date.now(), job => isHealthJobCurrent(job, state));
+      });
     } catch (error) { console.error('Device health / email outbox failed:', error.message); }
   };
   dispatch();
@@ -661,6 +715,7 @@ async function start() {
 server.on('close', () => {
   clearInterval(backupTimer); clearInterval(outboxTimer);
   historyArchive?.close().catch(() => console.error('Archive pool shutdown failed'));
+  appStore?.close().catch(() => console.error('Application database pool shutdown failed'));
 });
 
 server.on('error', (err) => {

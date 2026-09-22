@@ -33,6 +33,7 @@ function sendRateLimit(res, retryAfter) {
 }
 
 function readJsonBody(req) {
+  if (Object.hasOwn(req, 'heatsafeParsedBody')) return Promise.resolve(req.heatsafeParsedBody);
   return new Promise((resolve, reject) => {
     let raw = "";
     let received = 0;
@@ -585,4 +586,4 @@ function createApiRouter({
   };
 }
 
-module.exports = { createApiRouter };
+module.exports = { createApiRouter, readJsonBody, sendBodyError };

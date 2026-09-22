@@ -26,6 +26,7 @@ COPY scripts/mysql-setup.js ./scripts/mysql-setup.js
 COPY scripts/mysql-archive-integration.js ./scripts/mysql-archive-integration.js
 COPY database/mysql ./database/mysql
 COPY scripts/postgres-setup.js ./scripts/postgres-setup.js
+COPY scripts/postgres-import.js ./scripts/postgres-import.js
 COPY scripts/postgres-archive-integration.js ./scripts/postgres-archive-integration.js
 COPY database/postgres ./database/postgres
 COPY data/heat-index-model.json ./data/heat-index-model.json

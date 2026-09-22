@@ -2,6 +2,10 @@ require('dotenv').config();
 
 const auth = require('../lib/auth');
 const { audit } = require('../lib/operations');
+if (require('../lib/appStorage').storageMode() === 'postgres') {
+  console.error('This reset utility is file-only. Use an authenticated administrator to manage PostgreSQL-backed accounts; no local reset was performed.');
+  process.exit(1);
+}
 
 const username = process.env.ADMIN_USERNAME;
 const password = process.env.ADMIN_PASSWORD;

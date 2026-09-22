@@ -19,6 +19,8 @@
     "postgres:plan": "node scripts/postgres-setup.js plan",
     "postgres:check": "node scripts/postgres-setup.js check",
     "postgres:init": "node scripts/postgres-setup.js init",
+    "postgres:upgrade": "node scripts/postgres-setup.js upgrade",
+    "postgres:import": "node scripts/postgres-import.js",
     "test:postgres": "node scripts/postgres-archive-integration.js",
     "backup:verify": "node scripts/backup.js verify",
     "backup:restore": "node scripts/backup.js restore",
