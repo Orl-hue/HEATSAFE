@@ -93,7 +93,7 @@ test('empty installations no longer create a documented default password', () =>
 
 test('production configuration requires scoped sensor keys and rejects the old shared-key-only setup', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'heatsafe-production-config-'));
-  return withEnv({ DATA_DIR: directory, NODE_ENV: 'production', ADMIN_USERNAME: 'config-admin', ADMIN_PASSWORD: 'unique-bootstrap-password', SESSION_SECRET: 's'.repeat(64), SENSOR_API_KEY: 'legacy'.repeat(12), SENSOR_KEY_HASHES: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', GOOGLE_APPLICATION_CREDENTIALS: '' }, () => {
+  return withEnv({ DATA_DIR: directory, NODE_ENV: 'production', ADMIN_USERNAME: 'config-admin', ADMIN_PASSWORD: 'unique-bootstrap-password', SESSION_SECRET: 's'.repeat(64), SENSOR_API_KEY: 'legacy'.repeat(12), SENSOR_KEY_HASHES: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '' }, () => {
     const { validateRuntimeConfig } = require('../lib/runtimeConfig');
     assert.throws(validateRuntimeConfig, /SENSOR_KEY_HASHES/);
     process.env.SENSOR_KEY_HASHES = JSON.stringify({ 'NODE-A': digest('device-specific-random-fixture-key') });
@@ -101,7 +101,7 @@ test('production configuration requires scoped sensor keys and rejects the old s
   });
 });
 
-test('HTTP enforces node binding on both ingestion routes, activity CSRF/auth and password throttling', async () => {
+test('HTTP enforces node binding on sensor ingestion, activity CSRF/auth and password throttling', async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'heatsafe-hardening-http-'));
   const key = 'node-specific-secret-'.repeat(3);
   await withEnv({ DATA_DIR: directory, NODE_ENV: 'test', ADMIN_USERNAME: 'hardening-user', ADMIN_PASSWORD: 'hardening-test-password', SENSOR_API_KEY: '', SENSOR_KEY_HASHES: JSON.stringify({ 'NODE-A': digest(key) }) }, async () => {
@@ -118,10 +118,8 @@ test('HTTP enforces node binding on both ingestion routes, activity CSRF/auth an
     const base = `http://127.0.0.1:${server.address().port}`;
     const post = (route, body, headers = {}) => fetch(`${base}/api/${route}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
     try {
-      for (const route of ['sensors', 'firebase']) {
-        assert.equal((await post(route, { sensor: { id: 'NODE-B', temp: 31, hum: 60 } }, { 'x-api-key': key })).status, 403);
-        assert.equal(ingestions, 0);
-      }
+      assert.equal((await post('sensors', { sensor: { id: 'NODE-B', temp: 31, hum: 60 } }, { 'x-api-key': key })).status, 403);
+      assert.equal(ingestions, 0);
       assert.equal((await post('sensors', { nodeId: 'NODE-A', temperature: 31, humidity: 60 }, { 'x-api-key': key })).status, 200);
       assert.equal(ingestions, 1);
       assert.equal((await post('session/activity', {})).status, 401);

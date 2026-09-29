@@ -2,12 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { parseHistoryQuery, sqlTimestamp, utcTimestamp } = require('../lib/historyQuery');
-const { MysqlArchive, createHistoryArchive, archiveMode } = require('../lib/mysqlArchive');
-const { normalizeTelemetryPayload } = require('../lib/telemetry');
 const { serialTasks } = require('../lib/serialTasks');
 
 const params = overrides => new URLSearchParams({ from: '2026-09-09T00:00:00.000Z', to: '2026-09-10T00:00:00.000Z', ...overrides });
-const row = (id, at = '2026-09-09 01:00:00.000') => ({ id, node_id: 'TEST.01', received_at: at, measured_at: null, temperature_c: '30.00', humidity_pct: '70.00', heat_index_c: '35.00', risk_category: 'extreme-caution', battery_pct: null, signal_pct: null, solar_charging: null, provenance: 'Synthetic test only' });
 
 test('historical queries enforce real UTC dates, bounded ranges, identifiers and limits', () => {
   assert.equal(parseHistoryQuery(params({ nodeId: 'TEST.01' })).nodeId, 'TEST.01');
@@ -20,78 +17,6 @@ test('historical queries enforce real UTC dates, bounded ranges, identifiers and
   assert.throws(() => parseHistoryQuery(repeated), /duplicate/);
   const unknown = params({ sort: 'password_hash' });
   assert.throws(() => parseHistoryQuery(unknown), /Unknown/);
-});
-
-test('archive mode is explicit and refuses misspelled settings without opening a connection', () => {
-  assert.equal(createHistoryArchive({}), null);
-  assert.equal(archiveMode({ HISTORY_STORAGE: 'mysql' }), 'mysql');
-  assert.throws(() => archiveMode({ HISTORY_STORAGE: 'myslq' }), /HISTORY_STORAGE/);
-  assert.throws(() => createHistoryArchive({ HISTORY_STORAGE: 'mysql' }), /MYSQL_HOST/);
-});
-
-function fakePool(failOn = '') {
-  const calls = [];
-  const db = {
-    async query({ sql }) { calls.push(sql); if (sql === failOn) throw new Error('secret driver details'); return [[]]; },
-    async execute({ sql }, values) {
-      calls.push(sql);
-      assert.ok(values.every(value => value !== undefined));
-      if (sql.includes(failOn) && failOn) throw new Error('secret driver details');
-      return [{ insertId: '9007199254740993' }];
-    },
-    release() { calls.push('release'); }, destroy() { calls.push('destroy'); },
-  };
-  return { calls, async getConnection() { return db; } };
-}
-
-test('reading and forecast are committed together with true source/model metadata and no pressure', async () => {
-  const pool = fakePool();
-  const sample = normalizeTelemetryPayload({ nodeId: 'TX-01', temperature: 30, humidity: 70 }, {});
-  sample.prediction = { available: true, generatedAt: sample.sampledAt, validAt: new Date(Date.parse(sample.sampledAt) + 1800000).toISOString(), horizonMinutes: 30, heatIndex: 36, modelVersion: 'safety-trend-v2', method: 'Test baseline' };
-  const result = await new MysqlArchive(pool).append(sample);
-  assert.equal(result.readingId, '9007199254740993');
-  assert.equal(pool.calls[0], 'START TRANSACTION');
-  assert.ok(pool.calls.some(sql => sql.includes('predicted_heat_index') && sql.includes("'unvalidated'")));
-  assert.ok(!pool.calls.some(sql => /pressure/.test(sql)));
-  assert.deepEqual(pool.calls.slice(-2), ['COMMIT', 'release']);
-});
-
-test('failed forecast insert rolls back the complete sample and redacts database exceptions', async () => {
-  const pool = fakePool('predicted_heat_index');
-  const sample = normalizeTelemetryPayload({ nodeId: 'TX-01', temperature: 30, humidity: 70 }, {});
-  sample.prediction = { available: true, generatedAt: sample.sampledAt, validAt: new Date(Date.parse(sample.sampledAt) + 1800000).toISOString(), horizonMinutes: 30, heatIndex: 36, modelVersion: 'test', method: 'Test' };
-  await assert.rejects(new MysqlArchive(pool).append(sample), error => error.statusCode === 503 && !error.message.includes('secret'));
-  assert.ok(!pool.calls.includes('COMMIT'));
-  assert.deepEqual(pool.calls.slice(-2), ['ROLLBACK', 'release']);
-  const commitFailure = fakePool('COMMIT');
-  await assert.rejects(new MysqlArchive(commitFailure).append(sample), { statusCode: 503 });
-  assert.deepEqual(commitFailure.calls.slice(-2), ['ROLLBACK', 'release']);
-});
-
-test('keyset pagination preserves bigint IDs and missing values, binds filters, and limits the snapshot', async () => {
-  const calls = [];
-  const pool = { async execute({ sql }, values) {
-    calls.push({ sql, values });
-    if (sql.includes('MAX(id)')) return [[{ ceiling: '9007199254740995' }]];
-    return [[row('9007199254740993'), row('9007199254740994')]];
-  } };
-  const archive = new MysqlArchive(pool);
-  const first = await archive.history(parseHistoryQuery(params({ nodeId: 'TEST.01', limit: '1' })));
-  assert.equal(first.rows.length, 1);
-  assert.equal(first.rows[0].id, '9007199254740993');
-  assert.equal(first.rows[0].battery, null);
-  assert.equal(first.rows[0].solarCharging, null);
-  assert.equal(first.rows[0].measuredAt, null);
-  assert.equal(first.rows[0].receivedAt, '2026-09-09T01:00:00.000Z');
-  assert.equal(first.rows[0].heatIndex, 35);
-  assert.ok(calls.every(call => !call.sql.includes('TEST.01')));
-  const nextQuery = parseHistoryQuery(params({ nodeId: 'TEST.01', limit: '1', cursor: first.nextCursor }));
-  await archive.history(nextQuery);
-  assert.match(calls.at(-1).sql, /id <= \?.*id > \?/);
-  assert.ok(calls.at(-1).values.includes('9007199254740995'));
-  assert.throws(() => parseHistoryQuery(params({ nodeId: 'OTHER', cursor: first.nextCursor })), /changed filters/);
-  assert.throws(() => parseHistoryQuery(params({ cursor: 'bad cursor' })), /Invalid history cursor/);
-  assert.equal(calls.filter(call => call.sql.includes('MAX(id)')).length, 1);
 });
 
 test('telemetry task queue preserves order, bounds work and recovers after failed writes', async () => {

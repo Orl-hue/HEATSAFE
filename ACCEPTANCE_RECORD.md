@@ -47,7 +47,7 @@ Maintenance/recalibration date and fault-replacement procedure: Pending
 | Outage / physical alarm | Node, power, Wi-Fi, server, TLS failure; physical buzzer/LED observations | Pending |
 | Report and journal | Approved template; timestamps; export request/actor; integrity and access checks | Pending |
 | Restore / continuity | Off-host encrypted backup, separate recovery key, isolated restart and timed recovery | Pending |
-| Capacity / security | Approved load target; shared-IP rate limits; HTTPS/Firebase deployment check; security review | Pending |
+| Capacity / security | Approved load target; shared-IP rate limits; HTTPS/Supabase deployment check; security review | Pending |
 | Forecast pilot | Real per-node provenance, date/site coverage, sample counts, MAE, RMSE, danger recall and false alarms vs approved limits | Pending — prediction alerts disabled |
 
 Software evidence: `npm test`, `npm run build`, `npm audit --omit=dev`, `npm run evaluate:forecast`; retain the exact results/build identifier. The percentage of software tests passing is not measured forecast accuracy, field reliability or government compliance.

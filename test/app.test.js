@@ -15,8 +15,6 @@ Object.assign(process.env, {
   ADMIN_PASSWORD: 'integration-admin-password',
   SESSION_SECRET: 'integration-session-secret-at-least-32-characters',
   SENSOR_API_KEY: sensorKey,
-  GOOGLE_APPLICATION_CREDENTIALS: '',
-  FIREBASE_DATABASE_URL: '',
   SMTP_HOST: '',
   SMTP_USER: '',
   SMTP_PASS: '',
@@ -133,7 +131,7 @@ test('validation rejects unsafe telemetry and settings', () => {
   assert.equal(validateStatePayload({ settings: { dangerThreshold: 60, extremeThreshold: 52 } }).ok, false);
   assert.equal(validateSettingsPayload({ recipients: { extra: [{ email: 'ops@example.com', enabled: true }] } }).ok, true);
   assert.equal(validateSettingsPayload({ recipients: { extra: [{ email: 'invalid' }] } }).ok, false);
-  assert.equal(validateSettingsPayload({ firebase: { databaseUrl: 'https://example.invalid' } }).ok, false);
+  assert.equal(validateSettingsPayload({ unsupportedProvider: true }).ok, false);
   assert.equal(validateAccountPayload({ currentPassword: 'old', newPassword: 'short' }).ok, false);
 });
 

@@ -1,7 +1,7 @@
 // Simulates real ESP32 rooftop nodes reporting in, by POSTing realistic
 // telemetry to the actual /api/sensors endpoint on an interval — the same
 // endpoint real hardware would call. This is what makes the rest of the
-// system (history, alerts, email, Firebase sync) genuinely operate,
+// system (history, alerts, and email) genuinely operate,
 // instead of sitting on static demo data forever.
 //
 // Usage:

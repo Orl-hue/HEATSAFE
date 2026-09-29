@@ -7,7 +7,6 @@ const path = require('path');
 const { normalizeTelemetryPayload, MODEL_VERSION } = require('./lib/telemetry');
 const { createInitialState } = require('./shared/initialState.mjs');
 const { createInitialConfig } = require('./shared/initialConfig');
-const { readStateFromFirebase, syncStateToFirebase } = require('./lib/firebase');
 const { resolveRecipients } = require('./lib/email');
 const { createApiRouter, readJsonBody, sendBodyError } = require('./routes/apiRouter');
 const operations = require('./lib/operations');
@@ -17,7 +16,7 @@ const { monitorDeviceHealth, isHealthJobCurrent } = require('./lib/deviceHealth'
 const { ensureSeedUser } = require('./lib/auth');
 const { isProduction, validateRuntimeConfig } = require('./lib/runtimeConfig');
 const { buildPublicState } = require('./lib/stateView');
-const { createHistoryArchive } = require('./lib/mysqlArchive');
+const { createHistoryArchive } = require('./lib/postgresArchive');
 const { serialTasks } = require('./lib/serialTasks');
 const storage = require('./lib/appStorage');
 const { createPostgresStore } = require('./lib/postgresStore');
@@ -64,7 +63,7 @@ function loadConfigFile() {
     }
 
     const parsed = appStore ? storage.readDocument('config') : JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
-    const { firebase: _legacyFirebase, ...persistedConfig } = parsed;
+    const persistedConfig = Object.fromEntries(Object.entries(parsed).filter(([key]) => Object.hasOwn(initialConfig, key)));
 
     return {
       ...initialConfig,
@@ -212,60 +211,6 @@ function recordNotification({ title, recipients, sent, reason }) {
   ].slice(0, 50);
 
   saveStateFile();
-}
-
-async function hydrateStateFromFirebase() {
-  try {
-    const payload = await readStateFromFirebase();
-
-    if (!payload || typeof payload !== "object") {
-      return false;
-    }
-
-    state = {
-      ...state,
-      ...payload,
-      live: {
-        ...state.live,
-        ...(payload.live || {})
-      },
-      prediction: {
-        ...state.prediction,
-        ...(payload.prediction || {})
-      },
-      history: {
-        ...state.history,
-        ...(payload.history || {})
-      },
-      nodeHistory: payload.nodeHistory && typeof payload.nodeHistory === 'object' && !Array.isArray(payload.nodeHistory)
-        ? payload.nodeHistory
-        : state.nodeHistory,
-      settings: {
-        ...state.settings,
-        ...(payload.settings || {})
-      },
-      connection: {
-        ...state.connection,
-        ...(payload.connection || {})
-      },
-      nodes: Array.isArray(payload.nodes)
-        ? payload.nodes
-        : state.nodes,
-      alerts: Array.isArray(payload.alerts)
-        ? payload.alerts
-        : state.alerts,
-      notificationLog: Array.isArray(payload.notificationLog)
-        ? payload.notificationLog
-        : state.notificationLog
-    };
-
-    saveStateFile();
-    return true;
-
-  } catch (err) {
-    console.warn("Unable to read Firebase state:", err.message);
-    return false;
-  }
 }
 
 const applyIncomingTelemetry = serialTasks(async (payload) => {
@@ -440,22 +385,15 @@ const applyIncomingTelemetry = serialTasks(async (payload) => {
   saveStateFile();
 
   monitorDeviceHealth(state, config);
-  try {
-    await syncStateToFirebase(state);
-  } catch (err) {
-    console.warn("Unable to sync to Firebase:", err.message);
-  }
 
   return state;
 });
 
 const handleApi = createApiRouter({
-  hydrateStateFromFirebase,
   applyIncomingTelemetry,
   stateGetter: () => state,
   stateViewGetter: () => buildPublicState(state),
   configGetter: () => config,
-  syncStateToFirebase,
   saveStateFile,
   saveConfigFile,
   recordNotification,
@@ -629,7 +567,7 @@ async function handleRequest(req, res) {
         // Telemetry is already committed and acknowledged. Vercel keeps this
         // bounded maintenance promise alive; no continuous timers are needed.
         if (serverless && pending.statusCode < 400 && (
-          (req.method === 'POST' && ['/api/sensors', '/api/firebase'].includes(parsedUrl.pathname)) ||
+          (req.method === 'POST' && parsedUrl.pathname === '/api/sensors') ||
           (req.method === 'GET' && parsedUrl.pathname === '/api/state')
         )) {
           require('@vercel/functions').waitUntil(maintenance().catch(() => console.error('Request-driven maintenance failed')));
@@ -680,7 +618,6 @@ async function initializeStorage() {
     const hours = Number(process.env.BACKUP_INTERVAL_HOURS || 24);
     if (!Number.isInteger(hours) || hours < 1 || hours > 168) throw new Error('BACKUP_INTERVAL_HOURS must be 1 to 168');
   }
-  if (!appStore) await hydrateStateFromFirebase();
 }
 
 async function maintenance() {

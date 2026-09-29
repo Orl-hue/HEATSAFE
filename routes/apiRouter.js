@@ -112,12 +112,10 @@ function sendBodyError(req, res, err) {
 }
 
 function createApiRouter({
-  hydrateStateFromFirebase,
   applyIncomingTelemetry,
   stateGetter,
   stateViewGetter = stateGetter,
   configGetter,
-  syncStateToFirebase,
   saveStateFile,
   saveConfigFile,
   recordNotification,
@@ -132,7 +130,7 @@ function createApiRouter({
       }
       return sendJson(res, 200, publicDashboard(stateGetter()));
     }
-    if (req.method === 'POST' && !['/api/sensors', '/api/firebase'].includes(pathname)) {
+    if (req.method === 'POST' && pathname !== '/api/sensors') {
       if (req.headers['sec-fetch-site'] === 'cross-site') return sendJson(res, 403, { error: 'Cross-site request denied' });
       if (req.headers.origin) {
         let origin;
@@ -149,8 +147,8 @@ function createApiRouter({
     // Login/logout are always public (you need them to become
     // authenticated in the first place). Everything below this block that
     // drives the CDRRMO dashboard (state, settings, test-email, account)
-    // requires a valid session. Device-facing ingest endpoints
-    // (/api/sensors, /api/firebase) stay public — an ESP32 node in the
+    // requires a valid session. The device-facing ingest endpoint
+    // (/api/sensors) stays public — an ESP32 node in the
     // field can't interactively log in, so those are the system's device
     // trust boundary instead of the user auth boundary.
 
@@ -374,14 +372,6 @@ function createApiRouter({
       saveStateFile(nextState);
       operations.audit(session.username, 'thresholds.changed', { settings: nextState.settings });
 
-      if (typeof syncStateToFirebase === "function") {
-        try {
-          await syncStateToFirebase(nextState);
-        } catch (err) {
-          console.warn("Firebase sync failed:", err.message);
-        }
-      }
-
       return sendJson(res, 200, stateViewGetter());
     }
 
@@ -446,54 +436,6 @@ function createApiRouter({
 
         return sendJson(res, err.statusCode === 503 ? 503 : 500, {
           error: "Telemetry ingest failed",
-        });
-      }
-    }
-
-    // ===========================
-    // FIREBASE
-    // ===========================
-
-    if (req.method === "POST" && pathname === "/api/firebase") {
-      if (!hasValidSensorKey(req)) {
-        return sendJson(res, 401, { error: 'Invalid sensor credentials' });
-      }
-      const rate = checkSensorRate(clientIp(req));
-      if (!rate.allowed) return sendRateLimit(res, rate.retryAfter);
-
-      let payload;
-
-      try {
-        payload = await readJsonBody(req);
-      } catch (err) {
-        return sendBodyError(req, res, err);
-      }
-
-      const validation = validateSensorsPayload(payload);
-
-      if (!validation.ok) {
-        return sendJson(res, 400, {
-          error: validation.error,
-        });
-      }
-
-      if (!sensorMayWriteNode(req, extractTelemetry(payload).nodeId)) {
-        return sendJson(res, 403, { error: 'Sensor credential does not authorize this node' });
-      }
-      try {
-        const updatedState = await applyIncomingTelemetry(payload);
-        const { nodeId } = extractTelemetry(payload);
-        const node = updatedState.nodes.find((entry) => entry.id === nodeId);
-        return sendJson(res, 200, {
-          ok: true,
-          node: node ? { id: node.id, led: Boolean(node.led), buzzer: Boolean(node.buzzer) } : null,
-          deviceConfig: deviceConfig(updatedState),
-        });
-      } catch (err) {
-        console.error('Firebase ingest failed');
-
-        return sendJson(res, err.statusCode === 503 ? 503 : 500, {
-          error: "Firebase ingest failed",
         });
       }
     }

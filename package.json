@@ -12,10 +12,6 @@
     "build": "vite build",
     "test": "node --test --experimental-test-isolation=none",
     "evaluate:forecast": "node scripts/evaluate-forecast.js",
-    "mysql:plan": "node scripts/mysql-setup.js plan",
-    "mysql:check": "node scripts/mysql-setup.js check",
-    "mysql:init": "node scripts/mysql-setup.js init",
-    "test:mysql": "node scripts/mysql-archive-integration.js",
     "postgres:plan": "node scripts/postgres-setup.js plan",
     "postgres:check": "node scripts/postgres-setup.js check",
     "postgres:init": "node scripts/postgres-setup.js init",
@@ -39,10 +35,8 @@
     "@vercel/functions": "^3.9.9",
     "chart.js": "^4.4.3",
     "dotenv": "^16.6.1",
-    "firebase-admin": "^14.2.0",
     "leaflet": "^1.9.4",
     "ml-random-forest": "^2.1.0",
-    "mysql2": "^3.24.4",
     "nodemailer": "^10.0.1",
     "pg": "^8.16.3",
     "react": "^19.1.0",
@@ -50,14 +44,6 @@
     "react-dom": "^19.1.0",
     "react-leaflet": "^5.0.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
-  },
-  "overrides": {
-    "gaxios@6.7.1": {
-      "uuid": "11.1.1"
-    },
-    "teeny-request@9.0.0": {
-      "uuid": "11.1.1"
-    }
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.0.0",

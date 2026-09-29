@@ -13,7 +13,7 @@ dist/
 *.zip
 .tmp-*/
 
-# Firebase service account credentials (never commit secrets)
+# Service account credentials (never commit secrets)
 *serviceAccount*.json
 *firebase-adminsdk*.json
 

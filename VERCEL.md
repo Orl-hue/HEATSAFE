@@ -21,7 +21,7 @@ from the dashboard. Connections verify TLS; do not disable certificate checks.
 
 Create a gitignored `.env.vercel.local` using `.env.example` as a field reference.
 Set the setup database credentials plus ADMIN_USERNAME and a unique
-ADMIN_PASSWORD of 12–128 characters. Leave Firebase and BACKUP_DIR unset. Keep
+ADMIN_PASSWORD of 12–128 characters. Leave BACKUP_DIR unset. Keep
 the existing local `.env` unchanged. Inspect the target first:
 
 ```powershell
@@ -107,8 +107,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 Follow [SECURITY_HARDENING.md](SECURITY_HARDENING.md) for device-key provisioning:
 the ESP32 receives its original key, and SENSOR_KEY_HASHES contains only hashes.
-Leave BACKUP_DIR, GOOGLE_APPLICATION_CREDENTIALS, FIREBASE_DATABASE_URL and the
-development-only SENSOR_API_KEY unset. Set SMTP variables only when testing email
+Leave BACKUP_DIR and the development-only SENSOR_API_KEY unset. Set SMTP variables only when testing email
 and configure approved recipients in Settings. Optional BACKUP_KEY enables small
 encrypted operational exports; SQL history requires separate database backups.
 

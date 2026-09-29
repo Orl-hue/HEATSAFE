@@ -199,7 +199,7 @@ test('cloud config routes APIs before admin fallback and schedules only daily ma
 test('serverless HTTP connects admin, public and sensor routes to transactional storage across cold instances', async t => {
   const { pool, data } = database();
   const storeModule = require('../lib/postgresStore');
-  const archiveModule = require('../lib/mysqlArchive');
+  const archiveModule = require('../lib/postgresArchive');
   t.mock.method(storeModule, 'createPostgresStore', () => new PostgresStore(pool));
   let archiveFailed = false;
   t.mock.method(archiveModule, 'createHistoryArchive', () => ({
@@ -219,7 +219,7 @@ test('serverless HTTP connects admin, public and sensor routes to transactional 
   try {
     await withEnv({ VERCEL: '1', NODE_ENV: 'production', APP_STORAGE: 'postgres', HISTORY_STORAGE: 'postgres',
       POSTGRES_HOST: '127.0.0.1', POSTGRES_DATABASE: 'test', POSTGRES_USER: 'test', POSTGRES_PASSWORD: 'isolated-only',
-      POSTGRES_SSL_CA: '', POSTGRES_SSL_CA_PEM: '', BACKUP_DIR: '', GOOGLE_APPLICATION_CREDENTIALS: '', FIREBASE_DATABASE_URL: '',
+      POSTGRES_SSL_CA: '', POSTGRES_SSL_CA_PEM: '', BACKUP_DIR: '',
       SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', SMTP_PORT: '', ADMIN_USERNAME: 'cloud-admin', ADMIN_PASSWORD: 'isolated-cloud-test-password',
       SESSION_SECRET: 'isolated-cloud-session-secret-of-at-least-32-characters', CRON_SECRET: 'isolated-cron-secret-of-at-least-32-characters',
       SENSOR_KEY_HASHES: registry, SENSOR_API_KEY: '', TRUST_PROXY: '0',

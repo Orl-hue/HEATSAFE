@@ -1,8 +1,8 @@
 # HEATSAFE
 
-HEATSAFE is a Node.js and React heat-index monitoring dashboard with authenticated administration, ESP32/BME280 telemetry ingestion, email alerts, local JSON persistence, and an optional server-side Firebase mirror.
+HEATSAFE is a Node.js and React heat-index monitoring dashboard with authenticated administration, ESP32/BME280 telemetry ingestion, email alerts, local JSON development storage, and Supabase PostgreSQL production storage.
 
-Thesis alignment is in progress: see [the requirement matrix and remaining work](THESIS_ALIGNMENT.md). Opt-in [MySQL](MYSQL_HISTORY.md) and [Supabase/PostgreSQL storage](SUPABASE.md) are available but not activated by default. The [Vercel Hobby + Supabase Free guide](VERCEL.md) covers the prepared serverless adapter, database-backed sessions and deployment steps. Cloud credentials and live deployment verification are still required. The current forecast is a labeled trend baseline, not the thesis Random Forest model.
+Thesis alignment is in progress: see [the requirement matrix and remaining work](THESIS_ALIGNMENT.md). [Supabase/PostgreSQL storage](SUPABASE.md) is the only SQL backend; local JSON mode is for development and tests. The [Vercel Hobby + Supabase Free guide](VERCEL.md) covers the serverless adapter, database-backed sessions and deployment steps. Cloud credentials and live deployment verification are still required. The current forecast is a labeled trend baseline, not the thesis Random Forest model.
 
 ## Requirements
 
@@ -52,16 +52,6 @@ JSON file mode supports one application replica. Vercel requires PostgreSQL mode
 
 Do not deploy by uploading the whole working directory. In particular, never upload `.env`, `serviceAccountKey.json`, `data/users.json`, or other local state. The Docker build excludes them.
 
-### Firebase (optional)
-
-Firebase access now occurs only through the server-side Admin SDK; the browser does not connect directly to Realtime Database. Mount the service-account JSON as a platform secret, set `GOOGLE_APPLICATION_CREDENTIALS` and `FIREBASE_DATABASE_URL`, and deploy the private rules before enabling the mirror:
-
-```powershell
-firebase deploy --only database --project YOUR_PROJECT_ID
-```
-
-The included `database.rules.json` denies direct client reads and writes. Firebase Admin SDK requests continue to work with service-account credentials.
-
 ### Existing persistent data
 
 `ADMIN_USERNAME` and `ADMIN_PASSWORD` seed only an empty data directory. If `users.json` already exists, use the current password and change it under **Settings → Account**. Do not assume changing `.env` replaces an existing password.
@@ -107,7 +97,7 @@ Map locations must be surveyed WGS84 coordinates. Send `coordinateSystem: "WGS84
 
 - `/` opens the public dashboard without login. Its read-only `/api/public/dashboard` endpoint publishes only location names, observation times, freshness, temperature, humidity and heat index. Internal device details, alerts, reports, settings, accounts and audit records remain private.
 - `/admin` opens administrator sign-in and the full management dashboard. Only active administrator accounts can log in, access private APIs or make changes. Existing viewer/operator accounts and sessions no longer grant access; no accounts are automatically promoted. Administrators can explicitly promote an existing account or disable it from Administration.
-- `/api/sensors` and `/api/firebase` writes require a key authorized for the submitted node ID and are rate-limited.
+- `/api/sensors` writes require a key authorized for the submitted node ID and are rate-limited.
 - Telemetry ranges and node identifiers are validated server-side; danger categories are computed by the server.
 - Session cookies are signed, HTTP-only, `SameSite=Strict`, and `Secure` in production.
 - Password changes, role/status changes and logout invalidate previously issued sessions for that user.
@@ -115,6 +105,6 @@ Map locations must be surveyed WGS84 coordinates. Send `coordinateSystem: "WGS84
 - Login has IP throttling plus persistent per-account throttling; password changes have their own persistent limit. Keep `DATA_DIR/auth-limits.json` private and persistent. Do not reset it to evade a lockout; wait for the 15-minute window.
 - State/config/user writes use atomic file replacement.
 
-See [the operating guide](OPERATIONS.md) for Administration, incident acknowledgement/escalation, SMTP retry behavior, encrypted backup configuration and safe restore commands. Use [the acceptance record](ACCEPTANCE_RECORD.md) for the city-witnessed field tests and approvals. The new local operations journal is independent of the Firebase mirror and included in backups; protect its volume and off-host copies. Automatic backups are inactive until a separate `BACKUP_KEY` and approved `BACKUP_DIR` are configured.
+See [the operating guide](OPERATIONS.md) for Administration, incident acknowledgement/escalation, SMTP retry behavior, encrypted backup configuration and safe restore commands. Use [the acceptance record](ACCEPTANCE_RECORD.md) for the city-witnessed field tests and approvals. The operations journal is included in local backups; protect its volume and off-host copies. Automatic backups are inactive until a separate `BACKUP_KEY` and approved `BACKUP_DIR` are configured.
 
 Reverse proxies must preserve the original browser `Host` header for same-origin checks. Vite's development proxy is configured accordingly. Do not use multiple application workers or concurrent offline account-management scripts with one `DATA_DIR`.

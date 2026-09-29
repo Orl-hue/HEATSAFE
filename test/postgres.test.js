@@ -4,8 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { connectionOptions, schemaPlan, inspectDatabase, initializeEmptySchema } = require('../lib/postgresSetup');
-const { PostgresArchive, createPostgresArchive } = require('../lib/postgresArchive');
-const { createHistoryArchive, archiveMode } = require('../lib/mysqlArchive');
+const { PostgresArchive, archiveMode, createHistoryArchive, createPostgresArchive } = require('../lib/postgresArchive');
 const { normalizeTelemetryPayload } = require('../lib/telemetry');
 const { parseHistoryQuery } = require('../lib/historyQuery');
 
@@ -38,7 +37,7 @@ test('PostgreSQL is opt-in and does not connect or fall back to another provider
   assert.equal(archiveMode({ HISTORY_STORAGE: 'postgres' }), 'postgres');
   assert.equal(createHistoryArchive({}), null);
   assert.throws(() => createHistoryArchive({ HISTORY_STORAGE: 'postgres' }), /POSTGRES_HOST/);
-  assert.throws(() => createHistoryArchive({ HISTORY_STORAGE: 'supabase' }), /HISTORY_STORAGE/);
+  assert.throws(() => archiveMode({ HISTORY_STORAGE: 'mysql' }), /HISTORY_STORAGE must be disabled or postgres/);
   const archive = createPostgresArchive(env);
   assert.equal(archive.pool.totalCount, 0, 'creating the adapter does not connect');
   assert.equal(archive.pool.listenerCount('error'), 1);

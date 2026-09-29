@@ -1,17 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-test('scoped UUID overrides preserve the CommonJS v4 API used by Google HTTP clients', () => {
-  const { createRequire } = require('node:module');
-  for (const name of ['gaxios', 'teeny-request']) {
-    const fromClient = createRequire(require.resolve(name));
-    const uuid = fromClient('uuid');
-    assert.equal(fromClient('uuid/package.json').version, '11.1.1');
-    assert.equal(uuid.validate(uuid.v4()), true);
-    assert.throws(() => uuid.v5('test', uuid.v5.DNS, Buffer.alloc(8)), RangeError);
-    assert.ok(require(name));
-  }
-  assert.equal(typeof require('firebase-admin/database').getDatabase, 'function');
+test('PostgreSQL driver exposes a pool for Supabase database connections', () => {
+  assert.equal(typeof require('pg').Pool, 'function');
 });
 
 test('email dependency composes mail without network transport', async () => {

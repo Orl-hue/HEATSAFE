@@ -1,16 +1,16 @@
 # Supabase / PostgreSQL migration
 
-Updated 22 September 2026. The user confirmed adviser approval for changing the
-database from MySQL to PostgreSQL/Supabase. Update the submitted thesis database
-description and diagrams through the normal adviser process; the original PDF
-has not been edited by this implementation.
+Updated 30 September 2026. Supabase/PostgreSQL is the only SQL backend. Update
+the submitted thesis database description and diagrams through the normal adviser
+process; the original PDF has not been edited by this implementation.
 
-## Status: archive, operational storage and Vercel adapter implemented
+## Status: Supabase/PostgreSQL is the only SQL backend
 
 Implemented: an opt-in PostgreSQL observation/forecast archive, transactional
 operational storage, authenticated history queries, schema validation and readiness checks.
-MySQL remains available so existing installations are not silently converted.
-The default is still `HISTORY_STORAGE=disabled`. No live records are imported,
+Firebase and MySQL integrations have been removed. Local JSON mode remains for
+development and tests; production deployments use Supabase/PostgreSQL. The default
+history archive is still `HISTORY_STORAGE=disabled`. No live records are imported,
 deleted or fabricated. The user has now supplied a Supabase project API URL;
 database credentials are not configured or verified, and no connection or remote
 schema change has been attempted by this implementation.

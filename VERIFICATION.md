@@ -53,7 +53,7 @@ Verified against the current local build on 2026-09-13; historical and external-
 
 | Measure | Result | Meaning |
 | --- | --- | --- |
-| Automated software checks | 56 passed / 56 run | Includes empty startup defaults, fresh-only battery summaries and current-metric receipt freshness alongside earlier tests. MySQL connections in the unit tests are mocked; not a system reliability or prediction-accuracy percentage. |
+| Automated software checks | 56 passed / 56 run | Includes empty startup defaults, fresh-only battery summaries and current-metric receipt freshness alongside earlier tests. SQL connections in unit tests are mocked; not a system reliability or prediction-accuracy percentage. |
 | Production frontend build | Passed | Vite can compile the current application. |
 | Browser UI checks | 161 assertions passed | Chrome; 1440/390/320px; three staff roles; includes historical filtering, pagination, partial CSV download, changed-filter invalidation, forecast metadata and disabled-archive feedback in addition to earlier workflows. Intercepted fixtures, not full accessibility or live database acceptance. |
 | Retrospective forecast accuracy | Not measurable yet | No per-node history or matching future observations were available. |
@@ -66,13 +66,13 @@ The synthetic Random Forest's old R-squared score is not the success rate of thi
 
 Additional read-only browser regression: `node scripts/settings-ui-check.cjs` passed 57 assertions. It reproduces delayed state loading, verifies saved 45°C/120-second values, checks disabled email controls and retry after failed loading, protects unsaved edits during polling, accepts a 600-second saved interval, excludes offline battery data and rejects missing telemetry status as proof of connectivity. Current-reading checks cover source-node values and history, hiding stale values/trends/bars, reconnecting without cached history, valid zero humidity, missing readings and an expired receipt incorrectly marked online. Live monitoring checks cover stale/missing measurements, unknown battery/solar state, neutral alarm dots, recovery, independent offline neighbors and expired receipts despite online API status. All API writes and external requests are blocked. Existing local data/site names were not cleared or renamed.
 
-Thesis increment: `npm run mysql:plan` succeeded; `npm run mysql:check` correctly stopped before connecting because `MYSQL_HOST` and the remaining credentials are unconfigured. Local XAMPP contains MariaDB 10.4.32, not the targeted MySQL engine. No SQL initialization, runtime migration or real MySQL integration test was performed. See [THESIS_ALIGNMENT.md](THESIS_ALIGNMENT.md). Current retrospective evaluation has zero eligible node histories/matched forecasts: MAE, RMSE, R² and success rate are null. Installing the MySQL driver reported zero dependency vulnerabilities.
+Historical note: the earlier MySQL experiment was never initialized or connected. Its runtime, setup commands and driver have since been removed in favor of Supabase/PostgreSQL. See [SUPABASE.md](SUPABASE.md) for current activation requirements. Current retrospective evaluation has zero eligible node histories/matched forecasts: MAE, RMSE, R² and success rate are null.
 
 Tagum CDRRMO deployment acceptance remains open. See `TAGUM_CDRRMO_READINESS.md`. Additional checks cover explicit coordinates, category boundaries, report timestamps/provenance and CSV formula protection. Firmware changes (including the independent indicator task, response validation, TLS/time checks and hold-last-command behavior) have NOT been compiled, flashed or field-tested; Arduino CLI is not installed. These do not establish autonomous offline heat detection.
 
 ## September 10 historical archive verification
 
-`npm run build` and the automated suites passed. `npm run mysql:plan` reads the prepared schema without opening a database. `npm run test:mysql` without `--run` only prints prerequisites; it is **not a passing live MySQL integration test**. No test database credentials were configured, so actual schema execution/rollback/persistence, database backup/restore and archive-enabled startup were not verified against a real engine. The running installation remains in disabled-archive mode. `MYSQL_HISTORY.md` records activation gates and the mixed-storage/receipt-retry limitations.
+Historical archive checks used mocks and did not prove a live database connection. The current suite covers PostgreSQL adapter behavior with mocks; no live Supabase schema, permissions, pooler or backup/restore verification has been completed. The retired MySQL setup commands and guide are no longer present.
 
 ## September 9 hardening verification (previous phase)
 
@@ -84,7 +84,7 @@ Tagum CDRRMO deployment acceptance remains open. See `TAGUM_CDRRMO_READINESS.md`
 - Historical charts mark their endpoint LATEST, not NOW, and label recorded minute data explicitly. Browser checks capture canvas labels to guard against regression.
 - Development binds to `127.0.0.1`; Compose publishes raw HTTP only to host loopback. Missing sensor keys reject ingestion, including the old documented fallback. The login limiter has a bounded identity map without evicting active limits.
 - A regression test performed 30 audit appends with incident/outbox reads and observed zero full journal reads. External incomplete writes still fail both reads and appends. This is not a throughput benchmark; memory growth and single-process limitations remain.
-- Nodemailer 10.0.1 passes offline MIME composition; SheetJS 0.20.3 passes spreadsheet export/round-trip and text-vs-formula checks. Scoped UUID 11.1.1 overrides for gaxios 6.7.1 and teeny-request 9.0.0 preserve their CommonJS `v4()` use; brace-expansion was updated within its existing allowed range. Revisit overrides when upstream clients update. No live SMTP/Firebase compatibility drill was performed.
+- Nodemailer 10.0.1 passes offline MIME composition; SheetJS 0.20.3 passes spreadsheet export/round-trip and text-vs-formula checks. Brace-expansion was updated within its existing allowed range. No live SMTP compatibility drill was performed.
 
 Publisher references: [Nodemailer](https://nodemailer.com/), [SheetJS official distribution](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/), [UUID patched release](https://github.com/uuidjs/uuid/releases/tag/v11.1.1), [brace-expansion advisory](https://github.com/advisories/GHSA-rgw5-rvv9-x895), [ESP-IDF task documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/freertos_idf.html).
 
@@ -108,7 +108,7 @@ Local activation remains development-only. The sensor key and protected backup k
 - Encrypted backups include all four stores; restoration uses a new absolute directory without overwriting existing data.
 - The durable email outbox retries failures, excludes already accepted recipients, limits attempts, and expires delayed warnings. Tests use a fake transport, not real recipients. SMTP acceptance remains distinct from delivery.
 
-No real staff accounts, production backup key/destination, external schedule, public deployment, Firebase rule deployment or coordinated notification drill was provisioned by these changes. See `OPERATIONS.md` for activation and `ACCEPTANCE_RECORD.md` for outstanding evidence. Browser fixture tests now cover responsive UI and selected interactions (see `UI_REQUIREMENTS.md`); physical hardware and live end-to-end acceptance remain untested.
+No real staff accounts, production backup key/destination, external schedule, public deployment, Supabase credential provisioning or coordinated notification drill was provisioned by these changes. See `OPERATIONS.md` for activation and `ACCEPTANCE_RECORD.md` for outstanding evidence. Browser fixture tests now cover responsive UI and selected interactions (see `UI_REQUIREMENTS.md`); physical hardware and live end-to-end acceptance remain untested.
 
 ## Measuring forecast performance
 

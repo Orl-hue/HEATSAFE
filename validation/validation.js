@@ -103,8 +103,8 @@ function validateSensorsPayload(payload) {
 
 function validateSettingsPayload(payload) {
   if (!isPlainObject(payload)) return { ok: false, error: 'Payload must be a JSON object' };
-  if (payload.firebase !== undefined) {
-    return { ok: false, error: 'Firebase is configured through server environment variables' };
+  if (Object.keys(payload).some(key => !['notifications', 'recipients'].includes(key))) {
+    return { ok: false, error: 'Settings payload contains an unsupported field' };
   }
   if (payload.notifications !== undefined && !isPlainObject(payload.notifications)) {
     return { ok: false, error: "'notifications' must be an object" };
