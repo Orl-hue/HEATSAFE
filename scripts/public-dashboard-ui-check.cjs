@@ -1,0 +1,99 @@
+// Local browser verification; all API responses are fixtures, never real writes.
+const { chromium } = require('../.tmp-ui-tools/node_modules/playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
+
+(async () => {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  let assertions = 0;
+  const check = (value, message) => { assert.ok(value, message); assertions++; };
+  try {
+    fs.mkdirSync('.tmp-ui-results', { recursive: true });
+    for (const width of [1440, 1024, 768, 390, 320]) {
+      const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce', hasTouch: width < 640 });
+      const errors = [];
+      let mode = 'live';
+      let heat = 39.4;
+      await context.route('**/*', async route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== new URL(base).origin) return route.abort();
+        if (!url.pathname.startsWith('/api/')) return route.continue();
+        check(route.request().method() === 'GET', 'viewer must never write data');
+        if (mode === 'error') return route.fulfill({ status: 503, body: '{}' });
+        const now = Date.now();
+        const observedAt = new Date(now - (mode === 'stale' ? 3600000 : 5000)).toISOString();
+        const location = { name: 'Campus monitoring station', status: 'current', observedAt, validUntil: new Date(now + (mode === 'stale' ? -1000 : 120000)).toISOString(), temperature: 32.6, humidity: 71, heatIndex: heat };
+        const readings = Array.from({ length: 80 }, (_, i) => ({ observedAt: new Date(now - (79 - i) * 600000).toISOString(), temperature: 32 + Math.sin(i / 6), humidity: 70 - Math.sin(i / 6) * 4, heatIndex: heat + Math.sin(i / 6) * 2 }));
+        const body = url.pathname === '/api/public/dashboard' ? { locations: mode === 'empty' ? [] : [location, { ...location, name: 'Second station', temperature: 28 }] } : url.pathname === '/api/public/history' ? { readings: mode === 'empty' ? [] : readings } : url.pathname === '/api/me' ? { authenticated: false } : {};
+        await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+      });
+      const page = await context.newPage();
+      page.on('pageerror', error => errors.push(error.message));
+      await page.goto(base);
+      await page.getByRole('heading', { name: 'A clearer view of the heat.' }).waitFor();
+      await page.locator('.hs-status.hs-online').waitFor();
+      await page.locator('canvas').first().waitFor();
+      check(await page.locator('.hs-reading').allTextContents().then(values => values.some(value => value.includes('39.4'))), 'fresh reading displayed');
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no page overflow at ${width}`);
+      await page.getByRole('button', { name: '1 Hour', exact: true }).click();
+      check(await page.getByRole('button', { name: '1 Hour', exact: true }).getAttribute('aria-pressed') === 'true', 'period selected');
+      await page.getByRole('button', { name: 'View readings', exact: true }).click();
+      check(await page.locator('tbody tr').count() > 1, 'accessible history table has observations');
+      await page.getByRole('button', { name: '7 Days', exact: true }).click();
+      check(await page.locator('tbody tr').count() === 80, 'longer period includes older samples');
+      await page.getByRole('button', { name: 'Hide readings', exact: true }).click();
+      await page.getByRole('button', { name: '6 Hours', exact: true }).click();
+      if (width < 1024) {
+        await page.getByRole('button', { name: 'Open navigation' }).click();
+        check(await page.getByRole('navigation', { name: 'Mobile navigation' }).isVisible(), 'menu opens');
+        await page.keyboard.press('Escape');
+        check(await page.getByRole('button', { name: 'Open navigation' }).getAttribute('aria-expanded') === 'false', 'Escape closes menu');
+      }
+      await page.getByRole('combobox', { name: 'Monitoring location' }).selectOption('1');
+      await page.waitForFunction(() => document.querySelector('.hs-temperature .hs-reading')?.textContent.includes('28.0'));
+      await page.getByRole('combobox', { name: 'Monitoring location' }).selectOption('0');
+      await page.waitForFunction(() => document.querySelector('.hs-temperature .hs-reading')?.textContent.includes('32.6'));
+      check(true, 'station selection updates measurements');
+      await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+      await page.screenshot({ path: `.tmp-ui-results/public-${width}.png`, fullPage: true });
+      if (width === 390) {
+        const heatBox = await page.locator('.hs-heatIndex').boundingBox();
+        const tempBox = await page.locator('.hs-temperature').boundingBox();
+        check(heatBox.y < tempBox.y, 'mobile prioritizes heat index');
+        await page.locator('canvas').first().tap({ position: { x: 150, y: 100 } });
+      }
+      if (width === 1440) {
+        heat = 43.2;
+        await page.reload();
+        await page.getByRole('alert').filter({ hasText: 'High heat index' }).waitFor();
+        check(true, 'danger alert is visible');
+        mode = 'stale'; await page.reload();
+        await page.locator('.hs-status.hs-unavailable').waitFor();
+        check((await page.locator('.hs-reading').allTextContents()).every(value => value.includes('—')), 'stale values are masked');
+        mode = 'error'; await page.reload();
+        await page.getByRole('alert').filter({ hasText: 'Connection interrupted' }).waitFor();
+        check((await page.locator('.hs-reading').allTextContents()).every(value => value.includes('—')), 'error values are masked');
+        mode = 'live'; await page.getByRole('button', { name: 'Retry' }).click();
+        await page.locator('.hs-status.hs-online').waitFor(); check(true, 'retry recovers');
+        mode = 'empty'; await page.reload();
+        await page.getByRole('heading', { name: 'Ready when your sensor is.' }).waitFor();
+        check((await page.locator('.hs-reading').allTextContents()).every(value => value.includes('—')), 'empty system never invents measurements');
+      }
+      await page.getByRole('button', { name: 'Explore demo' }).click();
+      await page.locator('.hs-demo-notice').waitFor();
+      check(await page.locator('.hs-status').textContent() === 'Demo mode', 'demo distinctly labeled');
+      await page.getByRole('button', { name: 'Exit demo' }).click();
+      check(await page.locator('.hs-demo-notice').count() === 0, 'demo exits');
+      if (width === 1440) {
+        mode = 'live';
+        await page.goto(`${base}/admin`);
+        await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
+        check(await page.getByLabel('Username', { exact: true }).isVisible(), 'lazy administrator workspace still opens');
+      }
+      check(errors.length === 0, `no page errors: ${errors.join('; ')}`);
+      await context.close();
+    }
+    console.log(`Public dashboard: ${assertions} assertions passed across five viewports.`);
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

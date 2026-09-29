@@ -14,7 +14,7 @@ const operations = require('../lib/operations');
 const { createBackup, backupKey } = require('../lib/backup');
 const { clientIp, createRateLimiter, hasValidSensorKey, sensorMayWriteNode } = require('../lib/security');
 const { consumeAuthLimit } = require('../lib/authLimits');
-const { publicDashboard } = require('../lib/publicDashboard');
+const { publicDashboard, publicHistory } = require('../lib/publicDashboard');
 
 const MAX_BODY_BYTES = 64 * 1024;
 const checkLoginRate = createRateLimiter({ max: 5, windowMs: 15 * 60 * 1000 });
@@ -123,6 +123,17 @@ function createApiRouter({
 }) {
   return async function handleApi(req, res, url) {
     const pathname = url.pathname;
+    if (pathname === '/api/public/history') {
+      if (req.method !== 'GET') {
+        res.setHeader('Allow', 'GET');
+        return sendJson(res, 405, { error: 'Read-only endpoint' });
+      }
+      const location = url.searchParams.get('location') || '0';
+      if (!/^\d{1,5}$/.test(location)) return sendJson(res, 400, { error: 'Invalid location' });
+      const rate = checkHistoryRate(clientIp(req));
+      if (!rate.allowed) return sendRateLimit(res, rate.retryAfter);
+      return sendJson(res, 200, publicHistory(stateGetter(), Number(location)));
+    }
     if (pathname === '/api/public/dashboard') {
       if (req.method !== 'GET') {
         res.setHeader('Allow', 'GET');

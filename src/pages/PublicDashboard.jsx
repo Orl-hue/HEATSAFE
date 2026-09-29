@@ -1,85 +1,154 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import BrandLogo from '../components/BrandLogo.jsx';
+import { Icon } from '../lib/icons.jsx';
 import { heatCategory } from '../lib/helpers.js';
-import { formatPht } from '../lib/operationsUi.mjs';
+import { demoReadings, isCurrentReading, PERIODS, windowReadings } from '../lib/publicMonitoring.mjs';
+import { usePublicMonitoring } from '../hooks/usePublicMonitoring.js';
 import './PublicDashboard.css';
 
-export default function PublicDashboard() {
-  const [locations, setLocations] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [now, setNow] = useState(Date.now());
+const MonitoringChart = lazy(() => import('../components/PublicMonitoringChart.jsx'));
+const heatMetrics = ['heatIndex'];
+const environmentMetrics = ['temperature', 'humidity'];
+const pht = (date, options) => new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', ...options }).format(date);
+const navItems = [['overview', 'dashboard', 'Dashboard'], ['monitoring', 'live', 'Live monitoring'], ['history', 'chart', 'History'], ['about', 'nodes', 'About HEATSAFE']];
 
+function AnimatedValue({ value }) {
+  const reduced = useReducedMotion();
+  const previous = useRef(value);
+  const [display, setDisplay] = useState(value);
   useEffect(() => {
-    document.title = 'Public heat monitoring | HEATSAFE';
-    let disposed = false, timer, controller;
-    const clock = setInterval(() => setNow(Date.now()), 1000);
-    async function refresh() {
-      clearTimeout(timer);
-      if (disposed || document.visibilityState === 'hidden') return;
-      controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
-      try {
-        const response = await fetch('/api/public/dashboard', { credentials: 'omit', cache: 'no-store', signal: controller.signal });
-        if (!response.ok) throw new Error('Monitoring unavailable');
-        const data = await response.json();
-        if (!Array.isArray(data.locations)) throw new Error('Invalid monitoring response');
-        if (!disposed) { setLocations(data.locations); setError(false); setNow(Date.now()); }
-      } catch {
-        if (!disposed) setError(true);
-      } finally {
-        clearTimeout(timeout);
-        controller = null;
-        if (!disposed) { setLoading(false); timer = setTimeout(refresh, import.meta.env.PROD ? 60000 : 10000); }
-      }
-    }
-    function onVisibility() {
-      if (document.visibilityState === 'hidden') clearTimeout(timer);
-      else if (!controller) refresh();
-    }
-    refresh();
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => { disposed = true; clearTimeout(timer); clearInterval(clock); controller?.abort(); document.removeEventListener('visibilitychange', onVisibility); };
+    if (!Number.isFinite(value) || !Number.isFinite(previous.current) || reduced) { previous.current = value; setDisplay(value); return; }
+    const from = previous.current, start = performance.now();
+    let frame;
+    const tick = time => {
+      const progress = Math.min((time - start) / 650, 1);
+      setDisplay(from + (value - from) * (1 - (1 - progress) ** 3));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick); previous.current = value;
+    return () => cancelAnimationFrame(frame);
+  }, [value, reduced]);
+  return <>{Number.isFinite(value) && Number.isFinite(display) ? display.toFixed(1) : '—'}</>;
+}
+
+function Sparkline({ rows, metric, color }) {
+  const values = rows.map(row => row[metric]).filter(Number.isFinite).slice(-40);
+  if (values.length < 2) return <div className="hs-spark-empty">Awaiting trend</div>;
+  const min = Math.min(...values) - .5, max = Math.max(...values) + .5;
+  const path = values.map((v, i) => `${i ? 'L' : 'M'}${i / (values.length - 1) * 110},${34 - (v - min) / (max - min) * 28}`).join(' ');
+  return <svg className="hs-spark" viewBox="0 0 110 40" aria-hidden="true"><path d={`${path} L110,40 L0,40 Z`} fill={color} opacity=".07" /><path d={path} fill="none" stroke={color} strokeWidth="1.7" /></svg>;
+}
+
+function MetricCard({ title, icon, value, unit, metric, rows, color, index, featured, current }) {
+  const reduced = useReducedMotion();
+  const values = rows.map(row => row[metric]).filter(Number.isFinite);
+  const delta = values.length > 1 ? values.at(-1) - values[0] : null;
+  return <motion.article className={`hs-card hs-metric ${featured ? 'hs-featured' : ''} hs-${metric}`} style={{ '--metric-color': color }} initial={reduced ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * .075, duration: .45 }}>
+    {current && !reduced && <motion.span key={value} className="hs-reading-flash" initial={{ opacity: .1 }} animate={{ opacity: 0 }} transition={{ duration: 1.2 }} aria-hidden="true" />}
+    <div className="hs-card-label"><span>{title}</span><span className="hs-icon-tile"><Icon name={icon} /></span></div>
+    <div className="hs-reading"><AnimatedValue value={value} /><span>{unit}</span></div>
+    <p className="hs-metric-caption">{featured ? 'How it feels outside' : metric === 'temperature' ? 'Ambient air temperature' : 'Relative humidity'}</p>
+    <div className="hs-metric-bottom"><span>{current && delta !== null ? <><Icon name={delta < 0 ? 'trenddown' : 'trendup'} /> {delta >= 0 ? '+' : ''}{delta.toFixed(1)}{unit} <small>in view</small></> : 'Waiting for readings'}</span><Sparkline rows={rows} metric={metric} color={color} /></div>
+  </motion.article>;
+}
+
+export default function PublicDashboard() {
+  const [demo, setDemo] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
+  const [selected, setSelected] = useState(0);
+  const [period, setPeriod] = useState('6 Hours');
+  const [active, setActive] = useState('overview');
+  const [menu, setMenu] = useState(false);
+  const [showTable, setShowTable] = useState(false);
+  const reduced = useReducedMotion();
+  const data = usePublicMonitoring(demo, selected);
+  const demoEpoch = Math.floor(data.now / 10000) * 10000;
+  const simulated = useMemo(() => demo ? demoReadings(demoEpoch) : [], [demo, demoEpoch]);
+  const locations = demo ? [{ name: 'Campus monitoring station', status: 'current', ...simulated.at(-1), validUntil: new Date(data.now + 30000).toISOString() }] : data.locations;
+  const location = locations[selected] || locations[0];
+  const current = isCurrentReading(location, data.now, !demo && (data.error || !data.connected));
+  const reading = key => current && Number.isFinite(location?.[key]) ? location[key] : null;
+  const category = heatCategory(reading('heatIndex'));
+  const availableHistory = demo ? simulated : data.history;
+  const rows = useMemo(() => windowReadings(availableHistory, period, demoEpoch + 9999), [availableHistory, period, demoEpoch]);
+  const status = demo ? 'Demo mode' : !data.connected ? 'Offline' : data.loading ? 'Connecting' : data.error ? 'Reconnecting' : current ? 'Live' : 'Sensor unavailable';
+  const statusTone = demo ? 'demo' : !data.connected ? 'offline' : current ? 'online' : data.loading || data.error ? 'waiting' : 'unavailable';
+  const age = location?.observedAt ? Math.max(0, Math.floor((data.now - Date.parse(location.observedAt)) / 1000)) : null;
+  const updated = age === null || !Number.isFinite(age) ? 'No reading yet' : age < 60 ? `${age}s ago` : age < 3600 ? `${Math.floor(age / 60)}m ago` : `${Math.floor(age / 3600)}h ago`;
+
+  useEffect(() => { document.title = 'HEATSAFE · Environmental monitoring'; }, []);
+  useEffect(() => { if (selected && selected >= locations.length) setSelected(0); }, [locations.length, selected]);
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id); }, { rootMargin: '-15% 0px -60% 0px' });
+    navItems.forEach(([id]) => { const node = document.getElementById(id); if (node) observer.observe(node); });
+    return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    if (!menu) return;
+    const escape = event => { if (event.key === 'Escape') { setMenu(false); document.getElementById('hs-menu-toggle')?.focus(); } };
+    window.addEventListener('keydown', escape); return () => window.removeEventListener('keydown', escape);
+  }, [menu]);
+  function navigate(id) { setActive(id); setMenu(false); }
+  function toggleDemo() {
+    setDemo(value => !value); setSelected(0);
+    const url = new URL(window.location.href);
+    if (!demo) url.searchParams.set('demo', '1'); else url.searchParams.delete('demo');
+    window.history.replaceState(null, '', url);
+  }
+  const heatValues = rows.map(row => row.heatIndex).filter(Number.isFinite);
+  const summary = fn => heatValues.length ? `${fn(heatValues).toFixed(1)}°` : '—';
 
-  const isCurrent = location => !error && location.status === 'current' && Date.parse(location.observedAt) <= now && Date.parse(location.validUntil) >= now;
-  const currentCount = locations.filter(isCurrent).length;
-  const metric = value => Number.isFinite(value) ? value.toFixed(1) : '—';
-
-  return <div className="public-dashboard">
+  return <div className="hs-public">
     <a className="skip-link" href="#public-content">Skip to main content</a>
-    <header className="public-header">
-      <a href="/" aria-label="HEATSAFE public dashboard"><BrandLogo /></a>
-      <a className="tb-btn ghost" href="/admin">Administrator sign in</a>
-    </header>
-    <main id="public-content" tabIndex={-1}>
-      <div className="public-intro">
-        <p className="public-eyebrow">Tagum City · Public monitoring</p>
-        <h1>Heat conditions near you</h1>
-        <p>Current temperature, humidity, and heat index from local monitoring locations.</p>
-        {!loading && <p className="public-availability">{currentCount} of {locations.length} locations reporting current readings</p>}
-      </div>
-      {loading && <div className="card" role="status">Loading current conditions…</div>}
-      {error && <div className="card feedback error" role="alert">Current conditions are unavailable. Reconnecting automatically.</div>}
-      {!loading && !error && !locations.length && <div className="card"><h2>Waiting for current readings</h2><p>Monitoring information will appear here when available.</p></div>}
-      <div className="public-locations">
-        {locations.map((location, index) => {
-          const current = isCurrent(location);
-          const category = heatCategory(current ? location.heatIndex : null);
-          return <article className="card public-location" key={`${location.name}-${index}`}>
-            <h2>{location.name}</h2>
-            <p className="public-observed">Last observation: {formatPht(location.observedAt)}</p>
-            <span className={`badge ${current ? category.cls : 'b-warning'}`}>{current ? category.label : 'Current conditions unavailable'}</span>
-            <dl className="public-readings">
-              <div className="public-heat-index"><dt>Heat index</dt><dd>{metric(current ? location.heatIndex : null)}<small> °C</small></dd></div>
-              <div><dt>Temperature</dt><dd>{metric(current ? location.temperature : null)}<small> °C</small></dd></div>
-              <div><dt>Humidity</dt><dd>{metric(current ? location.humidity : null)}<small> %</small></dd></div>
-            </dl>
-            {!current && <p className="public-observed">Waiting for a fresh reading from this location.</p>}
-          </article>;
-        })}
-      </div>
-      <p className="public-footnote">Local sensor observations · Times shown in Philippine Standard Time · Readings update automatically.</p>
+    <div className="hs-ambience" aria-hidden="true"><div className="hs-thermal-rings" /><i /><i /><i /><i /></div>
+    <header className="hs-header"><div className="hs-header-inner">
+      <a className="hs-brand" href="#overview" aria-label="HEATSAFE home"><BrandLogo compact decorative /><span>HEAT<span>SAFE</span><small>ENVIRONMENTAL INTELLIGENCE</small></span></a>
+      <nav className="hs-desktop-nav" aria-label="Primary navigation">{navItems.map(([id, , label]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined}>{label}</a>)}</nav>
+      <div className="hs-header-actions"><span className={`hs-status hs-${statusTone}`} role="status"><i />{status}</span><a className="hs-admin" href="/admin" aria-label="Administrator sign in"><Icon name="user" /></a><button className="hs-menu-toggle" id="hs-menu-toggle" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="hs-mobile-menu" onClick={() => setMenu(!menu)}>{menu ? <Icon name="x" /> : <span>☰</span>}</button></div>
+    </div>{menu && <nav id="hs-mobile-menu" className="hs-mobile-menu" aria-label="Mobile navigation">{navItems.map(([id, icon, label]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)}><Icon name={icon} />{label}</a>)}<a href="/admin"><Icon name="user" />Administrator sign in</a></nav>}</header>
+
+    <main id="public-content" className="hs-main" tabIndex={-1}>
+      <section id="overview" className="hs-intro">
+        <motion.div initial={reduced ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }}><p className="hs-eyebrow"><span />CONNECTED ENVIRONMENT. INFORMED DECISIONS.</p><h1>A clearer view of <span>the heat.</span></h1><p className="hs-subtitle">Real-time insights. Safer surroundings. Stay one step ahead of the heat.</p></motion.div>
+        <div className="hs-date"><Icon name="clock" /><div>{pht(data.now, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}<span>{pht(data.now, { hour: '2-digit', minute: '2-digit', hour12: true })} <small>PHILIPPINE STANDARD TIME</small></span></div></div>
+      </section>
+      <div className="hs-toolbar"><div className="hs-location"><Icon name="map" /><label className="hs-sr-only" htmlFor="hs-location">Monitoring location</label><select id="hs-location" value={selected < locations.length ? selected : 0} onChange={e => setSelected(Number(e.target.value))}>{locations.length ? locations.map((item, i) => <option value={i} key={`${item.name}-${i}`}>{item.name}</option>) : <option value={0}>No monitoring station available</option>}</select><span className="hs-location-tag">{demo ? 'SIMULATED' : 'TAGUM CITY'}</span></div><button className={`hs-demo-button ${demo ? 'active' : ''}`} onClick={toggleDemo} aria-pressed={demo}><Icon name="eye" />{demo ? 'Exit demo' : 'Explore demo'}<Icon name="arrowright" /></button></div>
+      {demo && <div className="hs-notice hs-demo-notice" role="status"><Icon name="eye" /><span><strong>Demonstration mode</strong> · Simulated readings for exploring HEATSAFE. These are not live sensor observations.</span></div>}
+      {!demo && (data.error || !data.connected) && <div className="hs-notice" role="alert"><Icon name="wifioff" /><span><strong>{!data.connected ? 'You’re offline.' : 'Connection interrupted.'}</strong> Current conditions are unavailable. We’ll reconnect automatically.</span><button onClick={data.refresh}>Retry <Icon name="refresh" /></button></div>}
+
+      {current && reading('heatIndex') >= 42 && <div className="hs-notice hs-heat-alert" role="alert"><Icon name="alert" /><span><strong>{demo ? 'Simulated alert · ' : ''}High heat index: {reading('heatIndex').toFixed(1)}°C — {category.label}.</strong> {category.action}</span></div>}
+      <section id="monitoring" aria-labelledby="hs-current-title">
+        <div className="hs-section-heading"><h2 id="hs-current-title">Current conditions <span className="hs-section-label">{demo ? 'DEMO' : 'LIVE OVERVIEW'}</span></h2><span className="hs-updated"><Icon name="refresh" />{data.loading && !demo ? 'Connecting to monitoring station…' : `Updated ${updated.toLowerCase()}`}</span></div>
+        <div className="hs-metrics">
+          <MetricCard title="Temperature" icon="thermo" metric="temperature" value={reading('temperature')} unit="°C" rows={rows} color="#fb995d" index={0} current={current} />
+          <MetricCard title="Humidity" icon="droplet" metric="humidity" value={reading('humidity')} unit="%" rows={rows} color="#53cced" index={1} current={current} />
+          <MetricCard title="Heat index" icon="sun" metric="heatIndex" value={reading('heatIndex')} unit="°C" rows={rows} color="#ff8a45" index={2} featured current={current} />
+          <motion.article className="hs-card hs-risk" style={{ '--risk-color': category.color }} initial={reduced ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .225, duration: .45 }}><div className="hs-card-label"><span>Risk level</span><span className="hs-icon-tile"><Icon name="alert" /></span></div><div className="hs-risk-value">{category.label}</div><p className="hs-metric-caption">{current ? 'Current heat classification' : 'Awaiting a fresh observation'}</p><div className="hs-risk-scale" aria-hidden="true">{['#45c893', '#e6d166', '#efa648', '#fa774d', '#e95865'].map(color => <i key={color} style={{ background: color }} />)}{Number.isFinite(reading('heatIndex')) && <b style={{ left: `${Math.max(2, Math.min(98, (reading('heatIndex') - 20) / 38 * 100))}%` }} />}</div><div className="hs-scale-labels"><span>Lower heat</span><span>Extreme danger</span></div></motion.article>
+        </div>
+        <div className="hs-device-strip" id="status">
+          <div><span className="hs-strip-icon"><Icon name="nodes" /></span><span>Monitoring station<strong>{demo ? 'Simulated ESP32' : current ? 'Reporting' : 'Awaiting sensor'}</strong></span><span className={`hs-mini-badge ${current ? 'connected' : ''}`}>{demo ? 'DEMO' : current ? 'ONLINE' : 'UNAVAILABLE'}</span></div>
+          <div><span className="hs-strip-icon"><Icon name="clock" /></span><span>Last observation<strong>{updated}</strong></span></div>
+          <div><span className="hs-strip-icon"><Icon name="wifi" /></span><span>Data connection<strong>{demo ? 'Local demonstration' : data.error || !data.connected ? 'Disconnected' : data.loading ? 'Connecting…' : 'Connected to monitoring API'}</strong></span><i className={`hs-connection-dot ${!demo && !data.error && data.connected && !data.loading ? 'connected' : ''}`} /></div>
+          <div className="hs-auto-update"><Icon name="refresh" /><span>Updates automatically<small>{demo ? 'Simulated every 10 seconds' : import.meta.env.PROD ? 'Checks every 60 seconds' : 'Checks every 10 seconds'}</small></span></div>
+        </div>
+      </section>
+
+      <section id="history" className="hs-history" aria-labelledby="hs-history-title">
+        <div className="hs-section-heading"><h2 id="hs-history-title">Environmental trends <span className="hs-section-label">{demo ? 'SIMULATED HISTORY' : 'RECORDED OBSERVATIONS'}</span></h2><div className="hs-periods" role="group" aria-label="Chart time period">{Object.keys(PERIODS).map(item => <button key={item} onClick={() => setPeriod(item)} aria-pressed={period === item} className={period === item ? 'active' : ''}>{item === 'Live' && <i />}{item}</button>)}</div></div>
+        <div className="hs-chart-grid min-w-0">
+          <article className="hs-card hs-chart-card"><div className="hs-chart-heading"><div><h3><Icon name="chart" />Heat index history</h3><p>The temperature your body experiences</p></div><span className="hs-chart-unit">°C</span></div><Suspense fallback={<div className="hs-chart-placeholder">Loading chart…</div>}><MonitoringChart rows={rows} metrics={heatMetrics} reduced={reduced} period={period} error={!demo && data.historyError} /></Suspense><div className="hs-chart-summary"><div><span>Minimum</span><strong>{summary(v => Math.min(...v))}</strong></div><div><span>Average</span><strong>{summary(v => v.reduce((a, b) => a + b, 0) / v.length)}</strong></div><div><span>Maximum</span><strong>{summary(v => Math.max(...v))}</strong></div><span className="hs-chart-legend"><i />Heat index</span></div></article>
+          <article className="hs-card hs-chart-card"><div className="hs-chart-heading"><div><h3><Icon name="live" />Temperature & humidity</h3><p>A closer look at your environment</p></div></div><Suspense fallback={<div className="hs-chart-placeholder">Loading chart…</div>}><MonitoringChart rows={rows} metrics={environmentMetrics} reduced={reduced} period={period} error={!demo && data.historyError} /></Suspense><div className="hs-secondary-legend"><span><i style={{ background: '#fb995d' }} />Temperature (°C)</span><span><i style={{ background: '#53cced' }} />Humidity (%)</span><span className="hs-touch-hint">Tap or hover to inspect</span></div></article>
+        </div>
+        <div className="hs-history-caption"><span>{demo ? 'Illustrative data for demonstration.' : 'Up to 720 retained readings per location; selected periods may have partial coverage.'} All times in PHT.</span><button onClick={() => setShowTable(!showTable)} aria-expanded={showTable} aria-controls="hs-history-table"><Icon name="table" />{showTable ? 'Hide readings' : 'View readings'}</button></div>
+        {showTable && <div id="hs-history-table" className="hs-card hs-table-wrap" role="region" aria-label="Recorded environmental readings" tabIndex={0}><table><caption>{demo ? 'Simulated' : 'Recorded'} readings · latest 100 in selected period</caption><thead><tr><th scope="col">Time (PHT)</th><th scope="col">Temperature</th><th scope="col">Humidity</th><th scope="col">Heat index</th></tr></thead><tbody>{rows.slice(-100).reverse().map((row, i) => <tr key={`${row.observedAt}-${i}`}><td>{pht(Date.parse(row.observedAt), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>{['temperature', 'humidity', 'heatIndex'].map(key => <td key={key}>{Number.isFinite(row[key]) ? `${row[key].toFixed(1)}${key === 'humidity' ? '%' : '°C'}` : '—'}</td>)}</tr>)}{!rows.length && <tr><td colSpan={4}>No readings in this period.</td></tr>}</tbody></table></div>}
+      </section>
+
+      <section className="hs-bottom-grid">
+        <article className="hs-condition" style={{ '--risk-color': category.color }} aria-labelledby="hs-condition-title"><div className="hs-condition-icon"><Icon name={current ? 'sun' : 'wifi'} /></div><div><p className="hs-eyebrow">YOUR ENVIRONMENT, AT A GLANCE</p><h2 id="hs-condition-title">{current ? `${category.label}. Stay aware.` : 'Ready when your sensor is.'}</h2><p>{current ? category.desc : 'Your dashboard is ready. Current conditions will appear as soon as a monitoring station sends a fresh reading.'}</p><div className="hs-condition-note"><Icon name={current ? 'droplet' : 'live'} /><span>{current ? category.action : 'Explore demo mode to preview the complete experience.'}</span></div></div></article>
+        <article id="about" className="hs-card hs-about"><div className="hs-about-title"><span className="hs-icon-tile"><Icon name="nodes" /></span><h2>Small sensors. Meaningful insights.</h2></div><p>HEATSAFE brings local environmental conditions into focus, helping our community make more informed decisions.</p><div className="hs-architecture"><span>BME280</span><Icon name="arrowright" /><span>ESP32</span><Icon name="arrowright" /><span>Supabase</span><Icon name="arrowright" /><span>You</span></div><div className="hs-about-footer"><span><i />Built for a more aware community</span><a href="/admin">Manage system <Icon name="arrowright" /></a></div></article>
+      </section>
+      <footer className="hs-footer"><a href="#overview" className="hs-footer-brand">HEAT<span>SAFE</span><small>Feel informed. Stay safe.</small></a><p>Local sensor observations · For environmental awareness</p><span>Designed to keep you informed <span className="hs-footer-dot">●</span></span></footer>
     </main>
+    <nav className="hs-bottom-nav" aria-label="Quick navigation">{[['overview', 'dashboard', 'Dashboard'], ['history', 'chart', 'History'], ['status', 'wifi', 'Status'], ['about', 'nodes', 'About']].map(([id, icon, label]) => <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} onClick={() => navigate(id)}><Icon name={icon} />{label}</a>)}</nav>
   </div>;
 }

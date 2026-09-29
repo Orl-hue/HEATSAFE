@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 import BrandLogo from '../components/BrandLogo.jsx';
+import LoginHeatWave from '../components/LoginHeatWave.jsx';
+import { Icon } from '../lib/icons.jsx';
+import './Login.css';
 
 export default function Login() {
   const { login, sessionNotice } = useAuth();
@@ -37,25 +40,32 @@ export default function Login() {
   }
 
   return (
-    <main className="login-page" aria-labelledby="login-heading">
+    <div className="login-page">
       <div className="login-decoration login-decoration-a" aria-hidden="true" />
       <div className="login-decoration login-decoration-b" aria-hidden="true" />
-
-      <form onSubmit={handleSubmit} className="login-card" noValidate aria-busy={submitting}>
-        <div className="login-brand">
-          <div className="brand-artwork"><BrandLogo /></div>
-          <div className="login-brand-sub">Tagum City · CDRRMO</div>
-        </div>
-
+      <header className="login-header">
+        <a className="login-wordmark" href="/" aria-label="HEATSAFE public dashboard"><BrandLogo compact decorative /><span>HEAT<span>SAFE</span><small>ENVIRONMENTAL INTELLIGENCE</small></span></a>
+        <a className="login-back" href="/"><Icon name="arrowright" /><span>Back to dashboard</span></a>
+      </header>
+      <main className="login-layout" aria-labelledby="login-heading">
+        <section className="login-intro" aria-labelledby="login-intro-heading">
+          <p className="login-eyebrow"><i />THE HEATSAFE WORKSPACE</p>
+          <h2 id="login-intro-heading">A safer community.<br /><span>Starts with awareness.</span></h2>
+          <p className="login-intro-copy">Your workspace for monitoring local heat conditions, managing sensors, and keeping your community informed.</p>
+          <LoginHeatWave />
+          <div className="login-features"><span><Icon name="live" />Live monitoring</span><span><Icon name="nodes" />Sensor management</span><span><Icon name="bell" />Heat alerts</span></div>
+        </section>
+      <form onSubmit={handleSubmit} className="login-card" noValidate aria-busy={submitting} aria-labelledby="login-heading">
+        <div className="login-access-label"><span className="login-access-icon"><Icon name="user" /></span><span>ADMINISTRATOR ACCESS</span></div>
         <h1 className="login-heading" id="login-heading">Administrator sign in</h1>
-        {sessionNotice && <p className="login-error" role="status">{sessionNotice}</p>}
+        {sessionNotice && <p className="login-session-notice" role="status">{sessionNotice}</p>}
         <p className="login-desc">
-          Manage heat monitoring, system settings, and administrator access.
+          Welcome back. Sign in to manage your monitoring system.
         </p>
 
         <div className="login-field">
           <label htmlFor="login-username">Username</label>
-          <input
+          <div className="login-input-wrap"><span className="login-field-icon" aria-hidden="true"><Icon name="user" /></span><input
             id="login-username"
             ref={usernameInput}
             name="username"
@@ -64,23 +74,26 @@ export default function Login() {
             spellCheck={false}
             readOnly={submitting}
             aria-describedby={error ? 'login-error' : undefined}
+            aria-invalid={error ? true : undefined}
             autoComplete="username"
             placeholder="Enter your username"
             value={username}
             onChange={(e) => { setUsername(e.target.value); setError(''); }}
             required
-          />
+          /></div>
         </div>
 
         <div className="login-field">
           <label htmlFor="login-password">Password</label>
           <div className="login-password-wrap">
+            <span className="login-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg></span>
             <input
               id="login-password"
               ref={passwordInput}
               name="password"
               readOnly={submitting}
               aria-describedby={error ? 'login-error' : undefined}
+              aria-invalid={error ? true : undefined}
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               placeholder="Enter your password"
@@ -131,15 +144,15 @@ export default function Login() {
               Signing in…
             </>
           ) : (
-            'Sign in'
+            <>Sign in <Icon name="arrowright" /></>
           )}
         </button>
 
-        <p className="login-foot">
-          Administrators only. Sessions end after 30 minutes without interaction.
-        </p>
-        <a className="tb-btn ghost" href="/">View public dashboard</a>
+        <p className="login-foot"><Icon name="clock" /><span>For your security, sessions end after 30 minutes of inactivity.</span></p>
+        <div className="login-public-link"><span>Just checking the conditions?</span><a href="/">View public dashboard <Icon name="arrowright" /></a></div>
       </form>
-    </main>
+      </main>
+      <footer className="login-footer"><span>HEATSAFE <i /> Environmental monitoring</span><span>Feel informed. Stay safe.</span></footer>
+    </div>
   );
 }

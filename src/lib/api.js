@@ -87,7 +87,8 @@ export async function login(username, password) {
     if (res.status === 429) throw new Error('Too many sign-in attempts. Please wait before trying again.');
     if (res.status >= 500) throw new Error('The sign-in service is unavailable. Please try again shortly.');
     if (!res.ok) throw new Error(data.error || 'Login failed');
-    if (!data.username || !data.role) throw new Error('Unable to verify sign-in. Please try again.');
+    if (typeof data.username !== 'string' || !data.username.trim() || typeof data.role !== 'string') throw new Error('Unable to verify sign-in. Please try again.');
+    if (data.role !== 'administrator') throw new Error('Administrator access is required to use this workspace. You can view current conditions on the public dashboard.');
     return data;
   } catch (error) {
     if (controller.signal.aborted) throw new Error('Sign-in timed out. Check your connection and try again.');

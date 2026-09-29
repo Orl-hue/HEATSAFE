@@ -443,8 +443,16 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
   assert.equal(publicEmpty.status, 200);
   assert.equal(publicEmpty.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await publicEmpty.json(), { locations: [] });
+  const emptyPublicHistory = await fetch(`${baseUrl}/api/public/history?location=0`);
+  assert.equal(emptyPublicHistory.status, 200);
+  assert.equal(emptyPublicHistory.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await emptyPublicHistory.json(), { readings: [], source: 'rolling-history', limit: 720 });
+  for (const value of ['-1', '1.5', 'private-id', '100000', '__proto__']) {
+    assert.equal((await fetch(`${baseUrl}/api/public/history?location=${value}`)).status, 400);
+  }
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
     assert.equal((await fetch(`${baseUrl}/api/public/dashboard`, { method })).status, 405);
+    assert.equal((await fetch(`${baseUrl}/api/public/history`, { method })).status, 405);
   }
   for (const route of ['state', 'settings', 'users', 'incidents', 'exports', 'backup', 'test-email', 'account/password']) {
     assert.equal((await fetch(`${baseUrl}/api/${route}`, { method: 'POST' })).status, 401);
@@ -485,6 +493,10 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
   assert.equal(publicReadings.locations[0].temperature, 31);
   assert.equal(publicReadings.locations[0].status, 'current');
   assert.deepEqual(Object.keys(publicReadings.locations[0]).sort(), ['name', 'status', 'observedAt', 'validUntil', 'temperature', 'humidity', 'heatIndex'].sort());
+  const publicPast = await fetch(`${baseUrl}/api/public/history?location=0`).then(response => response.json());
+  assert.equal(publicPast.readings.length, 1);
+  assert.equal(publicPast.readings[0].temperature, 31);
+  assert.deepEqual(Object.keys(publicPast.readings[0]).sort(), ['observedAt', 'temperature', 'humidity', 'heatIndex'].sort());
 
   const login = await fetch(`${baseUrl}/api/login`, {
     method: 'POST',

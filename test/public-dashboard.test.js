@@ -2,6 +2,43 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { publicDashboard } = require('../lib/publicDashboard');
 
+test('public chart history is bounded, chronological, nullable and excludes private fields', () => {
+  const { publicHistory } = require('../lib/publicDashboard');
+  const now = Date.parse('2026-09-30T00:00:00Z');
+  const history = {
+    sampledAt: [new Date(now - 8 * 86400000).toISOString(), 'invalid', new Date(now + 1000).toISOString(), new Date(now - 1000).toISOString(), new Date(now - 2000).toISOString()],
+    temperature: [30, 31, 32, null, 34], humidity: [60, 61, 62, 63, '64'], heatIndex: [35, 36, 37, 38, 39],
+    battery: [100], private: 'secret',
+  };
+  const state = { nodes: [{ id: 'secret-id', name: 'Public station', apiKey: 'secret-key' }], nodeHistory: { 'secret-id': history } };
+  const original = JSON.stringify(state);
+  const result = publicHistory(state, 0, now);
+  assert.deepEqual(result.readings, [
+    { observedAt: new Date(now - 2000).toISOString(), temperature: 34, humidity: null, heatIndex: 39 },
+    { observedAt: new Date(now - 1000).toISOString(), temperature: null, humidity: 63, heatIndex: 38 },
+  ]);
+  assert.equal(JSON.stringify(state), original);
+  assert.deepEqual(publicHistory(state, 20, now).readings, []);
+  assert.ok(!JSON.stringify(result).includes('secret'));
+  history.sampledAt = Array.from({ length: 900 }, (_, i) => new Date(now - i * 1000).toISOString());
+  assert.equal(publicHistory(state, 0, now).readings.length, 720);
+});
+
+test('public viewer masks expired or disconnected observations and filters real time windows', async () => {
+  const { isCurrentReading, windowReadings } = await import('../src/lib/publicMonitoring.mjs');
+  const now = Date.parse('2026-09-30T00:00:00Z');
+  const at = delta => new Date(now + delta).toISOString();
+  const live = { status: 'current', observedAt: at(-1000), validUntil: at(1000) };
+  assert.equal(isCurrentReading(live, now), true);
+  assert.equal(isCurrentReading(live, now, true), false);
+  assert.equal(isCurrentReading(live, now + 1001), false);
+  assert.equal(isCurrentReading({ ...live, observedAt: at(1) }, now), false);
+  assert.equal(isCurrentReading(null, now), false);
+  const rows = [-7200000, -1800000, 1].map(delta => ({ observedAt: at(delta) }));
+  assert.deepEqual(windowReadings(rows, '1 Hour', now), [rows[1]]);
+  assert.deepEqual(windowReadings(rows, '6 Hours', now), rows.slice(0, 2));
+});
+
 test('anonymous projection exposes only current public measurements and never internal fields', () => {
   const now = Date.parse('2026-09-29T00:00:00Z');
   const state = {

@@ -3,7 +3,7 @@ const { chromium } = require('../.tmp-ui-tools/node_modules/playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { createInitialState } = require('../shared/initialState.mjs');
-const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
+const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
 
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -28,15 +28,16 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         if (mode === 'invalid' || mode === 'timeout') { status = 401; body = { error: 'Invalid username or password' }; }
         if (mode === 'rate') status = 429;
         if (mode === 'server') status = 503;
-        if (mode === 'success') body = { username: 'login-fixture', role: 'viewer' };
+        if (mode === 'success') body = { username: 'login-fixture', role: 'administrator' };
+        if (mode === 'unauthorized-role') body = { username: 'login-fixture', role: 'viewer' };
       } else if (url.pathname === '/api/state') body = createInitialState();
       else if (route.request().method() !== 'GET') throw new Error('Unexpected write');
       await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {});
     });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(base);
-    const heading = page.getByRole('heading', { name: 'Sign in', exact: true });
+    await page.goto(`${base}/admin`);
+    const heading = page.getByRole('heading', { name: 'Administrator sign in', exact: true });
     await heading.waitFor();
     const user = page.getByLabel('Username', { exact: true });
     const password = page.getByLabel('Password', { exact: true });
@@ -55,7 +56,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     await page.getByRole('button', { name: 'Hide password' }).click();
     for (const theme of ['light', 'dark']) {
       await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
-      for (const [width, height] of [[1440, 950], [390, 844], [320, 568], [740, 360]]) {
+      for (const [width, height] of [[1440, 950], [768, 1024], [390, 844], [320, 568], [740, 360]]) {
         await page.setViewportSize({ width, height });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.ok(await page.locator('.login-card').evaluate(el => el.getBoundingClientRect().top + scrollY >= 0));
@@ -63,6 +64,8 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         assert.ok((await page.getByRole('button', { name: 'Show password' }).boundingBox()).height >= 44);
         await submit.scrollIntoViewIfNeeded();
         assert.equal(await submit.isVisible(), true);
+        await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+        await page.screenshot({ path: `.tmp-ui-results/login-${theme}-${width}.png`, fullPage: true });
       }
       await page.setViewportSize({ width: 390, height: 844 });
       await page.screenshot({ path: `.tmp-ui-results/login-fixed-${theme}.png`, fullPage: true });
@@ -70,6 +73,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     for (const [scenario, message] of [
       ['invalid', 'Invalid username or password'], ['rate', 'Too many sign-in attempts'],
       ['server', 'sign-in service is unavailable'], ['network', 'Cannot reach HEATSAFE'],
+      ['unauthorized-role', 'Administrator access is required'],
       ['malformed', 'Unable to verify sign-in'], ['timeout', 'Sign-in timed out'],
     ]) {
       mode = scenario;
@@ -96,7 +100,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     await page.getByRole('heading', { name: 'Checking your session' }).waitFor();
     await heading.waitFor({ timeout: 15000 });
     release();
-    assert.equal(await page.title(), 'Sign in | HEATSAFE');
+    assert.equal(await page.title(), 'Administrator sign in | HEATSAFE');
     assert.deepEqual(errors, []);
     await context.close();
     console.log('Login checks passed: responsive themes, validation/focus, password toggle, duplicate prevention, API errors, timeouts/retry and successful dashboard transition. All APIs mocked.');

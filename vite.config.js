@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import fs from 'node:fs';
 
 // Frame the existing approved shield as self-contained SVG app icons. The source
@@ -30,7 +31,7 @@ function appIcons() {
 // For production, `npm run build` outputs static assets to ./dist,
 // which server.js serves directly (see the updated server.js in the repo root).
 export default defineConfig({
-  plugins: [react(), appIcons()],
+  plugins: [react(), tailwindcss(), appIcons()],
   server: {
     port: 5173,
     proxy: {

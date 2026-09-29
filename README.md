@@ -2,6 +2,8 @@
 
 HEATSAFE is a Node.js and React heat-index monitoring dashboard with authenticated administration, ESP32/BME280 telemetry ingestion, email alerts, local JSON development storage, and Supabase PostgreSQL production storage.
 
+The [responsive public dashboard](PUBLIC_DASHBOARD.md) includes live readings, interactive environmental charts, heat alerts, mobile navigation, and an explicitly labeled demo at `/?demo=1`.
+
 Thesis alignment is in progress: see [the requirement matrix and remaining work](THESIS_ALIGNMENT.md). [Supabase/PostgreSQL storage](SUPABASE.md) is the only SQL backend; local JSON mode is for development and tests. The [Vercel Hobby + Supabase Free guide](VERCEL.md) covers the serverless adapter, database-backed sessions and deployment steps. Cloud credentials and live deployment verification are still required. The current forecast is a labeled trend baseline, not the thesis Random Forest model.
 
 ## Requirements
