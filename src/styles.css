@@ -58,6 +58,22 @@ body {
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background-color: #050810;
+  background-image: url('/heatsafe-dashboard-bg.svg');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+#root { position: relative; z-index: 1; min-height: 100%; }
+[data-theme="dark"] body::before { opacity: 1; }
+[data-theme="dark"] .public-dashboard { background: transparent; }
 .mono { font-family: 'JetBrains Mono', monospace; }
 .strong { font-weight: 600; }
 a { color: inherit; text-decoration: none; }

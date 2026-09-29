@@ -111,19 +111,28 @@ summary { cursor: pointer; padding: 8px 0; }
   .navbar .search { order: 3; max-width: none; flex-basis: 100%; }
   .metric-strip { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+@media (max-width: 860px) {
+  .app .content .grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 720px) {
   .app { display: block; }
   .app .sidebar, .app .sidebar.collapsed { position: static; width: 100%; height: auto; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--border); overflow: visible; }
   .app .brand { padding: 2px 4px 10px; }
   .app .sidebar.collapsed .brand-text { display: block; }
-  .app .navgroup { flex-direction: row; overflow-x: auto; gap: 6px; padding: 3px 3px 9px; }
+  .app .navgroup { flex-direction: row; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; gap: 6px; padding: 3px 3px 9px; }
+  .app .navgroup::-webkit-scrollbar { display: none; }
   .app .navgroup .navitem { width: auto; flex-shrink: 0; padding: 9px 12px; }
   .app .sidebar.collapsed .navlabel { display: inline; }
   .app .sidebar-footer { display: none; }
   .app .navbar { position: static; gap: 10px; padding: 12px; }
   .nav-clock { flex-basis: 100%; display: flex; justify-content: space-between; gap: 8px; }
-  .navbar .nav-right { width: 100%; justify-content: space-between; gap: 6px; }
-  .staff-identity { max-width: 110px; min-width: 0; flex: 1; }
+  .navbar .nav-right { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; width: 100%; gap: 6px; }
+  .navbar .nav-right > .tb-btn { grid-column: 1; justify-self: start; min-height: 44px; padding-inline: 12px; white-space: normal; }
+  .navbar .nav-right > .status-tag { grid-column: 2; }
+  .navbar .nav-right > .icon-btn[aria-label="Open incident queue"] { grid-column: 3; }
+  .navbar .nav-right > .icon-btn[aria-label^="Switch to"] { grid-column: 4; }
+  .navbar .nav-right > .staff-identity { grid-column: 1 / 4; width: 100%; max-width: none; min-width: 0; min-height: 44px; }
+  .navbar .nav-right > .icon-btn[aria-label="Log out"] { grid-column: 4; justify-self: end; }
   .staff-identity strong { white-space: nowrap; }
   .weather-trend-card .hist-tabs { flex-wrap: wrap; }
   .weather-trend-card .hist-tab { flex: 1 1 90px; padding: 9px 8px; }
