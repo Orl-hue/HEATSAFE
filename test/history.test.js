@@ -123,7 +123,7 @@ test('history date filters use Philippine days regardless of host time zone; exp
   assert.equal(table.rows[0].length, table.columns.length);
 });
 
-test('history API requires a staff session, validates input and hides archive failure details', async t => {
+test('history API requires an administrator, validates input and hides archive failure details', async t => {
   const auth = require('../lib/auth');
   const operations = require('../lib/operations');
   const { createApiRouter } = require('../routes/apiRouter');
@@ -137,15 +137,16 @@ test('history API requires a staff session, validates input and hides archive fa
   t.after(() => new Promise(resolve => server.close(resolve)));
   const url = `http://127.0.0.1:${server.address().port}/api/history?${params()}`;
   assert.equal((await fetch(url)).status, 401);
-  for (const role of ['administrator', 'operator', 'viewer']) assert.equal((await fetch(url, { headers: { 'x-test-role': role } })).status, 200);
-  assert.equal(events.filter(event => event[1] === 'history.page.read').length, 3);
-  assert.equal((await fetch(`${url}&limit=999`, { headers: { 'x-test-role': 'viewer' } })).status, 400);
+  assert.equal((await fetch(url, { headers: { 'x-test-role': 'administrator' } })).status, 200);
+  for (const role of ['operator', 'viewer']) assert.equal((await fetch(url, { headers: { 'x-test-role': role } })).status, 403);
+  assert.equal(events.filter(event => event[1] === 'history.page.read').length, 1);
+  assert.equal((await fetch(`${url}&limit=999`, { headers: { 'x-test-role': 'administrator' } })).status, 400);
   fail = true;
-  const response = await fetch(url, { headers: { 'x-test-role': 'viewer' } });
+  const response = await fetch(url, { headers: { 'x-test-role': 'administrator' } });
   assert.equal(response.status, 503);
   assert.doesNotMatch(await response.text(), /secret SQL/);
   const exportUrl = url.split('/api/history')[0] + '/api/exports';
-  const headers = { 'x-test-role': 'viewer', 'content-type': 'application/json' };
+  const headers = { 'x-test-role': 'administrator', 'content-type': 'application/json' };
   assert.equal((await fetch(exportUrl, { method: 'POST', headers, body: JSON.stringify({ format: 'csv', history: Object.fromEntries(params()), rowCount: 1, partial: true }) })).status, 200);
   assert.equal(events.at(-1)[1], 'history.export.requested');
   assert.equal(events.at(-1)[2].partial, true);

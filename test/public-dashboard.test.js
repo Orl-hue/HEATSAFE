@@ -1,0 +1,40 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { publicDashboard } = require('../lib/publicDashboard');
+
+test('anonymous projection exposes only current public measurements and never internal fields', () => {
+  const now = Date.parse('2026-09-29T00:00:00Z');
+  const state = {
+    settings: { samplingInterval: 60, recipients: ['private@example.test'] },
+    notificationLog: [{ email: 'private@example.test' }],
+    alerts: [{ desc: 'Internal incident note' }],
+    nodeHistory: { secret: [] }, futurePrivateField: 'private',
+    nodes: [{ id: 'PRIVATE-ID', name: 'Public location', status: 'low-battery', lastSeen: new Date(now - 10000).toISOString(), temp: 32, hum: 60, hi: 38, batt: 5, lat: 7, lng: 125, apiKey: 'private', futurePrivateField: 'private' }],
+  };
+  const before = JSON.stringify(state);
+  assert.deepEqual(publicDashboard(state, now), { locations: [{
+    name: 'Public location', status: 'current', observedAt: state.nodes[0].lastSeen,
+    validUntil: new Date(now + 170000).toISOString(), temperature: 32, humidity: 60, heatIndex: 38,
+  }] });
+  assert.equal(JSON.stringify(state), before, 'projection must not mutate administrative state');
+});
+
+test('anonymous projection masks offline, stale, future and missing readings', () => {
+  const now = Date.parse('2026-09-29T00:00:00Z');
+  for (const overrides of [
+    { lastSeen: new Date(now - 180001).toISOString() },
+    { lastSeen: new Date(now + 1).toISOString() },
+    { lastSeen: null }, { lastSeen: 'invalid' }, { status: 'offline' }, { status: 'unknown' },
+  ]) {
+    const node = { name: 'Location', status: 'online', lastSeen: new Date(now).toISOString(), temp: 32, hum: 60, hi: 38, ...overrides };
+    const result = publicDashboard({ nodes: [node] }, now).locations[0];
+    assert.equal(result.status, 'unavailable');
+    for (const field of ['temperature', 'humidity', 'heatIndex', 'validUntil']) assert.equal(result[field], null);
+  }
+  assert.deepEqual(publicDashboard({}, now), { locations: [] });
+  const result = publicDashboard({ nodes: [{ status: 'online', lastSeen: new Date(now - 300000).toISOString(), appliedSamplingIntervalSeconds: 300, temp: 32, hum: null, hi: null }] }, now).locations[0];
+  assert.equal(result.status, 'current');
+  assert.equal(result.temperature, 32);
+  assert.equal(result.humidity, null);
+  assert.equal(result.heatIndex, null);
+});

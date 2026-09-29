@@ -215,9 +215,10 @@ test('named accounts enforce valid roles, last-administrator protection and imme
   assert.throws(() => auth.manageUser({ username: 'integration-admin', role: 'viewer', active: true }), /last active administrator/);
   assert.throws(() => auth.manageUser({ username: '../bad', role: 'viewer', active: true, password: 'long-enough-password' }), /valid username/);
   assert.throws(() => auth.manageUser({ username: 'staff-user', role: 'owner', active: true, password: 'long-enough-password' }), /role/);
-  auth.manageUser({ username: 'staff-user', role: 'operator', active: true, password: 'long-enough-password' });
+  assert.throws(() => auth.manageUser({ username: 'staff-user', role: 'operator', active: true, password: 'long-enough-password' }), /Only administrator/);
+  auth.manageUser({ username: 'staff-user', role: 'administrator', active: true, password: 'long-enough-password' });
   const token = auth.login('staff-user', 'long-enough-password').token;
-  assert.equal(auth.getSession(token).role, 'operator');
+  assert.equal(auth.getSession(token).role, 'administrator');
   auth.manageUser({ username: 'staff-user', role: 'viewer', active: false });
   assert.equal(auth.getSession(token), null);
   assert.equal(auth.login('staff-user', 'long-enough-password').ok, false);
@@ -439,6 +440,17 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
 
   const root = await fetch(`${baseUrl}/`);
   assert.equal(root.status, 200);
+  assert.equal((await fetch(`${baseUrl}/admin`)).status, 200);
+  const publicEmpty = await fetch(`${baseUrl}/api/public/dashboard`);
+  assert.equal(publicEmpty.status, 200);
+  assert.equal(publicEmpty.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await publicEmpty.json(), { locations: [] });
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+    assert.equal((await fetch(`${baseUrl}/api/public/dashboard`, { method })).status, 405);
+  }
+  for (const route of ['state', 'settings', 'users', 'incidents', 'exports', 'backup', 'test-email', 'account/password']) {
+    assert.equal((await fetch(`${baseUrl}/api/${route}`, { method: 'POST' })).status, 401);
+  }
   assert.match(root.headers.get('content-security-policy'), /default-src 'self'/);
   assert.equal((await fetch(`${baseUrl}/api/ready`)).status, 200);
   assert.equal((await fetch(`${baseUrl}/api/state`)).status, 401);
@@ -469,6 +481,12 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
   assert.deepEqual(Object.keys(ingestBody).sort(), ['deviceConfig', 'node', 'ok']);
   assert.deepEqual(ingestBody.deviceConfig, { protocolVersion: 1, samplingIntervalSeconds: 60 });
   assert.equal(ingestBody.node.id, 'TEST-01');
+  const publicReadings = await fetch(`${baseUrl}/api/public/dashboard`).then(response => response.json());
+  assert.deepEqual(Object.keys(publicReadings), ['locations']);
+  assert.equal(publicReadings.locations.length, 1);
+  assert.equal(publicReadings.locations[0].temperature, 31);
+  assert.equal(publicReadings.locations[0].status, 'current');
+  assert.deepEqual(Object.keys(publicReadings.locations[0]).sort(), ['name', 'status', 'observedAt', 'validUntil', 'temperature', 'humidity', 'heatIndex'].sort());
 
   const login = await fetch(`${baseUrl}/api/login`, {
     method: 'POST',
@@ -524,21 +542,29 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   for (const role of ['viewer', 'operator']) {
-    assert.equal((await request('users', { username: `http-${role}`, role, active: true, password: 'long-test-staff-password' })).status, 200);
+    assert.equal((await request('users', { username: `http-${role}`, role, active: true, password: 'long-test-staff-password' })).status, 400);
+    assert.equal((await request('users', { username: `http-${role}`, role: 'administrator', active: true, password: 'long-test-staff-password' })).status, 200);
     const token = auth.login(`http-${role}`, 'long-test-staff-password').token;
+    // Simulate a persisted legacy account/session from before this policy.
+    const usersFile = path.join(dataDir, 'users.json');
+    const store = JSON.parse(fs.readFileSync(usersFile, 'utf8'));
+    store.users.find(user => user.username === `http-${role}`).role = role;
+    fs.writeFileSync(usersFile, JSON.stringify(store));
     const staffCookie = `${auth.SESSION_COOKIE}=${token}`;
-    assert.equal((await request('me', undefined, staffCookie).then(response => response.json())).role, role);
-    assert.equal((await request('state', undefined, staffCookie)).status, 200);
-    for (const route of ['users', 'audit', 'settings']) assert.equal((await request(route, undefined, staffCookie)).status, 403);
-    for (const route of ['state', 'settings', 'users', 'test-email', 'backup']) assert.equal((await request(route, {}, staffCookie)).status, 403);
-    const incidents = await request('incidents', undefined, staffCookie).then(response => response.json());
-    const pending = incidents.incidents.find(entry => entry.status === 'open');
-    assert.ok(pending);
-    assert.equal((await request('incidents', { id: pending.id, action: 'acknowledged', note: 'TEST acknowledgement' }, staffCookie)).status, role === 'viewer' ? 403 : 200);
-    assert.equal((await request('exports', { format: 'csv' }, staffCookie)).status, 200);
+    const deniedLogin = await request('login', { username: `http-${role}`, password: 'long-test-staff-password' }, '');
+    assert.equal(deniedLogin.status, 401);
+    assert.equal(deniedLogin.headers.get('set-cookie'), null);
+    assert.deepEqual(await request('me', undefined, staffCookie).then(response => response.json()), { authenticated: false });
+    for (const route of ['state', 'users', 'audit', 'settings', 'sensors', 'history', 'incidents']) assert.equal((await request(route, undefined, staffCookie)).status, 401);
+    for (const route of ['state', 'settings', 'users', 'test-email', 'backup', 'incidents', 'exports', 'account/password', 'session/activity']) assert.equal((await request(route, {}, staffCookie)).status, 401);
     assert.equal((await request('users', { username: `http-${role}`, role, active: false })).status, 200);
     assert.equal((await request('state', undefined, staffCookie)).status, 401);
   }
+  const incidents = await request('incidents').then(response => response.json());
+  const pending = incidents.incidents.find(entry => entry.status === 'open');
+  assert.ok(pending);
+  assert.equal((await request('incidents', { id: pending.id, action: 'acknowledged', note: 'TEST acknowledgement' })).status, 200);
+  assert.equal((await request('exports', { format: 'csv' })).status, 200);
   assert.equal((await request('backup', {})).status, 503, 'missing backup key must not create plaintext downloads');
   assert.equal((await fetch(`${baseUrl}/api/users`, {
     method: 'POST', headers: { cookie, origin: 'https://untrusted.example', 'content-type': 'application/json' }, body: '{}',

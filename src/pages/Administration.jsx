@@ -14,7 +14,7 @@ export default function Administration() {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [more, setMore] = useState(true);
-  const [form, setForm] = useState({ username: '', role: 'viewer', active: true, password: '' });
+  const [form, setForm] = useState({ username: '', role: 'administrator', active: true, password: '' });
   async function refresh() {
     setLoading(true);
     try {
@@ -34,7 +34,7 @@ export default function Administration() {
       const payload = { username: form.username, role: form.role, active: form.active, password: form.password };
       if (!payload.password) delete payload.password;
       await operationsRequest('users', payload);
-      setForm({ username: '', role: 'viewer', active: true, password: '' });
+      setForm({ username: '', role: 'administrator', active: true, password: '' });
       setEditing(false);
       if (payload.username === username) { window.location.reload(); return; }
       await refresh(); setMessage('Account saved. Existing sessions for that account were revoked.');
@@ -58,7 +58,7 @@ export default function Administration() {
     {message && <p className="feedback success" role="status">{message}</p>}
     {error && <p className="feedback error" role="alert">{error}</p>}
     <section className="card">
-      <h2>Staff access</h2><p>Viewer: monitoring and reports. Operator: also incident actions. Administrator: also settings, accounts, audit and backups. Use individual accounts approved by your office.</p>
+      <h2>Administrator access</h2><p>Only administrators can sign in and manage the system. Public visitors view published readings without an account. Existing viewer and operator accounts cannot sign in.</p>
       {loading && <p role="status">Loading staff and audit records…</p>}
       <div className="table-region" role="region" aria-label="Staff accounts" tabIndex={0}><table><thead><tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>{users.map(user => <tr key={user.username}>
         <td>{user.username}</td><td>{user.role}</td><td>{user.active ? 'Active' : 'Disabled'}</td>
@@ -67,11 +67,11 @@ export default function Administration() {
       <form id="staff-form" className="admin-form" onSubmit={save}>
         <h3>{editing ? `Edit account: ${form.username}` : 'Create a named staff account'}</h3>
         <label className="ops-field">Username <input required disabled={editing} autoComplete="off" minLength={3} maxLength={64} pattern="[a-zA-Z0-9._-]+" value={form.username} onChange={event => setForm({ ...form, username: event.target.value })} /></label>
-        <label className="ops-field">Role <select value={form.role} onChange={event => setForm({ ...form, role: event.target.value })}>{['viewer', 'operator', 'administrator'].map(value => <option key={value}>{value}</option>)}</select></label>
+        <label className="ops-field">Role <select value={form.role} onChange={event => setForm({ ...form, role: event.target.value })}><option value="administrator">administrator</option>{form.role !== 'administrator' && <option value={form.role} disabled>{form.role} (sign-in disabled)</option>}</select></label>
         <label className="check-field"><input type="checkbox" checked={form.active} onChange={event => setForm({ ...form, active: event.target.checked })} /> Account enabled</label>
         <label className="ops-field">{editing ? 'Replacement password (optional)' : 'Initial password'}<input required={!editing} type="password" autoComplete="new-password" minLength={12} maxLength={128} value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} /></label>
         <p className="field-help">Passwords require 12–128 characters. Leave the replacement blank to keep the existing password. Saving an existing account signs out all its sessions.</p>
-        <div className="button-row"><button className="tb-btn" disabled={busy || loading}>{busy ? 'Working…' : editing ? 'Save account changes' : 'Create staff account'}</button>{editing && <button className="tb-btn ghost" type="button" disabled={busy} onClick={() => { setEditing(false); setForm({ username: '', role: 'viewer', active: true, password: '' }); }}>Cancel editing</button>}</div>
+        <div className="button-row"><button className="tb-btn" disabled={busy || loading}>{busy ? 'Working…' : editing ? 'Save account changes' : 'Create staff account'}</button>{editing && <button className="tb-btn ghost" type="button" disabled={busy} onClick={() => { setEditing(false); setForm({ username: '', role: 'administrator', active: true, password: '' }); }}>Cancel editing</button>}</div>
       </form>
     </section>
     <section className="card" style={{ marginTop: 18 }}><h2>Recovery</h2><p>Requires BACKUP_KEY on the server. Automatic backups additionally require BACKUP_DIR. This download contains encrypted file-backed staff credentials and operational records; restrict access. It does not include the SQL historical archive. Back up and restore that database separately before claiming full recovery.</p><button className="tb-btn" disabled={busy} onClick={backup}>Download encrypted backup</button></section>

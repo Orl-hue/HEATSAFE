@@ -105,7 +105,8 @@ For the proposed Tagum City CDRRMO rollout, see [the readiness and acceptance ma
 
 Map locations must be surveyed WGS84 coordinates. Send `coordinateSystem: "WGS84"` with valid `lat` and `lng`; old 0–100 demo grid values are intentionally not plotted. In the firmware, set the surveyed coordinates and enable `NODE_LOCATION_CONFIGURED` only after checking the site.
 
-- Monitoring, reports and sensor reads require a named staff session. Settings, account management, audit history and backups require the administrator role; incident actions also allow operators.
+- `/` opens the public dashboard without login. Its read-only `/api/public/dashboard` endpoint publishes only location names, observation times, freshness, temperature, humidity and heat index. Internal device details, alerts, reports, settings, accounts and audit records remain private.
+- `/admin` opens administrator sign-in and the full management dashboard. Only active administrator accounts can log in, access private APIs or make changes. Existing viewer/operator accounts and sessions no longer grant access; no accounts are automatically promoted. Administrators can explicitly promote an existing account or disable it from Administration.
 - `/api/sensors` and `/api/firebase` writes require a key authorized for the submitted node ID and are rate-limited.
 - Telemetry ranges and node identifiers are validated server-side; danger categories are computed by the server.
 - Session cookies are signed, HTTP-only, `SameSite=Strict`, and `Secure` in production.
