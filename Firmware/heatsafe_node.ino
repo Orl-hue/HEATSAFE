@@ -40,6 +40,11 @@ REPLACE_WITH_TLS_ROOT_CA_PEM
 const char* NODE_ID   = "HS-01";
 const char* NODE_NAME = "Rooftop North";
 
+// ESP32 supports 2.4 GHz Wi-Fi networks. Keep connection waits bounded so a
+// missing network does not stall sensor sampling indefinitely.
+const unsigned long WIFI_CONNECT_TIMEOUT_MS = 15000UL;
+const unsigned long NETWORK_TIME_TIMEOUT_MS = 10000UL;
+
 // Enter the surveyed WGS84 location of this device, then enable this flag.
 // Unconfigured nodes report telemetry but do not appear as invented map pins.
 const bool NODE_LOCATION_CONFIGURED = false;
@@ -75,17 +80,35 @@ const unsigned long BUZZER_INTERMITTENT_MS = 400; // beep period for "extreme"
 
 void connectWiFi() {
   WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-
-  Serial.print("Connecting to Wi-Fi");
-  // WiFi.begin starts association asynchronously; never wait here for 20 seconds.
-  Serial.println();
+  WiFi.setAutoReconnect(true);
 
   if (WiFi.status() == WL_CONNECTED) {
     Serial.print("Wi-Fi connected, IP: ");
     Serial.println(WiFi.localIP());
+    return;
+  }
+
+  if (strcmp(WIFI_SSID, "YOUR_WIFI_SSID") == 0 || WIFI_SSID[0] == '\0' ||
+      strcmp(WIFI_PASSWORD, "YOUR_WIFI_PASSWORD") == 0) {
+    Serial.println("Wi-Fi is not configured. Set WIFI_SSID and WIFI_PASSWORD at the top of this sketch.");
+    return;
+  }
+
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  Serial.print("Connecting to 2.4 GHz Wi-Fi");
+  const unsigned long startedAt = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - startedAt < WIFI_CONNECT_TIMEOUT_MS) {
+    delay(250);
+    Serial.print('.');
+  }
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.print("\nWi-Fi connected, IP: ");
+    Serial.println(WiFi.localIP());
   } else {
-    Serial.println("Wi-Fi connection failed — will retry next cycle.");
+    Serial.printf("\nWi-Fi connection timed out (status %d); check 2.4 GHz coverage and credentials.\n",
+                  WiFi.status());
   }
 }
 
@@ -216,20 +239,37 @@ void sampleAndReport() {
   serializeJson(payload, body);
 
   HTTPClient http;
-  String url = String(SERVER_BASE_URL) + "/api/sensors";
+  String serverBaseUrl = SERVER_BASE_URL;
+  while (serverBaseUrl.endsWith("/")) serverBaseUrl.remove(serverBaseUrl.length() - 1);
+  String url = serverBaseUrl + "/api/sensors";
+  if (strstr(SERVER_BASE_URL, "REPLACE_WITH") != nullptr ||
+      strstr(SENSOR_API_KEY, "REPLACE_WITH") != nullptr) {
+    indicatorState.fetch_or(4);
+    Serial.println("Server is not configured. Set SERVER_BASE_URL and SENSOR_API_KEY at the top of this sketch.");
+    return;
+  }
+
   WiFiClient plainClient;
   WiFiClientSecure secureClient;
   bool began = false;
   if (url.startsWith("https://")) {
     if (strstr(TLS_ROOT_CA, "REPLACE_WITH") != nullptr) {
       indicatorState.fetch_or(4);
-      Serial.println("TLS root CA is not configured — refusing insecure HTTPS request.");
+      Serial.println("TLS root CA is not configured. Paste the server's trusted root CA into TLS_ROOT_CA; insecure TLS is disabled.");
       return;
     }
     if (time(nullptr) < 1704067200) {
-      indicatorState.fetch_or(4);
-      Serial.println("Waiting for network time before validating TLS certificate.");
-      return;
+      Serial.println("Synchronizing network time for HTTPS certificate validation...");
+      configTime(0, 0, "pool.ntp.org", "time.google.com");
+      const unsigned long startedAt = millis();
+      while (time(nullptr) < 1704067200 && millis() - startedAt < NETWORK_TIME_TIMEOUT_MS) {
+        delay(250);
+      }
+      if (time(nullptr) < 1704067200) {
+        indicatorState.fetch_or(4);
+        Serial.println("Network time unavailable; check internet access and DNS before HTTPS reporting.");
+        return;
+      }
     }
     secureClient.setCACert(TLS_ROOT_CA);
     began = http.begin(secureClient, url);
@@ -271,6 +311,14 @@ void sampleAndReport() {
   } else {
     indicatorState.fetch_or(4);
     Serial.printf("POST /api/sensors failed, HTTP status %d\n", statusCode);
+    String errorBody = http.getString();
+    if (errorBody.length() > 240) errorBody.remove(240);
+    if (errorBody.length() > 0) Serial.printf("Server response: %s\n", errorBody.c_str());
+    if (statusCode == 401 || statusCode == 403) {
+      Serial.println("Check SENSOR_API_KEY and confirm its server registry entry authorizes this NODE_ID.");
+    } else if (statusCode == 400) {
+      Serial.println("Server rejected the telemetry payload; check sensor readings and node configuration.");
+    }
   }
 
   http.end();
