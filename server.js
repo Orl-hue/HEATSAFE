@@ -6,6 +6,7 @@ const path = require('path');
 
 const { normalizeTelemetryPayload, MODEL_VERSION } = require('./lib/telemetry');
 const { createInitialState } = require('./shared/initialState.mjs');
+const { createInitialConfig } = require('./shared/initialConfig');
 const { readStateFromFirebase, syncStateToFirebase } = require('./lib/firebase');
 const { resolveRecipients } = require('./lib/email');
 const { createApiRouter, readJsonBody, sendBodyError } = require('./routes/apiRouter');
@@ -21,6 +22,9 @@ const { serialTasks } = require('./lib/serialTasks');
 const storage = require('./lib/appStorage');
 const { createPostgresStore } = require('./lib/postgresStore');
 const { bufferedResponse } = require('./lib/bufferedResponse');
+const { publicDashboard } = require('./lib/publicDashboard');
+const { safeEqualText } = require('./lib/security');
+const serverless = process.env.VERCEL === '1';
 
 const root = __dirname;
 const runtime = validateRuntimeConfig();
@@ -50,23 +54,7 @@ const MIME_TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const initialConfig = {
-  notifications: {
-    dangerAlerts: true,
-    extremeAlerts: true,
-    predictionAlerts: false,
-    lowBatteryAlerts: false,
-    deviceOfflineAlerts: false,
-    deviceLowBatteryAlerts: false
-  },
-
-  recipients: {
-    admin: true,
-    facilities: true,
-    nurse: true,
-    extra: []
-  }
-};
+const initialConfig = createInitialConfig();
 const initialState = createInitialState(MODEL_VERSION);
 
 function loadConfigFile() {
@@ -555,7 +543,7 @@ let backupTimer;
 let outboxTimer;
 async function readiness() {
   try {
-    fs.accessSync(path.join(CLIENT_DIST, 'index.html'), fs.constants.R_OK);
+    if (!serverless) fs.accessSync(path.join(CLIENT_DIST, 'index.html'), fs.constants.R_OK);
     if (!appStore) fs.accessSync(runtime.dataDir, fs.constants.R_OK | fs.constants.W_OK);
     await runOperational(() => { operations.readJournal(); });
     if (historyArchive && !await historyArchive.health()) throw new Error('Historical archive unavailable');
@@ -567,7 +555,7 @@ async function readiness() {
   }
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   applySecurityHeaders(res);
   let parsedUrl;
 
@@ -594,6 +582,21 @@ const server = http.createServer(async (req, res) => {
 
   if (parsedUrl.pathname.startsWith('/api/')) {
     try {
+      if (parsedUrl.pathname === '/api/maintenance') {
+        if (req.method !== 'GET') { res.writeHead(405, { Allow: 'GET' }); return res.end(); }
+        if (!process.env.CRON_SECRET || !safeEqualText(req.headers.authorization || '', `Bearer ${process.env.CRON_SECRET}`)) {
+          res.writeHead(401, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify({ error: 'Unauthorized' }));
+        }
+        await maintenance();
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify({ ok: true }));
+      }
+      if (appStore && req.method === 'GET' && parsedUrl.pathname === '/api/public/dashboard') {
+        const view = publicDashboard(await appStore.publicState());
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify(view));
+      }
       if (appStore) {
         // Consume bounded bodies BEFORE taking the DB lock. Slow uploads must
         // not block monitoring/account operations inside an idle transaction.
@@ -622,7 +625,16 @@ const server = http.createServer(async (req, res) => {
           if (error.responseAborted) return pending.flush();
           throw error;
         }
-        return pending.flush();
+        pending.flush();
+        // Telemetry is already committed and acknowledged. Vercel keeps this
+        // bounded maintenance promise alive; no continuous timers are needed.
+        if (serverless && pending.statusCode < 400 && (
+          (req.method === 'POST' && ['/api/sensors', '/api/firebase'].includes(parsedUrl.pathname)) ||
+          (req.method === 'GET' && parsedUrl.pathname === '/api/state')
+        )) {
+          require('@vercel/functions').waitUntil(maintenance().catch(() => console.error('Request-driven maintenance failed')));
+        }
+        return;
       }
       const handled = await handleApi(req, res, parsedUrl);
       if (handled !== null) return;
@@ -636,27 +648,31 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ error: 'Not found' }));
   }
 
+  if (serverless) { res.writeHead(404); return res.end('Not found'); }
   return serveStatic(req, res, parsedUrl.pathname);
-});
+}
+
+const server = http.createServer(handleRequest);
 
 server.headersTimeout = 15000;
 server.requestTimeout = 30000;
 server.keepAliveTimeout = 5000;
 server.maxHeadersCount = 100;
 
-async function start() {
+let initialization;
+function initialize() {
+  if (!initialization) initialization = initializeStorage().catch(error => { initialization = null; throw error; });
+  return initialization;
+}
+
+async function initializeStorage() {
   if (historyArchive) {
     try { await historyArchive.initialize(); }
     catch {
-      await historyArchive.close().catch(() => {});
-      await appStore?.close().catch(() => {});
       throw new Error('SQL archive startup validation failed. Check credentials, engine and schema privately; storage was not switched to JSON.');
     }
   }
-  if (appStore) {
-    try { await appStore.initialize(); }
-    catch (error) { await appStore.close(); await historyArchive?.close(); throw error; }
-  }
+  if (appStore) await appStore.initialize();
   await runOperational(() => { operations.readJournal(); ensureSeedUser(); });
   operations.escalationMinutes();
   if (process.env.BACKUP_DIR) {
@@ -665,6 +681,21 @@ async function start() {
     if (!Number.isInteger(hours) || hours < 1 || hours > 168) throw new Error('BACKUP_INTERVAL_HOURS must be 1 to 168');
   }
   if (!appStore) await hydrateStateFromFirebase();
+}
+
+async function maintenance() {
+  await runOperational(async () => {
+    // Shared timestamp prevents concurrent warm instances from dispatching on
+    // every poll. A rollback also rolls back the lease, allowing a later retry.
+    if (serverless && Date.now() - (state.maintenanceAt || 0) < 60000) return;
+    monitorDeviceHealth(state, config);
+    await processOutbox(() => config, recordNotification, undefined, Date.now(), job => isHealthJobCurrent(job, state), serverless ? 1 : Infinity);
+    if (serverless) { state.maintenanceAt = Date.now(); saveStateFile(); }
+  });
+}
+
+async function start() {
+  await initialize();
   await new Promise((resolve, reject) => {
     const onError = (err) => {
       server.off('listening', onListening);
@@ -700,10 +731,7 @@ async function start() {
   }
   const dispatch = async () => {
     try {
-      await runOperational(async () => {
-      monitorDeviceHealth(state, config);
-      await processOutbox(() => config, recordNotification, undefined, Date.now(), job => isHealthJobCurrent(job, state));
-      });
+      await maintenance();
     } catch (error) { console.error('Device health / email outbox failed:', error.message); }
   };
   dispatch();
@@ -729,8 +757,10 @@ function shutdown(signal) {
   setTimeout(() => process.exit(1), 10000).unref();
 }
 
-process.once('SIGTERM', () => shutdown('SIGTERM'));
-process.once('SIGINT', () => shutdown('SIGINT'));
+if (!serverless) {
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+}
 
 if (require.main === module) {
   start().catch((err) => {
@@ -739,4 +769,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { server, start };
+module.exports = { server, start, initialize, handleRequest, maintenance };

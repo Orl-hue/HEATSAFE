@@ -30,7 +30,7 @@ export default function PublicDashboard() {
       } finally {
         clearTimeout(timeout);
         controller = null;
-        if (!disposed) { setLoading(false); timer = setTimeout(refresh, 10000); }
+        if (!disposed) { setLoading(false); timer = setTimeout(refresh, import.meta.env.PROD ? 60000 : 10000); }
       }
     }
     function onVisibility() {

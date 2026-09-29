@@ -35,6 +35,14 @@ function sendRateLimit(res, retryAfter) {
 
 function readJsonBody(req) {
   if (Object.hasOwn(req, 'heatsafeParsedBody')) return Promise.resolve(req.heatsafeParsedBody);
+  // Vercel's Node handler may have already consumed and parsed the stream.
+  if (req.body !== undefined) {
+    try {
+      const raw = typeof req.body === 'string' ? req.body : Buffer.isBuffer(req.body) ? req.body.toString('utf8') : JSON.stringify(req.body);
+      if (Buffer.byteLength(raw) > MAX_BODY_BYTES) throw Object.assign(new Error('Payload too large'), { statusCode: 413 });
+      return Promise.resolve(raw ? JSON.parse(raw) : {});
+    } catch (error) { return Promise.reject(error); }
+  }
   return new Promise((resolve, reject) => {
     let raw = "";
     let received = 0;

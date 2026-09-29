@@ -124,18 +124,20 @@ export function HeatsafeProvider({ children }) {
     }
   }, [expireSession]);
 
-  // Realtime-ish polling: 2s while healthy, backs off to 5s on failure,
+  // Production polling is bounded for the free cloud plan; local development
+  // retains fast feedback. Pause entirely while the tab is hidden.
   // and pauses entirely while the tab is hidden — mirrors the original app.
   useEffect(() => {
     let timer = null;
-    let delay = 2000;
-    const FAILURE_DELAY = 5000;
+    const HEALTHY_DELAY = import.meta.env.PROD ? 30000 : 2000;
+    let delay = HEALTHY_DELAY;
+    const FAILURE_DELAY = import.meta.env.PROD ? 60000 : 5000;
     let stopped = false;
 
     async function pollOnce() {
       if (document.visibilityState === 'hidden') return;
       const ok = await refresh();
-      delay = ok ? 2000 : FAILURE_DELAY;
+      delay = ok ? HEALTHY_DELAY : FAILURE_DELAY;
       if (stopped || document.visibilityState === 'hidden') return;
       timer = setTimeout(pollOnce, delay);
     }

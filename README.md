@@ -2,7 +2,7 @@
 
 HEATSAFE is a Node.js and React heat-index monitoring dashboard with authenticated administration, ESP32/BME280 telemetry ingestion, email alerts, local JSON persistence, and an optional server-side Firebase mirror.
 
-Thesis alignment is in progress: see [the requirement matrix and remaining work](THESIS_ALIGNMENT.md). Opt-in [MySQL](MYSQL_HISTORY.md) and [Supabase/PostgreSQL observation/forecast archives](SUPABASE.md) are implemented but not activated by default. The user approved the PostgreSQL change; migration is stage 1 only. Auth and operational workflows remain file-backed, so the backend still requires persistent storage and is not ready for Vercel Functions or Render Free. The current forecast is a labeled trend baseline, not the thesis Random Forest model.
+Thesis alignment is in progress: see [the requirement matrix and remaining work](THESIS_ALIGNMENT.md). Opt-in [MySQL](MYSQL_HISTORY.md) and [Supabase/PostgreSQL storage](SUPABASE.md) are available but not activated by default. The [Vercel Hobby + Supabase Free guide](VERCEL.md) covers the prepared serverless adapter, database-backed sessions and deployment steps. Cloud credentials and live deployment verification are still required. The current forecast is a labeled trend baseline, not the thesis Random Forest model.
 
 ## Requirements
 
@@ -10,7 +10,7 @@ Phone support: see [mobile navigation, home-screen installation and connection r
 
 - Node.js 22.12 or newer
 - npm 10 or newer
-- A persistent writable directory when deployed
+- A persistent writable directory for file mode, or initialized PostgreSQL operational storage for Vercel
 - HTTPS at the reverse proxy or hosting platform
 
 ## Local development
@@ -48,7 +48,7 @@ npm audit
 4. Terminate TLS at a trusted reverse proxy or managed hosting platform. Compose publishes HTTP only to `127.0.0.1:3000` for a host reverse proxy. A containerized proxy should use a private shared Docker network, not a public HTTP port. The production session cookie is HTTPS-only. Set `TRUST_PROXY=1` only when that trusted proxy replaces, rather than merely appends, the client forwarding header.
 5. Configure the platform health check as `GET /api/ready`. `GET /api/health` is the liveness endpoint.
 
-This JSON persistence design supports one application replica. For horizontal scaling, replace the state, configuration, and user files with a shared transactional database before increasing the replica count.
+JSON file mode supports one application replica. Vercel requires PostgreSQL mode, with transactions serializing changes across function instances. Follow [VERCEL.md](VERCEL.md) for that deployment instead of the Docker commands above.
 
 Do not deploy by uploading the whole working directory. In particular, never upload `.env`, `serviceAccountKey.json`, `data/users.json`, or other local state. The Docker build excludes them.
 
@@ -111,7 +111,7 @@ Map locations must be surveyed WGS84 coordinates. Send `coordinateSystem: "WGS84
 - Telemetry ranges and node identifiers are validated server-side; danger categories are computed by the server.
 - Session cookies are signed, HTTP-only, `SameSite=Strict`, and `Secure` in production.
 - Password changes, role/status changes and logout invalidate previously issued sessions for that user.
-- Sessions expire after 30 minutes without interaction or 12 hours total, and on server restart. Dashboard polling does not extend them. A read-only wall display also expires; do not bypass this with simulated input.
+- Administrator sessions expire after 30 minutes without interaction or 12 hours total. File-mode sessions also expire on restart; PostgreSQL sessions survive function restarts. Polling does not renew sessions. The public dashboard needs no session.
 - Login has IP throttling plus persistent per-account throttling; password changes have their own persistent limit. Keep `DATA_DIR/auth-limits.json` private and persistent. Do not reset it to evade a lockout; wait for the 15-minute window.
 - State/config/user writes use atomic file replacement.
 

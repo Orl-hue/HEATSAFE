@@ -7,7 +7,8 @@ import { filterIncidents, formatPht, summarizeIncidents } from '../lib/operation
 export default function IncidentQueue() {
   const { role } = useAuth();
   const confirm = useConfirm();
-  const canAct = ['administrator', 'operator'].includes(role);
+  const canAct = role === 'administrator';
+  const refreshSeconds = import.meta.env.PROD ? 60 : 10;
   const [entries, setEntries] = useState([]);
   const [notes, setNotes] = useState({});
   const [error, setError] = useState('');
@@ -22,7 +23,7 @@ export default function IncidentQueue() {
     let cancelled = false;
     let inFlight = false;
     const refresh = async () => {
-      if (inFlight) return;
+      if (inFlight || document.visibilityState === 'hidden') return;
       inFlight = true;
       const requestVersion = version.current;
       try {
@@ -32,8 +33,9 @@ export default function IncidentQueue() {
       finally { inFlight = false; if (!cancelled) setLoading(false); }
     };
     refresh();
-    const timer = setInterval(refresh, 10000);
-    return () => { cancelled = true; clearInterval(timer); };
+    const timer = setInterval(refresh, refreshSeconds * 1000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { cancelled = true; clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
   }, []);
   async function act(id, action) {
     if (busy || !canAct) return;
@@ -52,7 +54,7 @@ export default function IncidentQueue() {
   return <section className="incident-workspace" aria-labelledby="incident-heading" aria-busy={loading || busy}>
     <div className="metric-strip">{[['open', 'Awaiting acknowledgement'], ['overdue', 'Acknowledgement overdue'], ['acknowledged', 'Under review'], ['resolved', 'Resolved records']].map(([key, label]) => <div className={`metric-tile ${key === 'overdue' && counts[key] ? 'attention' : ''}`} key={key}><span>{label}</span><strong>{loading ? '—' : counts[key]}</strong></div>)}</div>
     <div className="card ops-panel">
-      <div className="panel-heading"><div><h2 id="incident-heading">Duty officer incident queue</h2><p>Prioritize overdue and extreme incidents. Updates every 10 seconds.</p></div><span className="status-tag">{canAct ? 'Response access' : 'Read-only access'}</span></div>
+      <div className="panel-heading"><div><h2 id="incident-heading">Duty officer incident queue</h2><p>Prioritize overdue and extreme incidents. Updates every {refreshSeconds} seconds while this page is visible.</p></div><span className="status-tag">{canAct ? 'Response access' : 'Read-only access'}</span></div>
       <p className="inline-notice">Escalation records a contact outcome; it does not contact another person. Follow the approved duty procedure.</p>
       <div className="ops-toolbar"><label className="ops-field">Find an incident<input type="search" placeholder="Node, site or incident ID" value={query} onChange={event => setQuery(event.target.value)} /></label><label className="ops-field">Show<select aria-label="Incident status" value={filter} onChange={event => setFilter(event.target.value)}><option value="active">Active incidents</option><option value="overdue">Overdue acknowledgement</option><option value="open">Awaiting acknowledgement</option><option value="acknowledged">Under review</option><option value="resolved">Resolved records</option><option value="all">All incidents</option></select></label></div>
       {error && <p className="feedback error" role="alert">{error}</p>}

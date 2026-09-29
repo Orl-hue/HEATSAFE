@@ -5,20 +5,21 @@ database from MySQL to PostgreSQL/Supabase. Update the submitted thesis database
 description and diagrams through the normal adviser process; the original PDF
 has not been edited by this implementation.
 
-## Status: stage 1 only, not cloud-deployment ready
+## Status: archive, operational storage and Vercel adapter implemented
 
 Implemented: an opt-in PostgreSQL observation/forecast archive, transactional
-writes, authenticated history queries, schema validation and readiness checks.
+operational storage, authenticated history queries, schema validation and readiness checks.
 MySQL remains available so existing installations are not silently converted.
 The default is still `HISTORY_STORAGE=disabled`. No live records are imported,
 deleted or fabricated. The user has now supplied a Supabase project API URL;
 database credentials are not configured or verified, and no connection or remote
 schema change has been attempted by this implementation.
 
-**Accounts, settings, auth throttles, incidents, audit journal, email outbox and
-live-state cache are still file-backed. Sessions still use process memory.**
-This stage does not make the app safe to deploy on an ephemeral filesystem and
-does not repair Vercel's missing `/api/login` or `/api/me` endpoints.
+With `APP_STORAGE=postgres`, accounts, settings, auth throttles, incidents,
+audit journal, email outbox, live state and sessions use PostgreSQL. File mode
+remains the local default. Migration 2 and an explicit bootstrap/import populate
+operational storage. The Vercel API adapter serves login and session endpoints;
+see [VERCEL.md](VERCEL.md) for setup, limitations and remaining live checks.
 
 ## React/Vite settings versus database credentials
 
@@ -43,8 +44,8 @@ a database password, secret key or service-role key in `VITE_*` variables. Do
 not expose the private heatsafe archive schema to make a browser example work.
 
 For the implemented PostgreSQL archive, use the backend-only `POSTGRES_*` fields
-below. Installing SDKs or renaming frontend variables will not fix the missing
-Vercel login API. Follow the [Supabase React guide](https://supabase.com/docs/guides/getting-started/quickstarts/reactjs)
+below. Installing SDKs or renaming frontend variables does not configure the
+Vercel API or its database. Follow the [Supabase React guide](https://supabase.com/docs/guides/getting-started/quickstarts/reactjs)
 only for the intended framework, without replacing HEATSAFE with its sample app.
 
 ## Create a project when ready
@@ -134,24 +135,20 @@ include this database. Use a separately protected PostgreSQL backup and test its
 restore. If credentials, TLS, schema or the configured archive are unavailable,
 startup/ingestion must fail rather than silently revert to local history.
 
-## Remaining work before free cloud deployment
+## Remaining live deployment work
 
-- Migrate accounts, settings, auth throttles, operations journal, outbox and live
-  state safely, with a reviewed importer and rollback/recovery procedure.
-- Preserve role authorization, password hashing, session expiry/revocation and
-  confirmation dialogs. Supabase Auth is **not** automatically substituted.
-- If deploying the backend to Vercel Functions, replace process-local session
-  storage and continuous background timers with durable alternatives. Supabase
-  storage alone does not make `server.js` a serverless function.
-- If using Render Free instead, account for cold starts and lost local files;
-  replace SMTP delivery with an approved HTTPS email provider before claiming
-  email alerts work there. Sleeping services cannot run background monitoring.
-- Connect the Vercel frontend to the actual backend with reviewed HTTPS routing,
-  cookie/origin/proxy rules and uncached authenticated API responses. No invented
-  backend URL or catch-all rewrite to index.html is supplied here.
-- Plan retention: the free database has limited capacity. No automatic data
-  deletion is introduced by this migration. Device receipt retry deduplication
-  and atomic archive-plus-operational updates remain outstanding.
+- Follow [VERCEL.md](VERCEL.md) to initialize migration 2, bootstrap or import
+  the operational records, and configure the runtime database role privately.
+- Verify the actual pooler connection, TLS, privileges and backup/restore path.
+  Supabase Auth is not substituted: existing administrator authorization,
+  password hashing and session revocation are preserved.
+- Deploy the prepared Vercel function and check login, public access, sensor
+  receipts, session persistence, settings and the protected maintenance route.
+- Test request-driven email/outage behavior. Vercel Hobby's daily cron cannot
+  replace continuous monitoring when sensors and administrator polling stop.
+- Plan retention before free storage fills. No automatic record deletion is
+  introduced. Operational state and archives share a transaction in PostgreSQL
+  mode; device retries after an ambiguous receipt can still create duplicates.
 
 ## Provider references and thesis limitations
 
