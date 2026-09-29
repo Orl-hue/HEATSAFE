@@ -14,6 +14,7 @@ const operations = require('../lib/operations');
 const { createBackup, backupKey } = require('../lib/backup');
 const { clientIp, createRateLimiter, hasValidSensorKey, sensorMayWriteNode } = require('../lib/security');
 const { consumeAuthLimit } = require('../lib/authLimits');
+const { publicDashboard } = require('../lib/publicDashboard');
 
 const MAX_BODY_BYTES = 64 * 1024;
 const checkLoginRate = createRateLimiter({ max: 5, windowMs: 15 * 60 * 1000 });
@@ -116,6 +117,13 @@ function createApiRouter({
 }) {
   return async function handleApi(req, res, url) {
     const pathname = url.pathname;
+    if (pathname === '/api/public/dashboard') {
+      if (req.method !== 'GET') {
+        res.setHeader('Allow', 'GET');
+        return sendJson(res, 405, { error: 'Read-only endpoint' });
+      }
+      return sendJson(res, 200, publicDashboard(stateGetter()));
+    }
     if (req.method === 'POST' && !['/api/sensors', '/api/firebase'].includes(pathname)) {
       if (req.headers['sec-fetch-site'] === 'cross-site') return sendJson(res, 403, { error: 'Cross-site request denied' });
       if (req.headers.origin) {
@@ -252,6 +260,9 @@ function createApiRouter({
     }
 
     const session = auth.getRequestSession(req);
+    if (DASHBOARD_ROUTES.has(pathname) && session?.role !== 'administrator') {
+      return sendJson(res, 403, { error: 'Administrator access required' });
+    }
     if (pathname === '/api/history' && req.method === 'GET') {
       const rate = checkHistoryRate(clientIp(req));
       if (!rate.allowed) return sendRateLimit(res, rate.retryAfter);
@@ -268,9 +279,6 @@ function createApiRouter({
     const adminOnly = ['/api/users', '/api/audit', '/api/backup', '/api/settings', '/api/test-email'].includes(pathname) ||
       (pathname === '/api/state' && req.method !== 'GET');
     if (adminOnly && session?.role !== 'administrator') return sendJson(res, 403, { error: 'Administrator access required' });
-    if (pathname === '/api/incidents' && req.method === 'POST' && !['administrator', 'operator'].includes(session?.role)) {
-      return sendJson(res, 403, { error: 'Operator or administrator access required' });
-    }
     if (pathname === '/api/users' && req.method === 'GET') return sendJson(res, 200, { users: auth.listUsers() });
     if (pathname === '/api/audit' && req.method === 'GET') {
       const before = Number(url.searchParams.get('before')) || Infinity;

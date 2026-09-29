@@ -13,7 +13,7 @@ export default function Login() {
   const usernameInput = useRef(null);
   const passwordInput = useRef(null);
 
-  useEffect(() => { document.title = 'Sign in | HEATSAFE'; }, []);
+  useEffect(() => { document.title = 'Administrator sign in | HEATSAFE'; }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -47,10 +47,10 @@ export default function Login() {
           <div className="login-brand-sub">Tagum City · CDRRMO</div>
         </div>
 
-        <h1 className="login-heading" id="login-heading">Sign in</h1>
+        <h1 className="login-heading" id="login-heading">Administrator sign in</h1>
         {sessionNotice && <p className="login-error" role="status">{sessionNotice}</p>}
         <p className="login-desc">
-          Access heat monitoring, early warnings, and your sensor network.
+          Manage heat monitoring, system settings, and administrator access.
         </p>
 
         <div className="login-field">
@@ -136,8 +136,9 @@ export default function Login() {
         </button>
 
         <p className="login-foot">
-          Authorized CDRRMO personnel only. Sessions end after 30 minutes without interaction.
+          Administrators only. Sessions end after 30 minutes without interaction.
         </p>
+        <a className="tb-btn ghost" href="/">View public dashboard</a>
       </form>
     </main>
   );

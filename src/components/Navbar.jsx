@@ -40,6 +40,7 @@ export default function Navbar({ onNavigate, theme, onToggleTheme }) {
       </div>
     </div>
     <div className="nav-right">
+      <a className="tb-btn ghost" href="/">Public view</a>
       <span className={`status-tag ${connection.status === 'online' ? 'positive' : 'muted'}`}><span className="status-dot" aria-hidden="true" />{connection.status === 'online' ? 'Connected' : 'Offline'}</span>
       <button className="icon-btn" aria-label="Open incident queue" title="Open incident queue" onClick={() => onNavigate('alerts')}><Icon name="bell" /></button>
       <button className="icon-btn" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title="Change theme" onClick={onToggleTheme}><Icon name={theme === 'light' ? 'moon' : 'sun'} /></button>

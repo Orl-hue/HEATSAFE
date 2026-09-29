@@ -1,0 +1,26 @@
+.public-dashboard { min-height: 100vh; background: var(--bg); }
+.public-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 20px max(24px, calc((100vw - 1200px) / 2)); border-bottom: 1px solid var(--border); background: var(--card); }
+.public-header .brand-logo { width: 190px; height: auto; display: block; }
+.public-header .tb-btn { text-align: center; }
+.public-dashboard main { max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
+.public-intro { margin-bottom: 30px; }
+.public-eyebrow { color: var(--accent); font-weight: 600; margin-bottom: 12px; }
+.public-intro h1 { font-size: clamp(28px, 4vw, 42px); margin-bottom: 12px; letter-spacing: -1px; }
+.public-intro > p:not(.public-eyebrow) { color: var(--text-dim); line-height: 1.7; }
+.public-availability { margin-top: 12px; }
+.public-locations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 20px; }
+.public-location h2 { font-size: 20px; overflow-wrap: anywhere; }
+.public-observed { color: var(--text-dim); font-size: 12px; line-height: 1.6; margin: 8px 0 18px; }
+.public-readings { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 24px 0 8px; }
+.public-readings dt { color: var(--text-dim); font-size: 13px; margin-bottom: 8px; }
+.public-readings dd { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.public-readings small { font-size: 16px; font-weight: 400; }
+.public-heat-index { grid-column: 1 / -1; }
+.public-heat-index dd { font-size: 48px; }
+.public-footnote { margin-top: 28px; color: var(--text-dim); font-size: 12px; line-height: 1.7; }
+@media (max-width: 480px) {
+  .public-header { padding: 16px; gap: 12px; }
+  .public-header .brand-logo { width: 135px; }
+  .public-header .tb-btn { font-size: 12px; }
+  .public-dashboard main { padding: 28px 16px; }
+}

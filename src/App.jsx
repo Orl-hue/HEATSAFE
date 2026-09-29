@@ -14,6 +14,7 @@ import Reports from './pages/Reports.jsx';
 import Settings from './pages/Settings.jsx';
 import Administration from './pages/Administration.jsx';
 import Login from './pages/Login.jsx';
+import PublicDashboard from './pages/PublicDashboard.jsx';
 import { HeatsafeProvider, useHeatsafe } from './hooks/useHeatsafeState.jsx';
 import { ToastProvider } from './hooks/useToast.jsx';
 import { useTheme } from './hooks/useTheme.js';
@@ -95,13 +96,13 @@ function Shell() {
 // server-side too — this component just gives an honest logged-out UI
 // instead of a dashboard full of failed requests.
 function AuthGate() {
-  const { isAuthenticated, checking } = useAuth();
+  const { isAuthenticated, role, checking } = useAuth();
 
   if (checking) {
     return <LoadingScreen checkingSession />;
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || role !== 'administrator') {
     return <Login />;
   }
 
@@ -113,6 +114,7 @@ function AuthGate() {
 }
 
 export default function App() {
+  if (!/^\/admin(?:\/|$)/.test(window.location.pathname)) return <PublicDashboard />;
   return (
     <MobileAppProvider><ToastProvider>
       <AuthProvider>
