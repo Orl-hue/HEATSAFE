@@ -1,4 +1,5 @@
 #include <WiFi.h>
+#include <esp_wifi.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
@@ -19,7 +20,7 @@ const char* WIFI_PASSWORD   = "earl12345";
 
 // Base URL of the HEATSAFE backend (server.js). No trailing slash.
 // Use the deployed HTTPS host. HTTP requires the explicit bench-test flag below.
-const char* SERVER_BASE_URL = "https://heatsafe-livid.vercel.app/";
+const char* SERVER_BASE_URL = "https://heatsafe-livid.vercel.app";
 // Explicit opt-in for isolated bench testing only. Never enable in the field.
 const bool ALLOW_INSECURE_HTTP_FOR_BENCH_TEST = false;
 
@@ -73,6 +74,7 @@ const char* NODE_NAME = "";
 // ESP32 supports 2.4 GHz Wi-Fi networks. Keep connection waits bounded so a
 // missing network does not stall sensor sampling indefinitely.
 const unsigned long WIFI_CONNECT_TIMEOUT_MS = 15000UL;
+const unsigned long WIFI_SCAN_TIMEOUT_MS = 5000UL;
 const unsigned long NETWORK_TIME_TIMEOUT_MS = 10000UL;
 
 // Enter the surveyed WGS84 location of this device, then enable this flag.
@@ -108,9 +110,35 @@ unsigned long lastSampleAt = 0;
 std::atomic<unsigned int> indicatorState{4};
 const unsigned long BUZZER_INTERMITTENT_MS = 400; // beep period for "extreme"
 
+std::atomic<unsigned int> lastWiFiDisconnectReason{0};
+
+void diagnoseHotspot() {
+  Serial.printf("Looking for hotspot \"%s\" on 2.4 GHz...\n", WIFI_SSID);
+  int count = WiFi.scanNetworks(true);
+  const unsigned long startedAt = millis();
+  while (count == WIFI_SCAN_RUNNING && millis() - startedAt < WIFI_SCAN_TIMEOUT_MS) {
+    delay(50);
+    count = WiFi.scanComplete();
+  }
+  bool found = false;
+  for (int i = 0; i < count; ++i) {
+    String ssid = WiFi.SSID(i);
+    if (ssid == WIFI_SSID) {
+      found = true;
+      Serial.printf("Hotspot found: signal %d dBm, channel %d, security type %d.\n",
+                    WiFi.RSSI(i), WiFi.channel(i), WiFi.encryptionType(i));
+    } else if (ssid.equalsIgnoreCase(WIFI_SSID)) {
+      Serial.printf("Hotspot name capitalization differs: found \"%s\". Match WIFI_SSID exactly.\n", ssid.c_str());
+    }
+  }
+  if (count >= 0 && !found) Serial.println("Configured hotspot not visible; check exact name, 2.4 GHz band, range, and hidden-network setting.");
+  if (count < 0) Serial.println("Hotspot scan did not finish; attempting connection anyway.");
+  if (count == WIFI_SCAN_RUNNING) esp_wifi_scan_stop();
+  WiFi.scanDelete();
+}
+
 void connectWiFi() {
   WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(true);
 
   if (WiFi.status() == WL_CONNECTED) {
     Serial.print("Wi-Fi connected, IP: ");
@@ -124,9 +152,19 @@ void connectWiFi() {
     return;
   }
 
+  // Stop any pending automatic attempt before replacing station configuration.
+  WiFi.setAutoReconnect(false);
+  WiFi.disconnect(false, false, 1000);
+  delay(100);
+  static bool scannedHotspot = false;
+  if (!scannedHotspot) {
+    diagnoseHotspot();
+    scannedHotspot = true;
+  }
+  lastWiFiDisconnectReason.store(0);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
-  Serial.print("Connecting to 2.4 GHz Wi-Fi");
+  Serial.printf("Connecting to 2.4 GHz Wi-Fi \"%s\"", WIFI_SSID);
   const unsigned long startedAt = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - startedAt < WIFI_CONNECT_TIMEOUT_MS) {
     delay(250);
@@ -134,11 +172,14 @@ void connectWiFi() {
   }
 
   if (WiFi.status() == WL_CONNECTED) {
+    WiFi.setAutoReconnect(true);
     Serial.print("\nWi-Fi connected, IP: ");
     Serial.println(WiFi.localIP());
   } else {
     Serial.printf("\nWi-Fi connection timed out (status %d); check 2.4 GHz coverage and credentials.\n",
                   WiFi.status());
+    Serial.printf("Wi-Fi disconnect reason: %u.\n", lastWiFiDisconnectReason.load());
+    WiFi.disconnect(false, false, 1000);
   }
 }
 
@@ -357,6 +398,9 @@ void sampleAndReport() {
 void setup() {
   Serial.begin(115200);
   delay(200);
+  WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
+    lastWiFiDisconnectReason.store(info.wifi_sta_disconnected.reason);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
 
   pinMode(PIN_LED, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
