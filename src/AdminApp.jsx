@@ -107,18 +107,18 @@ function AuthGate() {
   }
 
   return (
-    <HeatsafeProvider>
+    <MobileAppProvider><HeatsafeProvider>
       <ConfirmProvider><WorkspaceGate /></ConfirmProvider>
-    </HeatsafeProvider>
+    </HeatsafeProvider></MobileAppProvider>
   );
 }
 
 export default function AdminApp() {
   return (
-    <MobileAppProvider><ToastProvider>
+    <ToastProvider>
       <AuthProvider>
         <AuthGate />
       </AuthProvider>
-    </ToastProvider></MobileAppProvider>
+    </ToastProvider>
   );
 }

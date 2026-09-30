@@ -113,7 +113,7 @@
 }
 /* Adapt vertical spacing as well as width so the complete form fits on screen.
    Keep natural overflow available for browser zoom and the on-screen keyboard. */
-@media (max-height: 850px) {
+@media (max-height: 980px) {
   .login-header { min-height: 68px; }
   .login-layout { padding-top: 20px; padding-bottom: 20px; }
   .login-page .login-card { padding: 24px; }
@@ -141,7 +141,7 @@
   .login-public-link > span { display: none; }
   .login-page .login-visual > svg { max-height: 180px; }
 }
-@media (max-height: 660px) {
+@media (max-height: 700px) {
   .login-page .login-card { padding: 20px; }
   .login-access-label, .login-page .login-desc, .login-page .login-foot { display: none; }
   .login-page .login-heading { margin-bottom: 22px; }
@@ -160,7 +160,7 @@
   .login-wordmark small { display: none; }
   .login-intro, .login-public-link { display: none; }
   .login-layout { grid-template-columns: minmax(0,1fr); max-width: 640px; padding: 10px 0; }
-  .login-page .login-card { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 18px; max-width: none; padding: 16px 22px; }
+  .login-page .login-card { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 18px; max-width: none; padding: 12px 22px; }
   .login-page .login-heading { grid-column: 1 / -1; font-size: 22px; margin-bottom: 14px; }
   .login-page .login-field { margin-bottom: 10px; }
   .login-page .login-btn { grid-column: 1 / -1; min-height: 44px; margin: 0; }
