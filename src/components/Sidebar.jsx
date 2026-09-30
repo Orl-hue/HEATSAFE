@@ -21,9 +21,9 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
   return (
     <aside className={`sidebar${collapsed ? ' collapsed' : ''}`}>
       <button type="button" className="brand" aria-label="HEATSAFE dashboard" onClick={() => onNavigate('dashboard')}>
-        <span className="brand-artwork">
-          <BrandLogo decorative />
+        <span className="workspace-brand">
           <BrandLogo compact decorative />
+          <span className="workspace-wordmark">HEAT<span>SAFE</span><small>ENVIRONMENTAL INTELLIGENCE</small></span>
         </span>
       </button>
       <nav id="primary-navigation" className="navgroup" aria-label="Primary navigation">

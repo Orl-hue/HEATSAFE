@@ -24,6 +24,7 @@ import LoadingScreen from './components/LoadingScreen.jsx';
 import { MobileAppProvider } from './hooks/useMobileApp.jsx';
 import { MobileNavigation, MobileRefresh } from './components/MobileFeatures.jsx';
 import './mobile.css';
+import './workspace-theme.css';
 
 function WorkspaceGate() {
   const { initialLoading } = useHeatsafe();

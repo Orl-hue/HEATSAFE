@@ -24,6 +24,10 @@ export default function Analytics() {
     () => aggregateHistoryByRange(history, range, settings?.dangerThreshold ?? 42, metric),
     [history, range, settings?.dangerThreshold, metric]
   );
+  const heatSummary = useMemo(
+    () => aggregateHistoryByRange(history, range, settings?.dangerThreshold ?? 42, 'heatIndex'),
+    [history, range, settings?.dangerThreshold]
+  );
 
   // Per-metric series + unit for the weather.com-style chart. Each tabs
   // maps to the matching history key.
@@ -47,6 +51,7 @@ export default function Analytics() {
           <button
             key={r.id}
             className={`tb-btn${range === r.id ? '' : ' ghost'}`}
+            aria-pressed={range === r.id}
             onClick={() => setRange(r.id)}
           >
             {r.label}
@@ -54,9 +59,9 @@ export default function Analytics() {
         ))}
       </div>
       <div className="grid grid-3" style={{ marginBottom: 14 }}>
-        <StatCard icon="thermo" label="Avg heat index" value={analytics.avg} unit={analytics.avg === '—' ? '' : '°C'} sub="Selected range" color="#F97316" />
-        <StatCard icon="trendup" label="Peak heat index" value={analytics.peak} unit={analytics.peak === '—' ? '' : '°C'} sub={analytics.peak === '—' ? 'No data yet' : `Peak at ${analytics.peakLabel}`} color="#DC2626" />
-        <StatCard icon="alert" label="Threshold breaches" value={analytics.breaches} unit="" sub={`≥ ${settings?.dangerThreshold ?? 42}°C`} color="#FACC15" />
+        <StatCard icon="thermo" label="Avg heat index" value={heatSummary.avg} unit={heatSummary.avg === '—' ? '' : '°C'} sub="Selected range" color="#F97316" />
+        <StatCard icon="trendup" label="Peak heat index" value={heatSummary.peak} unit={heatSummary.peak === '—' ? '' : '°C'} sub={heatSummary.peak === '—' ? 'No data yet' : `Peak at ${heatSummary.peakLabel}`} color="#DC2626" />
+        <StatCard icon="alert" label="Threshold breaches" value={heatSummary.data.length ? heatSummary.breaches : '—'} unit="" sub={heatSummary.data.length ? `≥ ${settings?.dangerThreshold ?? 42}°C` : 'Awaiting readings'} color="#FACC15" />
       </div>
       <div className="card chart-card" style={{ padding: 0 }}>
         <HistoricalTrendChart
@@ -67,7 +72,7 @@ export default function Analytics() {
           unit={unitConfig[metric]}
           dangerThreshold={settings?.dangerThreshold ?? 42}
           extremeThreshold={settings?.extremeThreshold ?? 52}
-          periodLabel={isHourly ? 'Hourly averages' : isMinuteFallback ? 'Live minute readings' : 'Daily averages'}
+          periodLabel={!analytics.data.length ? 'Awaiting readings' : isHourly ? 'Hourly averages' : isMinuteFallback ? 'Recorded readings' : 'Daily averages'}
           pointLabel={isHourly ? 'Hours' : isMinuteFallback ? 'Readings' : 'Days'}
         />
       </div>

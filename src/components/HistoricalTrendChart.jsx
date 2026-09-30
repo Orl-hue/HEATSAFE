@@ -237,7 +237,7 @@ export default function HistoricalTrendChart({
     : `${details.direction} across ${values.length} samples`;
 
   return (
-    <div className="weather-trend-card">
+    <div className={`weather-trend-card${hasData ? '' : ' is-empty'}`}>
       <div className="card-header">
         <div>
           <div className="weather-kicker">Observed conditions · {periodLabel}</div>
@@ -283,9 +283,9 @@ export default function HistoricalTrendChart({
       </div>
 
       <div className={`weather-status ${isHeatIndex && values.at(-1) >= dangerThreshold ? 'warning' : ''}`}>
-        <span className="status-dot" style={{ background: color }} />
-        <span>{riskText}</span>
-        <span className="status-window">{labels[0]}–{labels[labels.length - 1]}</span>
+        <span className="status-dot" style={{ background: values.length ? color : 'var(--text-faint)' }} />
+        <span>{values.length ? riskText : 'No readings recorded yet'}</span>
+        {labels.length > 0 && <span className="status-window">{labels[0]}–{labels[labels.length - 1]}</span>}
       </div>
     </div>
   );

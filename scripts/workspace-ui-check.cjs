@@ -1,0 +1,85 @@
+// Browser checks use only fixtures; never send credentials or real API writes.
+const { chromium } = require('../.tmp-ui-tools/node_modules/playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { createInitialState } = require('../shared/initialState.cjs');
+const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
+
+(async () => {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  try {
+    fs.mkdirSync('.tmp-ui-results', { recursive: true });
+    const context = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });
+    let mode = 'empty';
+    const errors = [];
+    await context.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== new URL(base).origin) return route.abort();
+      if (!url.pathname.startsWith('/api/')) return route.continue();
+      if (url.pathname === '/api/session/activity') return route.fulfill({ json: { idleExpiresAt: Date.now() + 1800000 } });
+      assert.equal(route.request().method(), 'GET', 'UI review must not modify real data');
+      if (url.pathname === '/api/me') return route.fulfill({ json: { authenticated: true, username: 'ui-review', role: 'administrator', idleExpiresAt: Date.now() + 1800000 } });
+      if (url.pathname === '/api/state') {
+        if (mode === 'error') return route.fulfill({ status: 503, json: {} });
+        const state = createInitialState();
+        if (mode === 'history') {
+          state.history.sampledAt = [new Date(Date.now() - 120000).toISOString(), new Date(Date.now() - 60000).toISOString()];
+          state.history.heatIndex = [45, 47]; state.history.temperature = [30, 32]; state.history.humidity = [80, 90];
+        }
+        return route.fulfill({ json: state });
+      }
+      return route.fulfill({ json: {} });
+    });
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    const navigate = name => page.getByRole('navigation', { name: 'Primary navigation', exact: true }).getByRole('button', { name, exact: true }).click();
+    await page.goto(`${base}/admin`);
+    await navigate('Historical analytics');
+    await page.getByRole('heading', { name: 'Historical analytics', exact: true }).waitFor();
+    await page.getByLabel('Monitoring status: Awaiting sensor', { exact: true }).waitFor();
+    const breach = page.locator('.stat-card').filter({ hasText: 'Threshold breaches' });
+    assert.match(await breach.innerText(), /—/);
+    assert.equal(await page.getByText('No live telemetry — historical data only', { exact: true }).count(), 0);
+    for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const theme of ['dark', 'light']) {
+        await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
+        for (const name of ['Dashboard', 'Historical analytics', 'Sensor nodes', 'Settings']) {
+          await navigate(name);
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name}: overflow at ${width}/${theme}`);
+        }
+        await navigate('Historical analytics');
+        if ([390, 1440].includes(width)) await page.screenshot({ path: `.tmp-ui-results/workspace-${width}-${theme}.png`, fullPage: true });
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+    assert.equal(await page.locator('.workspace-wordmark').isVisible(), false);
+    await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
+    assert.equal(await page.locator('.workspace-wordmark').isVisible(), true);
+    await page.getByRole('button', { name: 'Log out', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Log out?', exact: true });
+    await dialog.waitFor();
+    assert.equal(await dialog.getByRole('button', { name: 'Log out', exact: true }).evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 153, 93)');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.emulateMedia({ media: 'print' });
+    assert.equal(await page.locator('.app').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
+    await page.emulateMedia({ media: 'screen' });
+    mode = 'history';
+    await page.reload();
+    await navigate('Historical analytics');
+    const average = page.locator('.stat-card').filter({ hasText: 'Avg heat index' });
+    assert.match(await average.innerText(), /46\.0/);
+    await page.getByRole('tab', { name: 'Humidity', exact: true }).click();
+    assert.match(await average.innerText(), /46\.0/, 'heat-index summary must not display humidity values');
+    assert.match(await breach.innerText(), /2/);
+    await page.getByRole('button', { name: 'Weekly', exact: true }).click();
+    assert.equal(await page.getByRole('button', { name: 'Weekly', exact: true }).getAttribute('aria-pressed'), 'true');
+    mode = 'error';
+    await page.reload();
+    await page.getByLabel('Monitoring status: API unavailable', { exact: true }).waitFor();
+    assert.deepEqual(errors, []);
+    await context.close();
+    console.log('Workspace passed: six widths, both themes, navigation, honest empty/error states, stable heat-index summary and sidebar controls. All APIs mocked.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

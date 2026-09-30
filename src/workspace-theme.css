@@ -1,0 +1,107 @@
+/* Match the public and sign-in surfaces while keeping monitoring risk colors. */
+.app, .confirmation-dialog {
+  --bg: #f8f7f5;
+  --card: #ffffff;
+  --card-2: #f2efeb;
+  --border: #e5e0da;
+  --border-strong: #cec5bb;
+  --text: #202630;
+  --text-dim: #59616e;
+  --text-faint: #646b76;
+  --accent: #a94410;
+  --accent-fill: #ff995d;
+  --accent-ink: #22150d;
+  --accent-soft: #fc8b4f14;
+  --chart-grid: #e5e0da;
+  --chart-tick: #646b76;
+  background: var(--bg);
+  color: var(--text);
+}
+[data-theme="dark"] .app, [data-theme="dark"] .confirmation-dialog {
+  --bg: #090e17;
+  --card: #111925;
+  --card-2: #1a2330;
+  --border: #ffffff10;
+  --border-strong: #ffffff24;
+  --text: #f0f3f8;
+  --text-dim: #a5afbf;
+  --text-faint: #94a0b3;
+  --accent: #ff995d;
+  --chart-grid: #ffffff0c;
+  --chart-tick: #94a0b3;
+  --shadow-color: #00000014;
+  background: radial-gradient(ellipse at 100% 0%, #fc8b4f07, transparent 45%), var(--bg);
+}
+.app :focus-visible, .confirmation-dialog :focus-visible { outline-color: var(--accent) !important; }
+.confirmation-dialog .tb-btn:not(.ghost):not(.confirmation-danger) { background: var(--accent-fill); color: var(--accent-ink); }
+.app .sidebar { background: var(--bg); }
+.app .sidebar .brand { margin-bottom: 24px; padding: 5px 4px 12px; }
+.workspace-brand { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.app .sidebar .workspace-brand .brand-logo-compact { display: block; width: 34px; height: 42px; background: transparent; }
+.workspace-wordmark { font: 700 22px/1.1 'Space Grotesk', sans-serif; letter-spacing: -.8px; white-space: nowrap; }
+.workspace-wordmark > span { color: var(--accent); }
+.workspace-wordmark small { display: block; margin-top: 7px; font: 500 6px/1.4 'Inter', sans-serif; letter-spacing: 1.2px; color: var(--text-faint); }
+.app .sidebar.collapsed .workspace-wordmark { display: none; }
+.app .sidebar.collapsed .workspace-brand { justify-content: center; }
+.app .navitem { border: 1px solid transparent; font-size: 13px; }
+.app .navitem.active { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--accent); }
+.app .navbar { background: var(--bg); }
+.app .navbar .search { border-radius: 10px; background: var(--card); }
+.app .navbar .icon-btn { border-radius: 12px; }
+.app .status-tag { background: var(--card-2); }
+.app .content { padding-top: 22px; }
+.app .operational-strip { background: var(--card); margin-bottom: 24px; padding: 12px 18px; }
+.app .context-heading { margin-bottom: 4px; }
+.app .context-heading > strong { font-size: 12px; letter-spacing: 0; }
+.app .context-heading .status-tag { font-size: 10px; font-weight: 500; }
+.app .data-status { gap: 4px 12px; }
+.app .data-status .text-button { color: var(--accent); margin-left: auto; }
+.operational-guidance { color: var(--text-faint); font-size: 11px; }
+.operational-guidance summary { width: fit-content; padding: 6px 0; }
+.app .operational-guidance p { margin: 0 0 6px; font-size: 11px; }
+.app .tb-btn:not(.ghost):not(.danger) { background: var(--accent-fill); color: var(--accent-ink); }
+.app .tb-btn.ghost { border: 1px solid var(--border); background: var(--card); }
+.app .switch.on { background: var(--accent-fill); border-color: var(--accent-fill); }
+.app .weather-trend-card { background: var(--card); color: var(--text); box-shadow: none; border-radius: var(--radius); }
+.app .weather-trend-card .card-header h2,
+.app .weather-trend-card .now-val strong,
+.app .weather-trend-card .detail-box .value { color: var(--text); }
+.app .weather-trend-card .weather-kicker,
+.app .weather-trend-card .now-val,
+.app .weather-trend-card .detail-box .label,
+.app .weather-trend-card .hist-empty { color: var(--text-dim); }
+.app .weather-trend-card .hist-tab { min-height: 44px; background: var(--card-2); color: var(--text-dim); }
+.app .weather-trend-card .hist-tab.active { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: none; }
+.app .weather-trend-card .detail-box,
+.app .weather-trend-card .weather-status:not(.warning) { background: var(--card-2); border-color: var(--border); color: var(--text-dim); }
+.app .weather-trend-card.is-empty .chart-wrap { height: 180px; }
+.app .weather-trend-card.is-empty .hist-empty { padding: 24px; line-height: 1.7; }
+.app .mobile-navigation button[aria-current="page"] { background: var(--accent-soft); }
+@media (min-width: 721px) and (max-width: 1100px) {
+  .workspace-brand { gap: 7px; }
+  .workspace-wordmark { font-size: 18px; }
+  .workspace-wordmark small { font-size: 5px; letter-spacing: .7px; }
+  .app .sidebar .workspace-brand .brand-logo-compact { width: 28px; height: 36px; }
+}
+@media (max-width: 720px) {
+  .app .sidebar .brand { margin-bottom: 6px; padding: 4px 0; }
+  .app .sidebar.collapsed .workspace-wordmark { display: block; }
+  .app .sidebar.collapsed .workspace-brand { justify-content: flex-start; }
+  .app .workspace-wordmark { font-size: 21px; }
+  .app .navbar .nav-right > .status-tag { font-size: 10px; padding: 5px 6px; }
+  .app .navbar .nav-right > .tb-btn { font-size: 12px; padding-inline: 8px; }
+  .app .operational-strip { padding: 12px; margin-bottom: 16px; }
+  .app .data-status { font-size: 12px; }
+  .app .data-status .text-button { padding: 5px 0; min-height: 44px; }
+  .operational-guidance summary { min-height: 44px; display: list-item; align-content: center; }
+  .app .weather-trend-card .details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app .weather-trend-card.is-empty .chart-wrap { height: 150px; }
+}
+@media print {
+  .app, [data-theme="dark"] .app {
+    --bg: #fff; --card: #fff; --card-2: #f4f4f4;
+    --text: #111; --text-dim: #444; --text-faint: #555;
+    --border: #ddd; --border-strong: #bbb;
+    background: #fff; color: #111;
+  }
+}
