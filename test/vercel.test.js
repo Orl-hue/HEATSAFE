@@ -174,6 +174,9 @@ test('Vercel API preserves query filters, awaits initialization, and redacts fai
   const handler = require('../api/index');
   const output = [];
   const res = { headersSent: false, writeHead: (...args) => output.push(args), end: body => output.push(body) };
+  const logged = [];
+  const originalError = console.error;
+  console.error = (...args) => logged.push(args);
   try {
     await handler({ url: '/api/index?route=history&limit=25', query: { route: 'history' } }, res);
     assert.deepEqual(calls, ['initialized', '/api/history?limit=25']);
@@ -183,7 +186,16 @@ test('Vercel API preserves query filters, awaits initialization, and redacts fai
     await handler({ url: '/api/me' }, res);
     assert.equal(output.at(-2)[0], 503);
     assert.equal(output.at(-1).includes('secret connection'), false);
-  } finally { if (saved) require.cache[serverPath] = saved; else delete require.cache[serverPath]; }
+    assert.equal(JSON.stringify(logged).includes('secret connection'), false);
+    assert.deepEqual(logged.at(-1)[1], { stage: 'initializing', code: 'STARTUP_OR_REQUEST_ERROR' });
+    require.cache[serverPath].exports.initialize = async () => { throw new Error('Invalid runtime configuration:\n- CRON_SECRET must contain at least 32 random characters on Vercel'); };
+    await handler({ url: '/api/me' }, res);
+    assert.deepEqual(logged.at(-1)[1], { stage: 'initializing', code: 'INVALID_RUNTIME_CONFIG', settings: ['CRON_SECRET'] });
+    assert.equal(output.at(-1).includes('CRON_SECRET'), false);
+  } finally {
+    console.error = originalError;
+    if (saved) require.cache[serverPath] = saved; else delete require.cache[serverPath];
+  }
 });
 
 test('cloud config routes APIs before admin fallback and schedules only daily maintenance', () => {
