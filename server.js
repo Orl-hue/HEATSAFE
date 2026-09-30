@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { normalizeTelemetryPayload, MODEL_VERSION } = require('./lib/telemetry');
-const { createInitialState } = require('./shared/initialState.mjs');
+const { createInitialState } = require('./shared/initialState.cjs');
 const { createInitialConfig } = require('./shared/initialConfig');
 const { resolveRecipients } = require('./lib/email');
 const { createApiRouter, readJsonBody, sendBodyError } = require('./routes/apiRouter');

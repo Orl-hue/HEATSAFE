@@ -2,6 +2,10 @@
   "name": "heatsafe",
   "private": true,
   "version": "1.0.0",
+  "exports": {
+    "./shared/heatRisk": "./shared/heatRisk.cjs",
+    "./shared/initialState": "./shared/initialState.cjs"
+  },
   "engines": {
     "node": ">=22.12.0 <25"
   },
@@ -10,7 +14,7 @@
     "server": "node server.js",
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test --experimental-test-isolation=none",
+    "test": "node --no-experimental-require-module --test --experimental-test-isolation=none",
     "evaluate:forecast": "node scripts/evaluate-forecast.js",
     "postgres:plan": "node scripts/postgres-setup.js plan",
     "postgres:check": "node scripts/postgres-setup.js check",
@@ -21,7 +25,7 @@
     "test:postgres": "node scripts/postgres-archive-integration.js",
     "backup:verify": "node scripts/backup.js verify",
     "backup:restore": "node scripts/backup.js restore",
-    "check": "vite build && node --test --experimental-test-isolation=none",
+    "check": "vite build && node --no-experimental-require-module --test --experimental-test-isolation=none",
     "preview": "vite preview",
     "simulate": "node \"scripts/simulate-telemetry.js\"",
     "generate-data": "node \"scripts/generate-training-data.js\"",

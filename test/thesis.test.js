@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { classifyHeatIndex, HEAT_RISK_LABELS } = require('../shared/heatRisk.mjs');
+const { classifyHeatIndex, HEAT_RISK_LABELS } = require('../shared/heatRisk.cjs');
 const { normalizeTelemetryPayload } = require('../lib/telemetry');
 const { buildPublicState } = require('../lib/stateView');
 const { evaluateForecasts, regressionR2 } = require('../lib/forecastEvaluation');

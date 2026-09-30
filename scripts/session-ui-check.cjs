@@ -1,7 +1,7 @@
 // Browser-only fixtures: no real login, logout, telemetry or other API writes.
 const { chromium } = require('../.tmp-ui-tools/node_modules/playwright');
 const assert = require('node:assert/strict');
-const { createInitialState } = require('../shared/initialState.mjs');
+const { createInitialState } = require('../shared/initialState.cjs');
 const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
 
 (async () => {

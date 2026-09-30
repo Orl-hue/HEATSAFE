@@ -2,7 +2,7 @@
 const { chromium } = require('../.tmp-ui-tools/node_modules/playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { createInitialState } = require('../shared/initialState.mjs');
+const { createInitialState } = require('../shared/initialState.cjs');
 const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
 
 (async () => {

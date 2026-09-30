@@ -32,6 +32,8 @@ function appIcons() {
 // which server.js serves directly (see the updated server.js in the repo root).
 export default defineConfig({
   plugins: [react(), tailwindcss(), appIcons()],
+  // Shared CommonJS implementations also run in Vercel's Node function.
+  optimizeDeps: { include: ['heatsafe/shared/heatRisk', 'heatsafe/shared/initialState'] },
   server: {
     port: 5173,
     proxy: {
@@ -43,6 +45,7 @@ export default defineConfig({
     }
   },
   build: {
+    commonjsOptions: { include: [/node_modules/, /shared[\\/].*\.cjs$/] },
     outDir: 'dist',
     emptyOutDir: true,
     rollupOptions: {
