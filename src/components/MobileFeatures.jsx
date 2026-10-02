@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { useMobileApp } from '../hooks/useMobileApp.jsx';
 import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
+import { focusNavigationButton } from '../lib/navigation.js';
 
 const quickPages = [
   { id: 'dashboard', label: 'Home', icon: 'dashboard' },
@@ -10,9 +11,9 @@ const quickPages = [
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
 export function MobileNavigation({ page, onNavigate, allPagesOpen, onToggleAllPages }) {
-  return <nav className="mobile-navigation" aria-label="Mobile quick navigation">
+  return <nav className="mobile-navigation" aria-label="Mobile quick navigation" onKeyDown={focusNavigationButton}>
     {quickPages.map(item => <button key={item.id} type="button" aria-current={page === item.id ? 'page' : undefined}
-      onClick={() => onNavigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
+      data-nav-icon={item.icon} onClick={() => onNavigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
     <button id="all-pages-toggle" type="button" aria-label={allPagesOpen ? 'Hide all pages' : 'Show all pages'}
       aria-expanded={allPagesOpen} aria-controls="primary-navigation" onClick={onToggleAllPages}>
       <Icon name="nodes" /><span>{allPagesOpen ? 'Hide pages' : 'All pages'}</span></button>

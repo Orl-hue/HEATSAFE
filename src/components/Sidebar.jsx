@@ -2,6 +2,7 @@ import React from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { Icon } from '../lib/icons.jsx';
 import BrandLogo from './BrandLogo.jsx';
+import { focusNavigationButton } from '../lib/navigation.js';
 
 export const NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -27,11 +28,15 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
         </span>
       </button>
       <nav id="primary-navigation" className={`navgroup${allPagesOpen ? ' all-pages-open' : ''}`} aria-label="Primary navigation"
-        onKeyDown={event => { if (event.key === 'Escape' && allPagesOpen) { event.preventDefault(); onCloseAllPages(); } }}>
+        onKeyDown={event => {
+          if (event.key === 'Escape' && allPagesOpen) { event.preventDefault(); onCloseAllPages(); }
+          else focusNavigationButton(event);
+        }}>
         {NAV.filter(n => n.id !== 'administration' || role === 'administrator').map(n => (
           <button type="button"
             key={n.id}
             className={`navitem${currentPage === n.id ? ' active' : ''}`}
+            data-nav-icon={n.icon}
             title={n.label}
             aria-label={n.label}
             aria-current={currentPage === n.id ? 'page' : undefined}
@@ -45,7 +50,7 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
       <div className="sidebar-footer">
         <button type="button" className="collapse-btn" onClick={onToggleCollapse} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-            style={{ transition: 'transform .2s', transform: collapsed ? 'rotate(180deg)' : 'rotate(0deg)' }}>
+            className="collapse-chevron">
             <path d="M15 18l-6-6 6-6" />
           </svg>
           <span className="navlabel">{collapsed ? 'Expand' : 'Collapse'}</span>

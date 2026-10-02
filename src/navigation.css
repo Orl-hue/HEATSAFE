@@ -1,0 +1,158 @@
+/* Warm, brief feedback for the monitoring workspace's navigation. */
+.app {
+  --nav-ease: cubic-bezier(.2, .8, .2, 1);
+  --nav-glow: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.app :is(.navitem, .collapse-btn, .nav-right > button, .nav-right > a, .mobile-navigation button) {
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease,
+    box-shadow 180ms ease, transform 180ms var(--nav-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.app :is(.navitem, .mobile-navigation button) { position: relative; isolation: isolate; }
+.app :is(.navitem, .mobile-navigation button)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 15% 50%, var(--nav-glow), transparent 80%);
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+.app :is(.navitem, .mobile-navigation button):focus-visible::after { opacity: 1; }
+.app .navitem.active {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 20px var(--nav-glow);
+}
+.app .navitem::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  bottom: 25%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+  transform: scaleY(0);
+  transition: transform 220ms var(--nav-ease);
+}
+.app .navitem.active::before { transform: scaleY(1); }
+.app :is(.navitem, .nav-action, .mobile-navigation button) > svg {
+  transition: transform 240ms var(--nav-ease);
+  transform-origin: center;
+}
+.app .navitem.active > svg { animation: nav-icon-arrive 280ms var(--nav-ease); }
+.app :is(.navitem, .collapse-btn, .nav-right > button, .nav-right > a, .mobile-navigation button):active:not(:disabled) {
+  transform: scale(.97);
+}
+.app .nav-right > .staff-identity { border-radius: 10px; }
+.app .nav-right > [aria-current="page"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.app .collapse-chevron { transition: transform 240ms var(--nav-ease); }
+.app .collapse-btn[aria-expanded="false"] .collapse-chevron { transform: rotate(180deg); }
+.app .theme-toggle-icon { animation: nav-theme-arrive 320ms var(--nav-ease); }
+.app .nav-action::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 40;
+  width: max-content;
+  padding: 6px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: 0 4px 14px var(--shadow-color);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
+  transition: opacity 150ms ease, transform 150ms var(--nav-ease), visibility 150ms;
+  pointer-events: none;
+}
+.app .nav-action:focus-visible::after { opacity: 1; visibility: visible; transform: translateY(0); }
+.app .nav-right > button:disabled { opacity: .6; }
+.nav-spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: nav-spin 700ms linear infinite;
+}
+.app .navbar .search { transition: border-color 180ms ease, box-shadow 180ms ease; }
+.app .navbar .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--nav-glow); }
+.app .navbar .search input:focus-visible { outline: none !important; }
+.search-shortcut {
+  flex-shrink: 0;
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-faint);
+  font: 10px/1.5 'Inter', sans-serif;
+}
+.search-clear {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin-block: -4px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--text-dim);
+  background: transparent;
+}
+.app .navbar .search-clear > svg { color: inherit; }
+.app .navbar .search-result { transition: background-color 150ms ease; }
+.app .navbar .search-result:focus-visible, .search-clear:hover { background: var(--accent-soft); color: var(--accent); }
+.app .search-results.show { animation: nav-results-arrive 160ms var(--nav-ease); }
+.app .mobile-navigation button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 30%;
+  right: 30%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 220ms var(--nav-ease);
+}
+.app .mobile-navigation button:is([aria-current="page"], [aria-expanded="true"])::before { transform: scaleX(1); }
+@media (hover: hover) and (pointer: fine) {
+  .app .navitem:hover { transform: translateX(2px); }
+  .app :is(.navitem, .mobile-navigation button):hover::after { opacity: 1; }
+  .app .nav-right > :is(button, a):hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+    color: var(--accent);
+    box-shadow: 0 3px 12px var(--nav-glow);
+    transform: translateY(-2px);
+  }
+  .app :is(.navitem, .mobile-navigation button):hover > svg { transform: translateY(-1px); }
+  .app [data-nav-icon="settings"]:hover > svg { transform: rotate(35deg); }
+  .app [data-nav-icon="bell"]:hover > svg { animation: nav-bell 420ms ease; }
+  .app [data-nav-icon="logout"]:hover > svg { transform: translateX(2px); }
+  .app .nav-action:hover::after { opacity: 1; visibility: visible; transform: translateY(0); transition-delay: 250ms; }
+  .app :is(.navitem, .nav-right > button, .nav-right > a):active:not(:disabled) { transform: scale(.97); }
+}
+@keyframes nav-icon-arrive { 50% { transform: scale(1.12); } }
+@keyframes nav-theme-arrive { from { opacity: 0; transform: rotate(-35deg) scale(.75); } to { opacity: 1; transform: rotate(0) scale(1); } }
+@keyframes nav-bell { 25% { transform: rotate(12deg); } 50% { transform: rotate(-10deg); } 75% { transform: rotate(5deg); } }
+@keyframes nav-results-arrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes nav-spin { to { transform: rotate(360deg); } }
+@media (max-width: 720px) {
+  .search-shortcut { display: none; }
+  .app .navgroup.all-pages-open { animation: nav-results-arrive 180ms var(--nav-ease); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app :is(.navitem, .collapse-btn, .nav-right > button, .nav-right > a, .mobile-navigation button):is(:hover, :active) { transform: none; }
+  .app :is(.navitem, .nav-action, .mobile-navigation button):hover > svg { transform: none; }
+}

@@ -25,6 +25,7 @@ import { MobileAppProvider } from './hooks/useMobileApp.jsx';
 import { MobileNavigation, MobileRefresh } from './components/MobileFeatures.jsx';
 import './mobile.css';
 import './workspace-theme.css';
+import './navigation.css';
 import { NavigationGuardProvider, useNavigationGuard } from './hooks/useNavigationGuard.jsx';
 
 const readPage = () => {
@@ -125,7 +126,7 @@ function Shell() {
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <Sidebar currentPage={page} onNavigate={navigate} collapsed={collapsed} onToggleCollapse={() => setCollapsed(c => !c)} allPagesOpen={allPagesOpen} onCloseAllPages={closeAllPages} />
       <div className="main">
-        <Navbar onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
+        <Navbar currentPage={page} onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
         <main className="content" id="main-content" ref={contentRef} tabIndex={-1}>
           {startupError && <p className="feedback error" role="alert">Monitoring data could not be loaded. The connection will retry automatically; displayed defaults are not sensor readings.</p>}
           <OperationalStatus onNavigate={navigate} />

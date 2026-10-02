@@ -42,6 +42,55 @@ const pages = [
     const quick = page.getByRole('navigation', { name: 'Mobile quick navigation', exact: true });
     const toggle = page.locator('#all-pages-toggle');
     await primary.waitFor({ state: 'attached' });
+    // Arrow keys move focus only; activating a destination retains the normal guard.
+    const dashboardButton = primary.getByRole('button', { name: 'Dashboard', exact: true });
+    await dashboardButton.focus();
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await primary.getByRole('button', { name: 'Live monitoring', exact: true }).evaluate(el => el === document.activeElement), true);
+    assert.ok(page.url().endsWith('/admin/dashboard'));
+    await page.keyboard.press('End');
+    assert.equal(await primary.getByRole('button', { name: 'Administration', exact: true }).evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await dashboardButton.evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Home');
+    assert.equal(await dashboardButton.evaluate(el => el === document.activeElement), true);
+    const nodeSearch = page.getByRole('textbox', { name: 'Search sensor nodes', exact: true });
+    for (const shortcut of ['Control+k', 'Meta+k']) {
+      await dashboardButton.focus();
+      await page.keyboard.press(shortcut);
+      assert.equal(await nodeSearch.evaluate(el => el === document.activeElement), true);
+    }
+    await nodeSearch.fill('HS-01');
+    await nodeSearch.press('Escape');
+    assert.equal(await nodeSearch.getAttribute('aria-expanded'), 'false');
+    await nodeSearch.press('ArrowDown');
+    const nodeResult = page.locator('#node-search-results').getByRole('button');
+    await nodeResult.waitFor({ state: 'visible' });
+    await nodeResult.evaluate(el => new Promise(resolve => requestAnimationFrame(resolve)));
+    assert.equal(await nodeResult.evaluate(el => el === document.activeElement), true);
+    await nodeResult.press('ArrowUp');
+    assert.equal(await nodeSearch.evaluate(el => el === document.activeElement), true);
+    await nodeSearch.press('ArrowUp');
+    await nodeResult.press('Escape');
+    assert.equal(await nodeSearch.getAttribute('aria-expanded'), 'false');
+    await page.getByRole('button', { name: 'Clear node search', exact: true }).click();
+    assert.equal(await nodeSearch.inputValue(), '');
+    assert.equal(await nodeSearch.evaluate(el => el === document.activeElement), true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    fs.mkdirSync('.tmp-ui-results', { recursive: true });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
+      await dashboardButton.hover();
+      await page.waitForTimeout(350);
+      assert.notEqual(await dashboardButton.evaluate(el => getComputedStyle(el).transform), 'none');
+      await page.screenshot({ path: `.tmp-ui-results/navigation-desktop-${theme}.png` });
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await dashboardButton.evaluate(el => getComputedStyle(el).transform), 'none');
+    assert.equal(await dashboardButton.locator('svg').evaluate(el => getComputedStyle(el).animationName), 'none');
+    await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
     for (const width of [320, 390, 480, 720, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const [label, heading] of pages) {
@@ -74,6 +123,10 @@ const pages = [
         await toggle.click();
         await page.keyboard.press('Escape');
         assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+        assert.equal(await toggle.evaluate(el => el === document.activeElement), true);
+        await page.keyboard.press('Home');
+        assert.equal(await quick.getByRole('button', { name: 'Home', exact: true }).evaluate(el => el === document.activeElement), true);
+        await page.keyboard.press('ArrowLeft');
         assert.equal(await toggle.evaluate(el => el === document.activeElement), true);
       } else assert.equal(await quick.isVisible(), false);
     }
@@ -140,6 +193,9 @@ const pages = [
     await page.getByRole('heading', { name: 'Live monitoring', exact: true }).waitFor();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
+    await page.getByRole('dialog').waitFor();
+    await page.keyboard.press('Control+k');
+    assert.equal(await page.getByRole('dialog').evaluate(el => el.contains(document.activeElement)), true);
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(logoutCalls, 0);
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
@@ -151,7 +207,7 @@ const pages = [
     await page.waitForURL(`${base}/`);
     await page.getByRole('heading', { name: 'A clearer view of the heat.', exact: true }).waitFor();
     assert.deepEqual(errors, []);
-    console.log('PASS: all 10 pages at six widths; mobile quick links, expanded menu, Escape/focus, no overflow, navbar shortcuts, theme, search, logo, logout and public view. All APIs mocked.');
+    console.log('PASS: all 10 pages at six widths; keyboard focus/wrapping, Ctrl/Command+K, search arrows/clear/Escape, motion and reduced motion, mobile quick links, no overflow, theme, navigation guards, logo, logout and public view. All APIs mocked.');
     await context.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
