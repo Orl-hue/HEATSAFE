@@ -167,7 +167,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     await logout.click();
     await dialog.waitFor();
     assert.equal(await dialog.locator('.confirmation-symbol').count(), 1);
-    assert.match(await dialog.locator('.confirmation-notice').innerText(), /Unsaved changes/);
+    assert.equal(await dialog.locator('.confirmation-notice').count(), 0, 'clean logout must not warn about nonexistent drafts');
     assert.equal(await dialog.getByRole('button', { name: 'Cancel', exact: true }).evaluate(el => el === document.activeElement), true);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await dialog.evaluate(el => getComputedStyle(el).animationName), 'none');

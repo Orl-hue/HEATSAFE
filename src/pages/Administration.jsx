@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { operationsRequest } from '../lib/api.js';
 import { useConfirm } from '../hooks/useConfirm.jsx';
+import { useUnsavedChanges } from '../hooks/useNavigationGuard.jsx';
+
+const emptyForm = { username: '', role: 'administrator', active: true, password: '' };
 
 export default function Administration() {
   const { role, username } = useAuth();
@@ -14,7 +17,13 @@ export default function Administration() {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [more, setMore] = useState(true);
-  const [form, setForm] = useState({ username: '', role: 'administrator', active: true, password: '' });
+  const [form, setForm] = useState(emptyForm);
+  const [savedForm, setSavedForm] = useState(JSON.stringify(emptyForm));
+  useUnsavedChanges(JSON.stringify(form) !== savedForm || busy, {
+    label: 'Staff account form',
+    busy,
+    reviewReason: busy ? 'Wait for the account operation to finish before logging out.' : 'Review and save the staff account form before logging out.'
+  });
   async function refresh() {
     setLoading(true);
     try {
@@ -34,7 +43,7 @@ export default function Administration() {
       const payload = { username: form.username, role: form.role, active: form.active, password: form.password };
       if (!payload.password) delete payload.password;
       await operationsRequest('users', payload);
-      setForm({ username: '', role: 'administrator', active: true, password: '' });
+      setForm(emptyForm); setSavedForm(JSON.stringify(emptyForm));
       setEditing(false);
       if (payload.username === username) { window.location.reload(); return; }
       await refresh(); setMessage('Account saved. Existing sessions for that account were revoked.');
@@ -62,7 +71,7 @@ export default function Administration() {
       {loading && <p role="status">Loading staff and audit records…</p>}
       <div className="table-region" role="region" aria-label="Staff accounts" tabIndex={0}><table><thead><tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>{users.map(user => <tr key={user.username}>
         <td>{user.username}</td><td>{user.role}</td><td>{user.active ? 'Active' : 'Disabled'}</td>
-        <td><button className="tb-btn ghost" disabled={busy} aria-label={`Edit ${user.username}`} onClick={() => { setForm({ ...user, password: '' }); setEditing(true); document.getElementById('staff-form')?.scrollIntoView({ block: 'center' }); }}>Edit account</button></td>
+        <td><button className="tb-btn ghost" disabled={busy} aria-label={`Edit ${user.username}`} onClick={() => { const draft = { ...user, password: '' }; setForm(draft); setSavedForm(JSON.stringify(draft)); setEditing(true); document.getElementById('staff-form')?.scrollIntoView({ block: 'center' }); }}>Edit account</button></td>
       </tr>)}</tbody></table></div>
       <form id="staff-form" className="admin-form" onSubmit={save}>
         <h3>{editing ? `Edit account: ${form.username}` : 'Create a named staff account'}</h3>
@@ -71,7 +80,7 @@ export default function Administration() {
         <label className="check-field"><input type="checkbox" checked={form.active} onChange={event => setForm({ ...form, active: event.target.checked })} /> Account enabled</label>
         <label className="ops-field">{editing ? 'Replacement password (optional)' : 'Initial password'}<input required={!editing} type="password" autoComplete="new-password" minLength={12} maxLength={128} value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} /></label>
         <p className="field-help">Passwords require 12–128 characters. Leave the replacement blank to keep the existing password. Saving an existing account signs out all its sessions.</p>
-        <div className="button-row"><button className="tb-btn" disabled={busy || loading}>{busy ? 'Working…' : editing ? 'Save account changes' : 'Create staff account'}</button>{editing && <button className="tb-btn ghost" type="button" disabled={busy} onClick={() => { setEditing(false); setForm({ username: '', role: 'administrator', active: true, password: '' }); }}>Cancel editing</button>}</div>
+        <div className="button-row"><button className="tb-btn" disabled={busy || loading}>{busy ? 'Working…' : editing ? 'Save account changes' : 'Create staff account'}</button>{editing && <button className="tb-btn ghost" type="button" disabled={busy} onClick={() => { setEditing(false); setForm(emptyForm); setSavedForm(JSON.stringify(emptyForm)); }}>Cancel editing</button>}</div>
       </form>
     </section>
     <section className="card" style={{ marginTop: 18 }}><h2>Recovery</h2><p>Requires BACKUP_KEY on the server. Automatic backups additionally require BACKUP_DIR. This download contains encrypted file-backed staff credentials and operational records; restrict access. It does not include the SQL historical archive. Back up and restore that database separately before claiming full recovery.</p><button className="tb-btn" disabled={busy} onClick={backup}>Download encrypted backup</button></section>

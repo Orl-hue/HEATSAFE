@@ -10,8 +10,8 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
   const check = (value, message) => { assert.ok(value, message); assertions++; };
   try {
     fs.mkdirSync('.tmp-ui-results', { recursive: true });
-    for (const width of [1440, 1024, 768, 390, 320]) {
-      const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce', hasTouch: width < 640 });
+    for (const width of [1440, 1024, 768, 540, 390, 320]) {
+      const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce', hasTouch: width < 640, isMobile: width < 640 });
       const errors = [];
       let mode = 'live';
       let heat = 39.4;
@@ -38,18 +38,47 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no page overflow at ${width}`);
       if (width < 640) {
         const quick = page.getByRole('navigation', { name: 'Quick navigation', exact: true });
-        for (const origin of ['Dashboard', 'History', 'About']) {
-          await quick.getByRole('link', { name: origin, exact: true }).tap();
-          await page.waitForTimeout(200);
-          await quick.getByRole('link', { name: 'Status', exact: true }).tap();
-          // Let scroll tracking settle: the first tap must keep Status selected.
-          await page.waitForTimeout(200);
-          check(await quick.getByRole('link', { name: 'Status', exact: true }).getAttribute('aria-current') === 'location', `Status stays selected after one tap from ${origin} at ${width}`);
-          const panel = await page.locator('#status').boundingBox();
-          const header = await page.locator('.hs-header').boundingBox();
-          const bottom = await quick.boundingBox();
-          check(panel.y >= header.y + header.height && panel.y + panel.height <= bottom.y, `Status panel is fully visible after one tap at ${width}`);
+        for (const height of [400, 568, 844]) for (const reducedMotion of ['reduce', 'no-preference']) {
+          await page.setViewportSize({ width, height });
+          await page.emulateMedia({ reducedMotion });
+          for (const origin of ['Dashboard', 'History', 'About']) {
+            await quick.getByRole('link', { name: origin, exact: true }).tap();
+            await page.waitForTimeout(200);
+            await quick.getByRole('link', { name: 'Status', exact: true }).tap();
+            // Let scroll tracking settle: the first tap must keep Status selected.
+            await page.waitForTimeout(200);
+            check(await quick.getByRole('link', { name: 'Status', exact: true }).getAttribute('aria-current') === 'location', `Status stays selected after one tap from ${origin} at ${width}x${height}/${reducedMotion}`);
+            check(new URL(page.url()).hash === '#status', 'the first Status tap navigates to its own anchor');
+            const panel = await page.locator('#status').boundingBox();
+            const header = await page.locator('.hs-header').boundingBox();
+            const bottom = await quick.boundingBox();
+            check(panel.y >= header.y + header.height && panel.y + panel.height <= bottom.y, `Status panel is fully visible after one tap at ${width}`);
+          }
         }
+        // A layout change above the destination must not send selection to History.
+        await page.evaluate(() => {
+          document.documentElement.style.overflowAnchor = 'none';
+          const spacer = document.createElement('div');
+          spacer.id = 'navigation-layout-fixture';
+          spacer.style.height = '360px';
+          document.getElementById('status').before(spacer);
+        });
+        await quick.getByRole('link', { name: 'Status', exact: true }).tap();
+        await page.waitForTimeout(200);
+        await page.evaluate(() => document.getElementById('navigation-layout-fixture').remove());
+        await page.waitForTimeout(200);
+        check(await quick.getByRole('link', { name: 'Status', exact: true }).getAttribute('aria-current') === 'location', 'Status selection survives content resizing');
+        check(await page.locator('#status').evaluate(el => Math.abs(el.getBoundingClientRect().top - document.querySelector('.hs-header').getBoundingClientRect().bottom - 16) < 2), 'Status remains aligned below the sticky header');
+        await page.mouse.wheel(0, 400);
+        await page.waitForFunction(() => document.querySelector('.hs-bottom-nav a[href="#history"]')?.getAttribute('aria-current') === 'location');
+        check(true, 'manual scrolling releases the clicked destination and selects History');
+        await quick.getByRole('link', { name: 'Status', exact: true }).focus();
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(200);
+        check(await quick.getByRole('link', { name: 'Status', exact: true }).getAttribute('aria-current') === 'location', 'Enter opens Status on the first activation, including an unchanged hash');
+        await page.evaluate(() => document.documentElement.style.overflowAnchor = '');
+        await page.setViewportSize({ width, height: 1000 });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         await quick.getByRole('link', { name: 'Dashboard', exact: true }).tap();
       }
       await page.getByRole('button', { name: '1 Hour', exact: true }).click();
@@ -110,6 +139,6 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
       check(errors.length === 0, `no page errors: ${errors.join('; ')}`);
       await context.close();
     }
-    console.log(`Public dashboard: ${assertions} assertions passed across five viewports.`);
+    console.log(`Public dashboard: ${assertions} assertions passed across six widths, three mobile heights, and both motion preferences.`);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

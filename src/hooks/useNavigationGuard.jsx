@@ -1,11 +1,18 @@
 import React, { createContext, useContext, useEffect, useRef } from 'react';
 
 const GuardContext = createContext(null);
-const message = 'You have unsaved settings. Leave this page and discard those changes?';
+const message = 'You have unsaved changes. Leave this page and discard those changes?';
 export function NavigationGuardProvider({ children }) {
   const drafts = useRef(new Set());
   const approvedLink = useRef(false);
-  const dirty = () => [...drafts.current].some(ref => ref.current);
+  const getDrafts = () => [...drafts.current].map(ref => ref.current).filter(draft => draft.dirty);
+  const dirty = () => getDrafts().length > 0;
+  const saveDrafts = async () => {
+    const pending = getDrafts();
+    const blocked = pending.find(draft => draft.reviewReason || !draft.save);
+    if (blocked) throw new Error(blocked.reviewReason || 'Review and save your changes before logging out.');
+    for (const draft of pending) await draft.save();
+  };
   const allowLeave = () => !dirty() || window.confirm(message);
   useEffect(() => {
     const unload = event => { if (dirty() && !approvedLink.current) { event.preventDefault(); event.returnValue = ''; } };
@@ -19,12 +26,12 @@ export function NavigationGuardProvider({ children }) {
     document.addEventListener('click', click, true);
     return () => { window.removeEventListener('beforeunload', unload); document.removeEventListener('click', click, true); };
   }, []);
-  return <GuardContext.Provider value={{ drafts, allowLeave }}>{children}</GuardContext.Provider>;
+  return <GuardContext.Provider value={{ drafts, allowLeave, getDrafts, saveDrafts }}>{children}</GuardContext.Provider>;
 }
 export const useNavigationGuard = () => useContext(GuardContext);
-export function useUnsavedChanges(dirty) {
+export function useUnsavedChanges(dirty, options = {}) {
   const { drafts } = useNavigationGuard();
   const ref = useRef(dirty);
-  ref.current = dirty;
+  ref.current = { dirty, ...options };
   useEffect(() => { drafts.current.add(ref); return () => drafts.current.delete(ref); }, [drafts]);
 }

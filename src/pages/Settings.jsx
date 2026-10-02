@@ -9,6 +9,18 @@ import { MobileInstallPanel } from '../components/MobileFeatures.jsx';
 import { useUnsavedChanges } from '../hooks/useNavigationGuard.jsx';
 import { samplingStatus, formatPht } from '../lib/operationsUi.mjs';
 
+function monitoringDraft(dangerTh, extremeTh, predInterval, sampInterval) {
+  const fields = [[dangerTh, 20, 70, 'Danger threshold'], [extremeTh, 20, 80, 'Extreme threshold'],
+    [predInterval, 1, 240, 'Forecast horizon'], [sampInterval, 5, 3600, 'Sampling interval']];
+  for (const [value, min, max, label] of fields) {
+    if (String(value).trim() === '' || !Number.isFinite(Number(value)) || Number(value) < min || Number(value) > max)
+      throw new Error(`${label} must be between ${min} and ${max}`);
+  }
+  if (!Number.isInteger(Number(sampInterval))) throw new Error('Sampling interval must be a whole number of seconds');
+  if (Number(extremeTh) <= Number(dangerTh)) throw new Error('Extreme threshold must be higher than danger threshold');
+  return { dangerThreshold: Number(dangerTh), extremeThreshold: Number(extremeTh), predictionInterval: Number(predInterval), samplingInterval: Number(sampInterval) };
+}
+
 function Switch({ on, onToggle, disabled = false, label = 'Toggle setting' }) {
   return (
     <button type="button" disabled={disabled} aria-label={label}
@@ -53,7 +65,9 @@ export default function Settings() {
   // Wait for a complete server response. Clean drafts follow polling updates;
   // user edits are preserved until explicitly saved or the page is left.
   const [thresholdsHydrated, setThresholdsHydrated] = useState(false);
-  const [thresholdsDirty, setThresholdsDirty] = useState(false);
+  const [thresholdsEdited, setThresholdsDirty] = useState(false);
+  const [savedThresholds, setSavedThresholds] = useState(null);
+  const thresholdsDirty = thresholdsEdited && savedThresholds !== JSON.stringify([dangerTh, extremeTh, predInterval, sampInterval].map(Number));
   useEffect(() => {
     if (settingsStatus !== 'ready' || thresholdsDirty) return;
     if (settings) {
@@ -61,6 +75,7 @@ export default function Settings() {
       setExtremeTh(settings.extremeThreshold);
       setPredInterval(settings.predictionInterval);
       setSampInterval(settings.samplingInterval);
+      setSavedThresholds(JSON.stringify([settings.dangerThreshold, settings.extremeThreshold, settings.predictionInterval, settings.samplingInterval].map(Number)));
       setThresholdsHydrated(true);
     }
   }, [settings, settingsStatus, thresholdsDirty]);
@@ -84,7 +99,51 @@ export default function Settings() {
   const notificationDraft = [notifDanger, notifExtreme, notifLowBattery, notifOffline];
   const notificationsDirty = savedNotifications !== null && JSON.stringify(notificationDraft) !== savedNotifications;
   const recipientsDirty = savedRecipients !== null && JSON.stringify(extraRecipients) !== savedRecipients;
-  useUnsavedChanges(thresholdsDirty || notificationsDirty || recipientsDirty || Boolean(extraEmail || currentPassword || newPassword || confirmPassword) || savingThresholds || savingConfig || changingPassword);
+  const passwordDirty = Boolean(currentPassword || newPassword || confirmPassword);
+  const draftBusy = savingThresholds || savingConfig || changingPassword;
+  const reviewReason = draftBusy ? 'A save is still in progress. Wait for it to finish before logging out.'
+    : passwordDirty ? 'Finish or clear the password change in Settings before logging out.'
+    : extraEmail ? 'Add or clear the entered recipient email in Settings before saving and logging out.' : null;
+  useUnsavedChanges(thresholdsDirty || notificationsDirty || recipientsDirty || Boolean(extraEmail) || passwordDirty || draftBusy, {
+    label: [thresholdsDirty && 'Monitoring settings', notificationsDirty && 'Notification settings',
+      (recipientsDirty || extraEmail) && 'Email recipients', passwordDirty && 'Password form', draftBusy && 'Save in progress'].filter(Boolean).join(', '),
+    reviewReason,
+    busy: draftBusy,
+    save: savePendingSettings
+  });
+
+  async function savePendingSettings() {
+    if (reviewReason) throw new Error(reviewReason);
+    if (thresholdsDirty && (!thresholdsHydrated || settingsStatus !== 'ready')) throw new Error('Refresh the monitoring settings before saving. You are still signed in.');
+    if ((notificationsDirty || recipientsDirty) && (configStatus !== 'ready' || !recipientsHydrated)) throw new Error('Refresh the email settings before saving. You are still signed in.');
+    // Validate the complete draft before writing any group of settings.
+    const thresholds = thresholdsDirty ? monitoringDraft(dangerTh, extremeTh, predInterval, sampInterval) : null;
+    const config = {};
+    if (notificationsDirty) config.notifications = { dangerAlerts: notifDanger, extremeAlerts: notifExtreme, predictionAlerts: false,
+      deviceLowBatteryAlerts: notifLowBattery, deviceOfflineAlerts: notifOffline };
+    const extras = extraRecipients.map(r => ({ email: r.email.trim().toLowerCase(), enabled: r.enabled }));
+    if (recipientsDirty) config.recipients = { admin: false, facilities: false, nurse: false, extra: extras };
+    setSavingThresholds(Boolean(thresholds));
+    setSavingConfig(Object.keys(config).length > 0);
+    try {
+      if (thresholds) {
+        await saveThresholds(thresholds);
+        setSavedThresholds(JSON.stringify([thresholds.dangerThreshold, thresholds.extremeThreshold, thresholds.predictionInterval, thresholds.samplingInterval]));
+        setThresholdsDirty(false);
+      }
+      if (Object.keys(config).length) {
+        await saveSettings(config);
+        if (notificationsDirty) setSavedNotifications(JSON.stringify(notificationDraft));
+        if (recipientsDirty) { setExtraRecipients(extras); setSavedRecipients(JSON.stringify(extras)); }
+      }
+    } catch (error) {
+      if (error instanceof AuthError) expireSession();
+      throw error;
+    } finally {
+      setSavingThresholds(false);
+      setSavingConfig(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -141,33 +200,16 @@ export default function Settings() {
 
   async function handleSaveThresholds() {
     if (!thresholdsHydrated || settingsStatus !== 'ready' || savingThresholds) return;
-    const danger = Number(dangerTh);
-    const extreme = Number(extremeTh);
-
-    const fields = [[dangerTh, 20, 70, 'Danger threshold'], [extremeTh, 20, 80, 'Extreme threshold'],
-      [predInterval, 1, 240, 'Forecast horizon'], [sampInterval, 5, 3600, 'Sampling interval']];
-    for (const [value, min, max, label] of fields) {
-      if (String(value).trim() === '' || !Number.isFinite(Number(value)) || Number(value) < min || Number(value) > max) {
-        showToast(`${label} must be between ${min} and ${max}`);
-        return;
-      }
-    }
-    if (!Number.isInteger(Number(sampInterval))) { showToast('Sampling interval must be a whole number of seconds'); return; }
-
-    if (extreme <= danger) {
-      showToast('Extreme threshold must be higher than danger threshold');
-      return;
-    }
+    let draft;
+    try { draft = monitoringDraft(dangerTh, extremeTh, predInterval, sampInterval); }
+    catch (error) { showToast(error.message); return; }
+    const { dangerThreshold: danger, extremeThreshold: extreme } = draft;
 
     if (!await confirm({ title: 'Save monitoring settings?', message: `Danger alarm: ${danger} °C heat index\nExtreme alarm: ${extreme} °C heat index\nForecast horizon: ${predInterval} minutes\nSampling interval: ${sampInterval} seconds\n\nThe LED turns on at the danger threshold; the buzzer sounds intermittently at the extreme threshold. Devices receive new commands on their next successful report.`, confirmLabel: 'Save changes' })) return;
     setSavingThresholds(true);
     try {
-      await saveThresholds({
-        dangerThreshold: danger,
-        extremeThreshold: extreme,
-        predictionInterval: Number(predInterval),
-        samplingInterval: Number(sampInterval)
-      });
+      await saveThresholds(draft);
+      setSavedThresholds(JSON.stringify([draft.dangerThreshold, draft.extremeThreshold, draft.predictionInterval, draft.samplingInterval]));
       setThresholdsDirty(false);
       showToast('Monitoring settings saved. Devices update on their next successful report.');
     } catch (err) {
@@ -288,6 +330,7 @@ export default function Settings() {
       // rather than leaving stale (possibly real) addresses sitting
       // inertly on disk.
       await saveSettings({ recipients: { admin: false, facilities: false, nurse: false, extra: extras } });
+      setExtraRecipients(extras);
       setSavedRecipients(JSON.stringify(extras));
       showToast('Email recipients saved successfully');
     } catch (err) {

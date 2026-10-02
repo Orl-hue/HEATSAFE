@@ -18,6 +18,8 @@
 .confirmation-notice > span { display: flex; margin-top: 2px; color: var(--accent); }
 .confirmation-notice svg { width: 17px; height: 17px; }
 .confirmation-notice p { font-size: 12px; color: var(--text); }
+.confirmation-dialog .confirmation-error { margin-top: 16px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--danger) 8%, transparent); color: var(--text); font-size: 12px; }
+.confirmation-actions .tb-btn:disabled { cursor: wait; }
 .confirmation-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .confirmation-actions .tb-btn { justify-content: center; min-height: 44px; padding: 11px 18px; border: 1px solid transparent; border-radius: 10px; white-space: normal; font-size: 13px; transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease, border-color 160ms ease; }
 .confirmation-actions .tb-btn.ghost { background: var(--card-2); color: var(--text-dim); border-color: var(--border-strong); }

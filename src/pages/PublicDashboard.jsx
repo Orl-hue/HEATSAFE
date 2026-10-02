@@ -13,6 +13,10 @@ const environmentMetrics = ['temperature', 'humidity'];
 const pht = (date, options) => new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', ...options }).format(date);
 const navItems = [['overview', 'dashboard', 'Dashboard'], ['monitoring', 'live', 'Live monitoring'], ['history', 'chart', 'History'], ['about', 'nodes', 'About HEATSAFE']];
 const sectionIds = ['overview', 'monitoring', 'status', 'history', 'about'];
+const sectionScrollTop = section => Math.max(0, Math.min(
+  window.scrollY + section.getBoundingClientRect().top - (document.querySelector('.hs-header')?.getBoundingClientRect().height || 0) - 16,
+  document.documentElement.scrollHeight - window.innerHeight
+));
 
 function AnimatedValue({ value }) {
   const reduced = useReducedMotion();
@@ -61,6 +65,8 @@ export default function PublicDashboard() {
   const [active, setActive] = useState('overview');
   const [menu, setMenu] = useState(false);
   const [showTable, setShowTable] = useState(false);
+  const navigationTarget = useRef(null);
+  const navigationFrame = useRef(null);
   const reduced = useReducedMotion();
   const data = usePublicMonitoring(demo, selected);
   const demoEpoch = Math.floor(data.now / 10000) * 10000;
@@ -84,6 +90,22 @@ export default function PublicDashboard() {
     let frame;
     const update = () => {
       frame = null;
+      const destination = navigationTarget.current;
+      if (destination && (destination.top === null || Math.abs(window.scrollY - destination.top) <= 2)) {
+        // Keep an explicit tap selected while content or viewport layout settles.
+        // A real scroll away from the destination releases this selection.
+        if (destination.top !== null) {
+          const section = document.getElementById(destination.id);
+          const top = section ? sectionScrollTop(section) : destination.top;
+          if (Math.abs(top - destination.top) > 2) {
+            destination.top = top;
+            window.scrollTo({ top, behavior: 'instant' });
+          }
+        }
+        setActive(destination.id);
+        return;
+      }
+      navigationTarget.current = null;
       // Select the last section above the reading line, including Station status.
       // Looking at every section avoids competing updates from overlapping regions.
       const line = (document.querySelector('.hs-header')?.getBoundingClientRect().bottom || 0) + 40;
@@ -96,17 +118,31 @@ export default function PublicDashboard() {
       setActive(next);
     };
     const schedule = () => { if (frame == null) frame = requestAnimationFrame(update); };
+    const release = () => { navigationTarget.current = null; schedule(); };
+    const scrollKey = event => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)
+        && !event.target.closest('input, select, textarea, [contenteditable="true"]')) release();
+    };
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
+    window.addEventListener('wheel', release, { passive: true });
+    window.addEventListener('touchmove', release, { passive: true });
+    window.addEventListener('keydown', scrollKey);
+    window.addEventListener('hashchange', release);
     const observer = new ResizeObserver(schedule);
     const main = document.getElementById('public-content');
     if (main) observer.observe(main);
     schedule();
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(navigationFrame.current);
       observer.disconnect();
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
+      window.removeEventListener('wheel', release);
+      window.removeEventListener('touchmove', release);
+      window.removeEventListener('keydown', scrollKey);
+      window.removeEventListener('hashchange', release);
     };
   }, []);
   useEffect(() => {
@@ -114,7 +150,24 @@ export default function PublicDashboard() {
     const escape = event => { if (event.key === 'Escape') { setMenu(false); document.getElementById('hs-menu-toggle')?.focus(); } };
     window.addEventListener('keydown', escape); return () => window.removeEventListener('keydown', escape);
   }, [menu]);
-  function navigate(id) { setActive(id); setMenu(false); }
+  function navigate(event, id) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const section = document.getElementById(id);
+    if (!section) return;
+    event.preventDefault();
+    setActive(id);
+    setMenu(false);
+    navigationTarget.current = { id, top: null };
+    cancelAnimationFrame(navigationFrame.current);
+    // Align after React closes the menu, using the actual sticky header height.
+    navigationFrame.current = requestAnimationFrame(() => {
+      if (!section.isConnected) return;
+      const top = sectionScrollTop(section);
+      navigationTarget.current = { id, top };
+      if (window.location.hash !== `#${id}`) window.history.pushState(window.history.state, '', `#${id}`);
+      window.scrollTo({ top, behavior: 'instant' });
+    });
+  }
   function toggleDemo() {
     setDemo(value => !value); setSelected(0);
     const url = new URL(window.location.href);
@@ -128,10 +181,10 @@ export default function PublicDashboard() {
     <a className="skip-link" href="#public-content">Skip to main content</a>
     <div className="hs-ambience" aria-hidden="true"><div className="hs-thermal-rings" /><i /><i /><i /><i /></div>
     <header className="hs-header"><div className="hs-header-inner">
-      <a className="hs-brand" href="#overview" aria-label="HEATSAFE home"><BrandLogo compact decorative /><span>HEAT<span>SAFE</span><small>ENVIRONMENTAL INTELLIGENCE</small></span></a>
-      <nav className="hs-desktop-nav" aria-label="Primary navigation">{navItems.map(([id, , label]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined}>{label}</a>)}</nav>
+      <a className="hs-brand" href="#overview" onClick={event => navigate(event, 'overview')} aria-label="HEATSAFE home"><BrandLogo compact decorative /><span>HEAT<span>SAFE</span><small>ENVIRONMENTAL INTELLIGENCE</small></span></a>
+      <nav className="hs-desktop-nav" aria-label="Primary navigation">{navItems.map(([id, , label]) => <a key={id} href={`#${id}`} onClick={event => navigate(event, id)} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined}>{label}</a>)}</nav>
       <div className="hs-header-actions"><span className={`hs-status hs-${statusTone}`} role="status"><i />{status}</span><a className="hs-admin" href="/admin" aria-label="Administrator sign in"><Icon name="user" /></a><button className="hs-menu-toggle" id="hs-menu-toggle" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="hs-mobile-menu" onClick={() => setMenu(!menu)}><span className="hs-menu-icon" aria-hidden="true"><i /><i /><i /></span></button></div>
-    </div>{menu && <nav id="hs-mobile-menu" className="hs-mobile-menu" aria-label="Mobile navigation">{navItems.map(([id, icon, label]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)} aria-current={active === id ? 'location' : undefined}><Icon name={icon} />{label}</a>)}<a href="/admin"><Icon name="user" />Administrator sign in</a></nav>}</header>
+    </div>{menu && <nav id="hs-mobile-menu" className="hs-mobile-menu" aria-label="Mobile navigation">{navItems.map(([id, icon, label]) => <a key={id} href={`#${id}`} onClick={event => navigate(event, id)} aria-current={active === id ? 'location' : undefined}><Icon name={icon} />{label}</a>)}<a href="/admin"><Icon name="user" />Administrator sign in</a></nav>}</header>
 
     <main id="public-content" className="hs-main" tabIndex={-1}>
       <section id="overview" className="hs-intro">
@@ -176,8 +229,8 @@ export default function PublicDashboard() {
         <article className="hs-condition" style={{ '--risk-color': category.color }} aria-labelledby="hs-condition-title"><div className="hs-condition-icon"><Icon name={current ? 'sun' : 'wifi'} /></div><div><p className="hs-eyebrow">YOUR ENVIRONMENT, AT A GLANCE</p><h2 id="hs-condition-title">{current ? `${category.label}. Stay aware.` : 'Ready when your sensor is.'}</h2><p>{current ? category.desc : 'Your dashboard is ready. Current conditions will appear as soon as a monitoring station sends a fresh reading.'}</p><div className="hs-condition-note"><Icon name={current ? 'droplet' : 'live'} /><span>{current ? category.action : 'Explore demo mode to preview the complete experience.'}</span></div></div></article>
         <article id="about" className="hs-card hs-about"><div className="hs-about-title"><span className="hs-icon-tile"><Icon name="nodes" /></span><h2>Small sensors. Meaningful insights.</h2></div><p>HEATSAFE brings local environmental conditions into focus, helping our community make more informed decisions.</p><div className="hs-architecture"><span>BME280</span><Icon name="arrowright" /><span>ESP32</span><Icon name="arrowright" /><span>Supabase</span><Icon name="arrowright" /><span>You</span></div><div className="hs-about-footer"><span><i />Built for a more aware community</span><a href="/admin">Manage system <Icon name="arrowright" /></a></div></article>
       </section>
-      <footer className="hs-footer"><a href="#overview" className="hs-footer-brand">HEAT<span>SAFE</span><small>Feel informed. Stay safe.</small></a><p>Local sensor observations · For environmental awareness</p><span>Designed to keep you informed <span className="hs-footer-dot">●</span></span></footer>
+      <footer className="hs-footer"><a href="#overview" onClick={event => navigate(event, 'overview')} className="hs-footer-brand">HEAT<span>SAFE</span><small>Feel informed. Stay safe.</small></a><p>Local sensor observations · For environmental awareness</p><span>Designed to keep you informed <span className="hs-footer-dot">●</span></span></footer>
     </main>
-    <nav className="hs-bottom-nav" aria-label="Quick navigation">{[['overview', 'dashboard', 'Dashboard'], ['history', 'chart', 'History'], ['status', 'wifi', 'Status'], ['about', 'nodes', 'About']].map(([id, icon, label]) => <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined} onClick={() => navigate(id)}><Icon name={icon} />{label}</a>)}</nav>
+    <nav className="hs-bottom-nav" aria-label="Quick navigation">{[['overview', 'dashboard', 'Dashboard'], ['history', 'chart', 'History'], ['status', 'wifi', 'Status'], ['about', 'nodes', 'About']].map(([id, icon, label]) => <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined} onClick={event => navigate(event, id)}><Icon name={icon} />{label}</a>)}</nav>
   </div>;
 }

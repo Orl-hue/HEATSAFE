@@ -5,6 +5,7 @@ import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useToast } from '../hooks/useToast.jsx';
 import { useConfirm } from '../hooks/useConfirm.jsx';
+import { useNavigationGuard } from '../hooks/useNavigationGuard.jsx';
 
 export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }) {
   const { date, time } = useClock();
@@ -12,6 +13,7 @@ export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }
   const { username, role, logout, idleExpiresAt } = useAuth();
   const showToast = useToast();
   const confirm = useConfirm();
+  const { getDrafts, saveDrafts } = useNavigationGuard();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -79,9 +81,25 @@ export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }
       <button className="icon-btn nav-action theme-toggle" data-tooltip={`${theme === 'light' ? 'Dark' : 'Light'} theme`} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title="Change theme" onClick={onToggleTheme}><Icon key={theme} className="theme-toggle-icon" name={theme === 'light' ? 'moon' : 'sun'} /></button>
       <button className="staff-identity" aria-current={currentPage === 'settings' ? 'page' : undefined} onClick={() => onNavigate('settings')} aria-label={`Account settings for ${username}, ${role}`}><strong>{username}</strong><span>{role}</span></button>
       <button className="icon-btn nav-action" data-nav-icon="logout" data-tooltip={loggingOut ? 'Signing out…' : 'Log out'} title="Log out of all your sessions" aria-label="Log out" aria-busy={loggingOut} disabled={loggingOut} onClick={async () => {
-        if (loggingOut || !await confirm({ title: 'Log out?', message: 'This will sign you out of all your HEATSAFE sessions.', detail: 'Unsaved changes on this page will be lost.', confirmLabel: 'Log out', variant: 'logout' })) return;
+        if (loggingOut) return;
+        const drafts = getDrafts();
+        const review = drafts.find(draft => draft.reviewReason || !draft.save);
+        const pendingSave = drafts.some(draft => draft.busy);
+        const choice = await confirm(drafts.length ? {
+          title: pendingSave ? 'An operation is still in progress' : 'Save changes before logging out?', variant: 'logout',
+          message: pendingSave ? 'Wait for the current operation to finish before logging out.' : `You have unsaved changes: ${drafts.map(draft => draft.label || 'Settings').join(', ')}.`,
+          detail: review?.reviewReason || 'Save your changes before signing out, or choose to log out without saving.',
+          actions: pendingSave ? [{ label: 'Cancel', value: false, ghost: true }] : [
+            { label: 'Cancel', value: false, ghost: true },
+            { label: 'Log out without saving', value: 'discard', ghost: true },
+            review ? { label: 'Review changes', value: 'review', icon: 'arrowright' }
+              : { label: 'Save and log out', value: 'saved', onSelect: saveDrafts, busyLabel: 'Saving changes…', icon: 'logout' }
+          ]
+        } : { title: 'Log out?', message: 'This will sign you out of all your HEATSAFE sessions.', confirmLabel: 'Log out', variant: 'logout' });
+        if (!choice) return;
+        if (choice === 'review') { onNavigate(currentPage); return; }
         setLoggingOut(true);
-        try { await logout(); } catch (error) { showToast(error.message); }
+        try { await logout(); showToast(choice === 'saved' ? 'Changes saved. Signed out of all HEATSAFE sessions.' : 'Signed out of all HEATSAFE sessions.'); } catch (error) { showToast(error.message); }
         finally { setLoggingOut(false); }
       }}>{loggingOut ? <span className="nav-spinner" aria-hidden="true" /> : <Icon name="logout" />}</button>
     </div>

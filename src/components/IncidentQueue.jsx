@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { operationsRequest } from '../lib/api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useConfirm } from '../hooks/useConfirm.jsx';
+import { useUnsavedChanges } from '../hooks/useNavigationGuard.jsx';
 import { filterIncidents, formatPht, summarizeIncidents } from '../lib/operationsUi.mjs';
 
 export default function IncidentQueue() {
@@ -19,6 +20,11 @@ export default function IncidentQueue() {
   const [query, setQuery] = useState('');
   const [lastChecked, setLastChecked] = useState(null);
   const version = useRef(0);
+  useUnsavedChanges(Object.values(notes).some(Boolean) || busy, {
+    label: 'Incident action notes',
+    busy,
+    reviewReason: busy ? 'Wait for the incident update to finish before logging out.' : 'Record or clear the incident action notes before logging out.'
+  });
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
