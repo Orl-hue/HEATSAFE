@@ -6,9 +6,9 @@ const root = path.join(__dirname, '..');
 
 test('container build includes the approved logo before compiling the frontend', () => {
   const dockerfile = fs.readFileSync(path.join(root, 'Dockerfile'), 'utf8');
-  const logo = 'assets/branding/heatsafe-logo-concept-v2.png';
+  const logo = 'assets/branding/heatsafe-logo.webp';
   assert.ok(fs.existsSync(path.join(root, logo)));
-  const copyAt = dockerfile.indexOf(`COPY ${logo} ./assets/branding/heatsafe-logo-concept-v2.png`);
+  const copyAt = dockerfile.indexOf(`COPY ${logo} ./assets/branding/heatsafe-logo.webp`);
   assert.ok(copyAt >= 0 && copyAt < dockerfile.indexOf('RUN npm run build'));
 });
 

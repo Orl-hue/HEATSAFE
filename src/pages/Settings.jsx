@@ -6,6 +6,8 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import { useConfirm } from '../hooks/useConfirm.jsx';
 import { fetchSettings, saveSettings, sendTestEmail, changePassword, AuthError } from '../lib/api.js';
 import { MobileInstallPanel } from '../components/MobileFeatures.jsx';
+import { useUnsavedChanges } from '../hooks/useNavigationGuard.jsx';
+import { samplingStatus, formatPht } from '../lib/operationsUi.mjs';
 
 function Switch({ on, onToggle, disabled = false, label = 'Toggle setting' }) {
   return (
@@ -25,7 +27,7 @@ function Switch({ on, onToggle, disabled = false, label = 'Toggle setting' }) {
 export default function Settings() {
   const showToast = useToast();
   const confirm = useConfirm();
-  const { settings, settingsStatus, refresh, saveThresholds } = useHeatsafe();
+  const { settings, settingsStatus, refresh, saveThresholds, nodes, maintenance } = useHeatsafe();
   const { username, role, expireSession } = useAuth();
   const reportError = (error, fallback) => {
     if (error instanceof AuthError) expireSession();
@@ -77,6 +79,12 @@ export default function Settings() {
   const [configStatus, setConfigStatus] = useState('loading');
   const [configAttempt, setConfigAttempt] = useState(0);
   const [configError, setConfigError] = useState('');
+  const [savedNotifications, setSavedNotifications] = useState(null);
+  const [savedRecipients, setSavedRecipients] = useState(null);
+  const notificationDraft = [notifDanger, notifExtreme, notifLowBattery, notifOffline];
+  const notificationsDirty = savedNotifications !== null && JSON.stringify(notificationDraft) !== savedNotifications;
+  const recipientsDirty = savedRecipients !== null && JSON.stringify(extraRecipients) !== savedRecipients;
+  useUnsavedChanges(thresholdsDirty || notificationsDirty || recipientsDirty || Boolean(extraEmail || currentPassword || newPassword || confirmPassword) || savingThresholds || savingConfig || changingPassword);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +103,7 @@ export default function Settings() {
           setNotifExtreme(Boolean(n.extremeAlerts));
           setNotifLowBattery(Boolean(n.deviceLowBatteryAlerts));
           setNotifOffline(Boolean(n.deviceOfflineAlerts));
+          setSavedNotifications(JSON.stringify([n.dangerAlerts, n.extremeAlerts, n.deviceLowBatteryAlerts, n.deviceOfflineAlerts]));
         }
         if (data.recipients) {
           const r = data.recipients;
@@ -114,6 +123,7 @@ export default function Settings() {
               })
               .filter(Boolean);
             setExtraRecipients(normalized);
+            setSavedRecipients(JSON.stringify(normalized));
           }
           setRecipientsHydrated(true);
         }
@@ -175,6 +185,7 @@ export default function Settings() {
     try {
       await saveSettings({ notifications: { dangerAlerts: notifDanger, extremeAlerts: notifExtreme, predictionAlerts: false,
         deviceLowBatteryAlerts: notifLowBattery, deviceOfflineAlerts: notifOffline } });
+      setSavedNotifications(JSON.stringify(notificationDraft));
       showToast('Notification settings saved successfully');
     } catch (err) {
       console.warn(err);
@@ -277,6 +288,7 @@ export default function Settings() {
       // rather than leaving stale (possibly real) addresses sitting
       // inertly on disk.
       await saveSettings({ recipients: { admin: false, facilities: false, nurse: false, extra: extras } });
+      setSavedRecipients(JSON.stringify(extras));
       showToast('Email recipients saved successfully');
     } catch (err) {
       console.warn(err);
@@ -305,13 +317,13 @@ export default function Settings() {
           <fieldset className="settings-fields" hidden={!thresholdsHydrated} disabled={settingsStatus !== 'ready' || savingThresholds}>
           <div className="settings-card-body">
             <div className="field">
-              <label htmlFor="danger-threshold">Local danger alarm threshold <span className="range-val">{dangerTh} °C</span></label>
+              <label htmlFor="danger-threshold">Danger alarm — heat index <span className="range-val">{dangerTh} °C</span></label>
               <p className="field-hint">Alarm thresholds use heat index. At the danger threshold the LED turns on; at the extreme threshold the buzzer also sounds intermittently. Commands update on each device's next successful report. PAGASA risk categories stay fixed.</p>
               <input id="danger-threshold" type="range" min="20" max="70" step="0.1" value={dangerTh} onChange={(e) => { setThresholdsDirty(true); setDangerTh(e.target.value); }} />
               <input aria-label="Danger threshold in degrees Celsius" type="number" min="20" max="70" step="any" value={dangerTh} onChange={(e) => { setThresholdsDirty(true); setDangerTh(e.target.value); }} />
             </div>
             <div className="field">
-              <label htmlFor="extreme-threshold">Local extreme alarm threshold <span className="range-val">{extremeTh} °C</span></label>
+              <label htmlFor="extreme-threshold">Extreme alarm — heat index <span className="range-val">{extremeTh} °C</span></label>
               <input id="extreme-threshold" type="range" min="20" max="80" step="0.1" value={extremeTh} onChange={(e) => { setThresholdsDirty(true); setExtremeTh(e.target.value); }} />
               <input aria-label="Extreme threshold in degrees Celsius" type="number" min="20" max="80" step="any" value={extremeTh} onChange={(e) => { setThresholdsDirty(true); setExtremeTh(e.target.value); }} />
             </div>
@@ -333,6 +345,13 @@ export default function Settings() {
             </button>
           </div>
           </fieldset>
+          <details className="device-setting-status">
+            <summary>Saved settings and device confirmation</summary>
+            <p>Saved danger: {settings.dangerThreshold} °C heat index; extreme: {settings.extremeThreshold} °C heat index. Forecast: {settings.predictionInterval} minutes ahead. Sampling: {settings.samplingInterval} seconds.</p>
+            {!nodes.length && <p>No device has reported yet.</p>}
+            {nodes.map(node => <p key={node.id}><strong>{node.name} ({node.id})</strong><br />{samplingStatus(node, settings.samplingInterval)}<br />Last report: {formatPht(node.lastSeen)}. {Number.isInteger(node.appliedSamplingIntervalSeconds) ? 'Sampling confirmation was reported at this time.' : 'Device has not confirmed a sampling interval.'}</p>)}
+            <p>Alarm commands use the saved thresholds on each report. Sampling confirmation does not verify physical LED or buzzer operation.</p>
+          </details>
         </div>
 
         <div className="card settings-group">
@@ -379,6 +398,7 @@ export default function Settings() {
             </div>
           </div>
           <div className="settings-footer">
+            {recipientsDirty && <span role="status">Unsaved recipient changes</span>}
             <button className="tb-btn" onClick={handleSaveRecipients}><Icon name="check" />Save recipients</button>
           </div>
           </fieldset>
@@ -386,21 +406,20 @@ export default function Settings() {
 
         <div className="card settings-group">
           <h3>Notifications</h3>
+          <p role="status" className="stat-sub">{maintenance?.schedulerRecent ? 'Background scheduler recently checked in.' : 'Background scheduler is unconfirmed or overdue. Timely offline emails cannot be confirmed.'} Last scheduled check: {formatPht(maintenance?.schedulerLastSeenAt)}. Last maintenance check: {formatPht(maintenance?.lastCheckAt)}.</p>
           <fieldset className="settings-fields" hidden={!recipientsHydrated} disabled={configStatus !== 'ready' || savingConfig}>
           <div className="settings-card-body">
             <div className="toggle-list">
               <div className="switch-row"><span>Danger alerts</span><Switch label="Danger email alerts" on={notifDanger} onToggle={() => setNotifDanger(v => !v)} /></div>
               <div className="switch-row"><span>Extreme danger alerts</span><Switch label="Extreme danger email alerts" on={notifExtreme} onToggle={() => setNotifExtreme(v => !v)} /></div>
-              <div className="switch-row">
-                <span>Prediction alerts <small style={{ color: 'var(--text-faint)' }}>(disabled until validated)</small></span>
-                <Switch label="Prediction alerts — unavailable until validated" on={false} disabled />
-              </div>
+              <p className="stat-sub">Prediction emails are unavailable until forecast validation is complete.</p>
               <div className="switch-row"><span>Low battery maintenance emails</span><Switch label="Low battery maintenance emails" on={notifLowBattery} onToggle={() => setNotifLowBattery(v => !v)} /></div>
               <div className="switch-row"><span>Offline node maintenance emails</span><Switch label="Offline node maintenance emails" on={notifOffline} onToggle={() => setNotifOffline(v => !v)} /></div>
             </div>
-            <p className="stat-sub">Off by default. Enable only after approving recipients and the response procedure. Battery warning: 20% or below, reset above 25%. Offline: no fresh contact for at least 3 minutes or 3 sampling intervals. One queued notice per episode; checked every 30 seconds. These notices do not assess heat risk or contact a supervisor automatically.</p>
+            <p className="stat-sub">Maintenance emails are off by default. Battery warning: 20% or below, reset above 25%. Offline: no fresh contact for at least 3 minutes or 3 sampling intervals. One notice is queued per episode. Delivery depends on a running background scheduler and the email service; dashboard polling alone cannot guarantee timely offline notices.</p>
           </div>
           <div className="settings-footer">
+            {notificationsDirty && <span role="status">Unsaved notification changes</span>}
             <button className="tb-btn" onClick={handleSaveNotifications}><Icon name="check" />Save notification settings</button>
             <button className="tb-btn ghost" onClick={handleSendTestEmail} disabled={sendingTest || configStatus !== 'ready'}>
               <Icon name="mail" />{sendingTest ? 'Sending…' : 'Send test email'}

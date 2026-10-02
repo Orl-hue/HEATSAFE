@@ -1,5 +1,5 @@
 import React from 'react';
-import logo from '../../assets/branding/heatsafe-logo-concept-v2.png';
+import logo from '../../assets/branding/heatsafe-logo.webp';
 import './BrandLogo.css';
 
 // Display the approved artwork directly. The viewBox only trims its empty

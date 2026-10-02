@@ -11,6 +11,15 @@ export function windowReadings(readings, period, now) {
   }).sort((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt));
 }
 
+export function historyCoverage(readings, period, now) {
+  const rows = windowReadings(readings, period, now);
+  if (!rows.length) return { status: 'unavailable', count: 0, from: null, to: null };
+  const first = Date.parse(rows[0].observedAt), last = Date.parse(rows.at(-1).observedAt);
+  // Coverage means observed timestamps, not an assertion of uninterrupted data.
+  return { status: first > now - PERIODS[period] + 60000 || last < now - 60000 ? 'partial' : 'available',
+    count: rows.length, from: rows[0].observedAt, to: rows.at(-1).observedAt };
+}
+
 export function demoReadings(now) {
   const drift = Math.sin(now / 120000) * .25;
   const rows = Array.from({ length: 673 }, (_, i) => {

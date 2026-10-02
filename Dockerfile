@@ -6,7 +6,7 @@ COPY index.html vite.config.js ./
 COPY src ./src
 COPY public ./public
 COPY shared ./shared
-COPY assets/branding/heatsafe-logo-concept-v2.png ./assets/branding/heatsafe-logo-concept-v2.png
+COPY assets/branding/heatsafe-logo.webp ./assets/branding/heatsafe-logo.webp
 RUN npm run build
 
 FROM node:22-alpine AS runtime

@@ -25,10 +25,10 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         const isWrite = route.request().method() !== 'GET';
         if (isWrite) writes.push(url.pathname);
         let body = {}, status = 200;
-        if (url.pathname === '/api/me') body = { authenticated, ...(authenticated ? { username: 'loading-fixture', role: 'viewer' } : {}) };
+        if (url.pathname === '/api/me') body = { authenticated, ...(authenticated ? { username: 'loading-fixture', role: 'administrator' } : {}) };
         if (url.pathname === '/api/login') {
           if (!validLogin) { status = 401; body = { error: 'Mocked invalid credentials' }; }
-          else { authenticated = true; body = { ok: true, username: 'loading-fixture', role: 'viewer' }; }
+          else { authenticated = true; body = { ok: true, username: 'loading-fixture', role: 'administrator' }; }
         }
         if (url.pathname === '/api/logout') { authenticated = false; body = { ok: true }; }
         if (url.pathname === '/api/state') {
@@ -41,8 +41,8 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       });
       const page = await context.newPage();
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto(base);
-      await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+      await page.goto(`${base}/admin`);
+      await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
       await page.getByLabel('Username', { exact: true }).fill('loading-fixture');
       await page.getByLabel('Password', { exact: true }).fill('mock-only-password');
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -53,7 +53,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       const loader = page.getByRole('heading', { name: 'Opening your dashboard…', exact: true });
       const nav = page.getByRole('navigation', { name: 'Primary navigation' });
       if (scenario === 'expired') {
-        await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
         assert.equal(await nav.count(), 0);
         assert.equal(await loader.count(), 0);
         assert.ok(!writes.includes('/api/logout'), 'server expiry clears local access without revoking other sessions');
@@ -74,11 +74,11 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         assert.equal(await page.locator('.loading-spinner').evaluate(el => getComputedStyle(el).animationName), 'none');
         await page.screenshot({ path: '.tmp-ui-results/post-login-loading-mobile.png', fullPage: true });
         release();
-        await nav.waitFor();
+        await page.locator('#primary-navigation').waitFor({ state: 'attached' });
         await page.getByRole('heading', { name: 'Waiting for sensor telemetry', exact: true }).waitFor();
         assert.equal(await loader.count(), 0, 'no sensor is not a dashboard-loading failure');
         // Background polls must preserve the page, rather than showing the splash again.
-        await nav.getByRole('button', { name: 'Live monitoring', exact: true }).click();
+        await page.getByRole('navigation', { name: 'Mobile quick navigation' }).getByRole('button', { name: 'Live', exact: true }).click();
         mode = 'error';
         await page.waitForResponse(r => new URL(r.url()).pathname === '/api/state' && r.status() === 503);
         assert.equal(await page.getByRole('heading', { name: 'Live monitoring', exact: true }).isVisible(), true);

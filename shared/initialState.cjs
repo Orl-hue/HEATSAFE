@@ -8,7 +8,7 @@ function createInitialState(modelVersion = null) {
       time: '+30 min', method: 'Time-aware node trend + NWS heat-index equation', modelVersion, observations: [] },
     nodes: [], alerts: [], notificationLog: [], nodeHistory: {},
     history: { sampledAt: [], temperature: [], humidity: [], pressure: [], heatIndex: [], signal: [], solar: [], maxSamples: 720 },
-    settings: { dangerThreshold: 42, extremeThreshold: 52, predictionInterval: 30, samplingInterval: 60, realtimeSync: true, offlineCaching: true },
+    settings: { dangerThreshold: 42, extremeThreshold: 52, predictionInterval: 30, samplingInterval: 60 },
     connection: { status: 'offline', lastSync: 'Waiting for telemetry', lastTelemetryAt: null },
   };
 }

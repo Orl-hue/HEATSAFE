@@ -23,6 +23,7 @@ function hydrate(prev, payload) {
     next.notifications = { ...(prev.notifications || {}), ...payload.notifications };
   }
   if (payload.connection) next.connection = { ...prev.connection, ...payload.connection };
+  if (payload.maintenance) next.maintenance = { ...payload.maintenance };
   if (payload.history && typeof payload.history === 'object') {
     next.history = {
       ...prev.history,

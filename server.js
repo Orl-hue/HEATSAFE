@@ -147,7 +147,7 @@ function loadStateFile() {
 
       settings: {
         ...initialState.settings,
-        ...(parsed.settings || {})
+        ...Object.fromEntries(Object.keys(initialState.settings).filter(key => Object.hasOwn(parsed.settings || {}, key)).map(key => [key, parsed.settings[key]]))
       },
 
       connection: {
@@ -526,7 +526,7 @@ async function handleRequest(req, res) {
           res.writeHead(401, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
           return res.end(JSON.stringify({ error: 'Unauthorized' }));
         }
-        await maintenance();
+        await maintenance(true);
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         return res.end(JSON.stringify({ ok: true }));
       }
@@ -620,14 +620,20 @@ async function initializeStorage() {
   }
 }
 
-async function maintenance() {
+async function maintenance(scheduled = false) {
   await runOperational(async () => {
+    if (scheduled) state.schedulerAt = Date.now();
     // Shared timestamp prevents concurrent warm instances from dispatching on
     // every poll. A rollback also rolls back the lease, allowing a later retry.
-    if (serverless && Date.now() - (state.maintenanceAt || 0) < 60000) return;
+    if (serverless && Date.now() - (state.maintenanceAt || 0) < 60000) {
+      if (scheduled) saveStateFile();
+      return;
+    }
     monitorDeviceHealth(state, config);
     await processOutbox(() => config, recordNotification, undefined, Date.now(), job => isHealthJobCurrent(job, state), serverless ? 1 : Infinity);
-    if (serverless) { state.maintenanceAt = Date.now(); saveStateFile(); }
+    state.maintenanceAt = Date.now();
+    if (!serverless) state.schedulerAt = Date.now();
+    saveStateFile();
   });
 }
 

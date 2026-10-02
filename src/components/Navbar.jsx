@@ -8,9 +8,7 @@ import { useConfirm } from '../hooks/useConfirm.jsx';
 
 export default function Navbar({ onNavigate, theme, onToggleTheme }) {
   const { date, time } = useClock();
-  const { nodes, connection, startupError } = useHeatsafe();
-  const apiUnavailable = startupError || connection.lastSync === 'offline';
-  const sensorStatus = apiUnavailable ? 'API unavailable' : connection.status === 'online' ? 'Sensors live' : nodes.length ? 'Sensors offline' : 'Awaiting sensor';
+  const { nodes } = useHeatsafe();
   const { username, role, logout, idleExpiresAt } = useAuth();
   const showToast = useToast();
   const confirm = useConfirm();
@@ -43,7 +41,6 @@ export default function Navbar({ onNavigate, theme, onToggleTheme }) {
     </div>
     <div className="nav-right">
       <a className="tb-btn ghost" href="/">Public view</a>
-      <span className={`status-tag ${connection.status === 'online' && !apiUnavailable ? 'positive' : 'muted'}`} aria-label={`Monitoring status: ${sensorStatus}`}><span className="status-dot" aria-hidden="true" />{sensorStatus}</span>
       <button className="icon-btn" aria-label="Open incident queue" title="Open incident queue" onClick={() => onNavigate('alerts')}><Icon name="bell" /></button>
       <button className="icon-btn" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title="Change theme" onClick={onToggleTheme}><Icon name={theme === 'light' ? 'moon' : 'sun'} /></button>
       <button className="staff-identity" onClick={() => onNavigate('settings')} aria-label={`Account settings for ${username}, ${role}`}><strong>{username}</strong><span>{role}</span></button>

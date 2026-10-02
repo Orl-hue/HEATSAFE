@@ -17,7 +17,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         if (!url.pathname.startsWith('/api/')) return route.continue();
         if (route.request().method() !== 'GET') writes.push(url.pathname);
         let status = 200, body = {};
-        if (url.pathname === '/api/me') body = { authenticated: true, username: 'session-fixture', role: 'viewer', idleExpiresAt: Date.now() + 6000 };
+        if (url.pathname === '/api/me') body = { authenticated: true, username: 'session-fixture', role: 'administrator', idleExpiresAt: Date.now() + 6000 };
         if (url.pathname === '/api/state') { polls++; body = createInitialState(); }
         if (url.pathname === '/api/session/activity') {
           renewals++;
@@ -29,8 +29,8 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       });
       const page = await context.newPage();
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto(base);
-      const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+      await page.goto(`${base}/admin`);
+      const nav = page.getByRole('navigation', { name: 'Mobile quick navigation' });
       await nav.waitFor();
       await page.getByRole('status').filter({ hasText: 'Session ending soon' }).waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -39,7 +39,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       assert.equal(renewals, 0);
       if (mode !== 'idle') {
         const renewal = page.waitForResponse(r => new URL(r.url()).pathname === '/api/session/activity');
-        await nav.getByRole('button', { name: 'Live monitoring', exact: true }).click();
+        await nav.getByRole('button', { name: 'Live', exact: true }).click();
         await renewal;
       }
       if (mode === 'renew') {
@@ -48,7 +48,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         assert.equal(renewals, 1, 'no periodic or duplicate activity renewal');
         assert.ok(polls >= 2);
       } else {
-        await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor({ timeout: 10000 });
+        await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor({ timeout: 10000 });
         await page.getByRole('status').filter({ hasText: 'Your session ended' }).waitFor();
         assert.equal(await nav.count(), 0);
         assert.equal(renewals, mode === 'idle' ? 0 : 1);

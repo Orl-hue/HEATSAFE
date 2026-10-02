@@ -25,6 +25,12 @@ import { MobileAppProvider } from './hooks/useMobileApp.jsx';
 import { MobileNavigation, MobileRefresh } from './components/MobileFeatures.jsx';
 import './mobile.css';
 import './workspace-theme.css';
+import { NavigationGuardProvider, useNavigationGuard } from './hooks/useNavigationGuard.jsx';
+
+const readPage = () => {
+  const id = window.location.pathname.split('/')[2] || 'dashboard';
+  return NAV.some(item => item.id === id) ? id : 'dashboard';
+};
 
 function WorkspaceGate() {
   const { initialLoading } = useHeatsafe();
@@ -55,7 +61,12 @@ function PageSwitch({ page, params }) {
 
 function Shell() {
   const { startupError } = useHeatsafe();
-  const [page, setPage] = useState('dashboard');
+  const [page, setPage] = useState(readPage);
+  const { allowLeave } = useNavigationGuard();
+  const historyPosition = useRef(0);
+  const restoringHistory = useRef(false);
+  const guardRef = useRef(allowLeave);
+  guardRef.current = allowLeave;
   const [pageParams, setPageParams] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
   const [allPagesOpen, setAllPagesOpen] = useState(false);
@@ -69,10 +80,33 @@ function Shell() {
   }, [page]);
 
   function navigate(id, params = null) {
+    if (id !== page && !allowLeave()) return;
+    if (id !== page) {
+      historyPosition.current++;
+      window.history.pushState({ heatsafePosition: historyPosition.current }, '', `/admin/${id}`);
+    }
     setAllPagesOpen(false);
     setPage(id);
     setPageParams(params);
+    if (id === page) { contentRef.current?.focus(); window.scrollTo({ top: 0 }); }
   }
+
+  useEffect(() => {
+    window.history.replaceState({ heatsafePosition: 0 }, '', `/admin/${readPage()}`);
+    const pop = event => {
+      if (restoringHistory.current) { restoringHistory.current = false; return; }
+      const next = event.state?.heatsafePosition;
+      if (Number.isInteger(next) && !guardRef.current()) {
+        restoringHistory.current = true;
+        window.history.go(historyPosition.current - next);
+        return;
+      }
+      historyPosition.current = Number.isInteger(next) ? next : 0;
+      setPage(readPage()); setPageParams(null); setAllPagesOpen(false);
+    };
+    window.addEventListener('popstate', pop);
+    return () => window.removeEventListener('popstate', pop);
+  }, []);
 
   function closeAllPages() {
     setAllPagesOpen(false);
@@ -123,7 +157,7 @@ function AuthGate() {
 
   return (
     <MobileAppProvider><HeatsafeProvider>
-      <ConfirmProvider><WorkspaceGate /></ConfirmProvider>
+      <ConfirmProvider><NavigationGuardProvider><WorkspaceGate /></NavigationGuardProvider></ConfirmProvider>
     </HeatsafeProvider></MobileAppProvider>
   );
 }

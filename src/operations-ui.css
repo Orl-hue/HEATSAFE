@@ -128,10 +128,9 @@ summary { cursor: pointer; padding: 8px 0; }
   .nav-clock { flex-basis: 100%; display: flex; justify-content: space-between; gap: 8px; }
   .navbar .nav-right { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; width: 100%; gap: 6px; }
   .navbar .nav-right > .tb-btn { grid-column: 1; justify-self: start; min-height: 44px; padding-inline: 12px; white-space: normal; }
-  .navbar .nav-right > .status-tag { grid-column: 2; }
-  .navbar .nav-right > .icon-btn[aria-label="Open incident queue"] { grid-column: 3; }
-  .navbar .nav-right > .icon-btn[aria-label^="Switch to"] { grid-column: 4; }
-  .navbar .nav-right > .staff-identity { grid-column: 1 / 4; width: 100%; max-width: none; min-width: 0; min-height: 44px; }
+  .navbar .nav-right > .icon-btn[aria-label="Open incident queue"] { grid-column: 2; }
+  .navbar .nav-right > .icon-btn[aria-label^="Switch to"] { grid-column: 3; }
+  .navbar .nav-right > .staff-identity { grid-column: 1 / -1; grid-row: 2; width: 100%; max-width: none; min-width: 0; min-height: 44px; }
   .navbar .nav-right > .icon-btn[aria-label="Log out"] { grid-column: 4; justify-self: end; }
   .staff-identity strong { white-space: nowrap; }
   .weather-trend-card .hist-tabs { flex-wrap: wrap; }

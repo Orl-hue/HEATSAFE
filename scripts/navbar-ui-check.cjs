@@ -38,10 +38,10 @@ const pages = [
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${base}/admin`);
-    const primary = page.getByRole('navigation', { name: 'Primary navigation', exact: true });
+    const primary = page.locator('#primary-navigation');
     const quick = page.getByRole('navigation', { name: 'Mobile quick navigation', exact: true });
     const toggle = page.locator('#all-pages-toggle');
-    await primary.waitFor();
+    await primary.waitFor({ state: 'attached' });
     for (const width of [320, 390, 480, 720, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const [label, heading] of pages) {
@@ -58,7 +58,7 @@ const pages = [
         }
         await primary.getByRole('button', { name: label, exact: true }).click();
         await page.getByRole('heading', { name: heading, exact: true }).waitFor();
-        assert.equal(await primary.getByRole('button', { name: label, exact: true }).getAttribute('aria-current'), 'page');
+        assert.equal(await primary.getByRole('button', { name: label, exact: true, includeHidden: true }).getAttribute('aria-current'), 'page');
         assert.equal(await primary.locator('[aria-current="page"]').count(), 1);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${label} overflow at ${width}`);
         if (width <= 720) assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
@@ -99,6 +99,46 @@ const pages = [
     fs.mkdirSync('.tmp-ui-results', { recursive: true });
     await page.screenshot({ path: '.tmp-ui-results/navbar-all-pages-mobile.png', fullPage: true });
     await toggle.click();
+    await quick.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.waitForURL('**/admin/settings');
+    for (const [label, value] of [['New notification recipient email', 'unsaved@example.invalid'], ['Current password', 'unsaved-password']]) {
+      const field = page.getByLabel(label, { exact: true });
+      await field.fill(value);
+      page.once('dialog', dialog => dialog.dismiss());
+      await quick.getByRole('button', { name: 'Home', exact: true }).click();
+      assert.ok(page.url().endsWith('/admin/settings'));
+      assert.equal(await field.inputValue(), value);
+      await field.fill('');
+    }
+    await page.getByRole('switch', { name: 'Danger email alerts', exact: true }).click();
+    page.once('dialog', dialog => dialog.dismiss());
+    await quick.getByRole('button', { name: 'Home', exact: true }).click();
+    assert.ok(page.url().endsWith('/admin/settings'));
+    await page.getByRole('switch', { name: 'Danger email alerts', exact: true }).click();
+    const threshold = page.getByRole('spinbutton', { name: 'Danger threshold in degrees Celsius', exact: true });
+    await threshold.fill('43');
+    page.once('dialog', dialog => dialog.dismiss());
+    await quick.getByRole('button', { name: 'Live', exact: true }).click();
+    assert.ok(page.url().endsWith('/admin/settings'));
+    assert.equal(await threshold.inputValue(), '43');
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.getByRole('link', { name: 'Public view', exact: true }).click();
+    assert.ok(page.url().endsWith('/admin/settings'));
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.goBack();
+    await page.waitForURL('**/admin/settings');
+    assert.equal(await threshold.inputValue(), '43');
+    page.once('dialog', dialog => dialog.accept());
+    await quick.getByRole('button', { name: 'Live', exact: true }).click();
+    await page.waitForURL('**/admin/live');
+    await page.goBack();
+    await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor();
+    await page.goForward();
+    await page.getByRole('heading', { name: 'Live monitoring', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Switch to light theme', exact: true }).click();
+    await page.reload();
+    await page.getByRole('heading', { name: 'Live monitoring', exact: true }).waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(logoutCalls, 0);

@@ -30,7 +30,8 @@ export default function Live() {
             <div className="card-title">{n.name} <span className="mono" style={{ color: 'var(--text-faint)' }}>{n.id}</span></div>
             <div className="stat-sub">Last received: {timeAgo(n.lastSeen)}{!sourceFresh ? ' · historical reading' : ''}</div>
             {!sourceFresh && <p className="stat-sub">Waiting for fresh telemetry. Current measurements and device state are unavailable.</p>}
-            <div className="live-row"><span className="lbl"><Icon name="thermo" />Temperature</span><span className="val">{temperature}</span></div>
+            <div className="live-row"><span className="lbl"><Icon name="thermo" />Air temperature</span><span className="val">{temperature}</span></div>
+            <div className="live-row"><span className="lbl"><Icon name="thermo" />Heat index (feels like)</span><span className="val">{sourceFresh && Number.isFinite(n.hi) ? `${n.hi} ?C` : "?"}</span></div>
             <div className="live-row"><span className="lbl"><Icon name="droplet" />Humidity</span><span className="val">{humidity}</span></div>
             <div className="live-row"><span className="lbl"><Icon name="battery" />Battery</span><span className="val">{sourceFresh && Number.isFinite(n.batt) && n.batt >= 0 && n.batt <= 100 ? `${n.batt} %` : 'Unknown'}</span></div>
             <div className="live-row"><span className="lbl"><Icon name="sun" />Solar</span><span className="val">{sourceFresh && typeof n.solar === 'boolean' ? (n.solar ? 'Charging' : 'Idle') : 'Unknown'}</span></div>

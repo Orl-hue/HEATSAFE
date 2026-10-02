@@ -10,7 +10,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const state = createInitialState();
-    let config = { notifications: { dangerAlerts: true, extremeAlerts: true }, recipients: { extra: [{ email: 'fixture@example.invalid', enabled: true }] } };
+    let config = { notifications: { dangerAlerts: true, extremeAlerts: true, deviceLowBatteryAlerts: false, deviceOfflineAlerts: false }, recipients: { extra: [{ email: 'fixture@example.invalid', enabled: true }] } };
     const users = [{ username: 'fixture-admin', role: 'administrator', active: true }, { username: 'fixture-staff', role: 'viewer', active: true }];
     const at = new Date().toISOString();
     const incidents = [{ id: 'fixture-incident', nodeId: 'UI-ONLY', nodeName: 'Fixture incident only', level: 'danger', status: 'acknowledged', openedAt: at, acknowledgeBy: at, acknowledgedAt: at, clearedAt: at }];
@@ -35,7 +35,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       }
       if (url.pathname === '/api/settings') {
         if (write && failSettings) { status = 503; body = { error: 'Mocked settings failure' }; }
-        else { if (write) config = { ...config, ...payload }; body = config; }
+        else { if (write) config = { ...config, ...payload }; body = write ? { ok: true, config } : config; }
       }
       if (url.pathname === '/api/users') body = { users };
       if (url.pathname === '/api/audit') body = { events: [] };
@@ -52,7 +52,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(base);
+    await page.goto(`${base}/admin`);
     const nav = page.getByRole('navigation', { name: 'Primary navigation' });
     await nav.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.locator('#danger-threshold').waitFor();
@@ -83,7 +83,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       assert.equal(writes.at(-1).path, endpoint);
     }
     const saveThresholds = page.getByRole('button', { name: 'Save changes', exact: true });
-    await page.locator('#sampling-interval').focus(); await page.keyboard.press('End');
+    await page.locator('#sampling-interval').fill('3600');
     await cancelAction(saveThresholds, 'Save monitoring settings?', true);
     assert.equal(await page.locator('#sampling-interval').inputValue(), '3600');
     assert.equal(state.settings.samplingInterval, 60);
@@ -122,7 +122,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     assert.deepEqual(config.recipients.extra, []);
     failSettings = true;
     await approveAction(saveRecipients, 'Save email recipients?', 'Save recipients', '/api/settings');
-    await page.getByRole('status').filter({ hasText: 'Unable to save email recipients' }).waitFor();
+    await page.getByRole('status').filter({ hasText: 'Mocked settings failure' }).waitFor();
     assert.equal(await saveRecipients.isEnabled(), true);
     failSettings = false;
     const testEmail = page.getByRole('button', { name: 'Send test email', exact: true });
@@ -137,7 +137,9 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     assert.doesNotMatch(await dialog.textContent(), /fixture-current-only|fixture-new-password/);
     await page.keyboard.press('Escape');
     await approveAction(password, 'Change your password?', 'Update password', '/api/account/password');
-    await nav.getByRole('button', { name: 'Administration', exact: true }).click();
+    await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
+    await page.goto(`${base}/admin/administration`);
+    await page.getByRole('heading', { name: 'Administration', exact: true }).waitFor();
     await page.getByRole('button', { name: 'Edit fixture-staff', exact: true }).click();
     await page.getByLabel('Account enabled', { exact: true }).uncheck();
     const saveAccount = page.getByRole('button', { name: 'Save account changes', exact: true });
@@ -153,7 +155,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     const downloaded = page.waitForEvent('download');
     await approveAction(page.getByRole('button', { name: 'Download encrypted backup', exact: true }), 'Download encrypted backup?', 'Download backup', '/api/backup');
     assert.match((await downloaded).suggestedFilename(), /\.backup\.json$/);
-    await nav.getByRole('button', { name: 'Alerts', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Mobile quick navigation' }).getByRole('button', { name: 'Alerts', exact: true }).click();
     await page.getByLabel('Action / contact outcome', { exact: true }).fill('Mocked review only; no real incident or contact.');
     const resolve = page.getByRole('button', { name: 'Resolve incident', exact: true });
     await cancelAction(resolve, 'Resolve incident?');
@@ -171,7 +173,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     assert.equal(await logout.isEnabled(), true, 'failed logout keeps session UI and permits retry');
     failLogout = false;
     await approveAction(logout, 'Log out?', 'Log out', '/api/logout');
-    await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
     assert.deepEqual(errors, []);
     console.log('Confirmation checks passed: cancel/Escape/Enter, focus trap/restore, six theme/viewport combinations, settings/removal/accounts/password/test-email/backup/logout, duplicate approval and server errors. All APIs mocked.');
     await context.close();

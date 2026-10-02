@@ -11,6 +11,7 @@
   .mobile-navigation button[aria-current="page"] { color: var(--accent); background: var(--card-2); font-weight: 700; }
   .mobile-navigation svg { width: 21px; height: 21px; }
   .mobile-navigation button[aria-expanded="true"] { color: var(--accent); background: var(--card-2); }
+  .app .navgroup:not(.all-pages-open) { display: none; }
   .app .navgroup.all-pages-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
   .app .navgroup.all-pages-open .navitem { width: 100%; min-width: 0; min-height: 44px; white-space: normal; text-align: left; }
   .app .navgroup.all-pages-open .navlabel { overflow-wrap: anywhere; }
