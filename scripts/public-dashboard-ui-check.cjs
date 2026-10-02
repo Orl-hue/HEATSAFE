@@ -36,6 +36,22 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
       await page.locator('canvas').first().waitFor();
       check(await page.locator('.hs-reading').allTextContents().then(values => values.some(value => value.includes('39.4'))), 'fresh reading displayed');
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no page overflow at ${width}`);
+      if (width < 640) {
+        const quick = page.getByRole('navigation', { name: 'Quick navigation', exact: true });
+        for (const origin of ['Dashboard', 'History', 'About']) {
+          await quick.getByRole('link', { name: origin, exact: true }).tap();
+          await page.waitForTimeout(200);
+          await quick.getByRole('link', { name: 'Status', exact: true }).tap();
+          // Let scroll tracking settle: the first tap must keep Status selected.
+          await page.waitForTimeout(200);
+          check(await quick.getByRole('link', { name: 'Status', exact: true }).getAttribute('aria-current') === 'location', `Status stays selected after one tap from ${origin} at ${width}`);
+          const panel = await page.locator('#status').boundingBox();
+          const header = await page.locator('.hs-header').boundingBox();
+          const bottom = await quick.boundingBox();
+          check(panel.y >= header.y + header.height && panel.y + panel.height <= bottom.y, `Status panel is fully visible after one tap at ${width}`);
+        }
+        await quick.getByRole('link', { name: 'Dashboard', exact: true }).tap();
+      }
       await page.getByRole('button', { name: '1 Hour', exact: true }).click();
       check(await page.getByRole('button', { name: '1 Hour', exact: true }).getAttribute('aria-pressed') === 'true', 'period selected');
       await page.getByRole('button', { name: 'View readings', exact: true }).click();

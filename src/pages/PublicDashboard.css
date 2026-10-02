@@ -109,6 +109,8 @@
 .hs-auto-update { color: #8fa0b5; justify-content: flex-end; }
 .hs-auto-update small { display: block; font-size: 8px; color: #8a97ab; margin-top: 3px; }
 .hs-history { margin-top: 32px; }
+.hs-station-status { margin-top: 24px; }
+.hs-station-status .hs-device-strip { margin-top: 0; }
 .hs-periods { display: flex; align-items: center; background: #111925; border: 1px solid #ffffff0d; border-radius: 7px; padding: 3px; gap: 3px; }
 .hs-periods button { display: flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid transparent; border-radius: 4px; background: transparent; padding: 6px 13px; min-height: 30px; font-size: 9px; color: #a4b0c3; transition: .2s; }
 .hs-periods button:hover { background: #ffffff05; }

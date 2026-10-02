@@ -12,6 +12,7 @@ const heatMetrics = ['heatIndex'];
 const environmentMetrics = ['temperature', 'humidity'];
 const pht = (date, options) => new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', ...options }).format(date);
 const navItems = [['overview', 'dashboard', 'Dashboard'], ['monitoring', 'live', 'Live monitoring'], ['history', 'chart', 'History'], ['about', 'nodes', 'About HEATSAFE']];
+const sectionIds = ['overview', 'monitoring', 'status', 'history', 'about'];
 
 function AnimatedValue({ value }) {
   const reduced = useReducedMotion();
@@ -80,9 +81,33 @@ export default function PublicDashboard() {
   useEffect(() => { document.title = 'HEATSAFE · Environmental monitoring'; }, []);
   useEffect(() => { if (selected && selected >= locations.length) setSelected(0); }, [locations.length, selected]);
   useEffect(() => {
-    const observer = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id); }, { rootMargin: '-15% 0px -60% 0px' });
-    navItems.forEach(([id]) => { const node = document.getElementById(id); if (node) observer.observe(node); });
-    return () => observer.disconnect();
+    let frame;
+    const update = () => {
+      frame = null;
+      // Select the last section above the reading line, including Station status.
+      // Looking at every section avoids competing updates from overlapping regions.
+      const line = (document.querySelector('.hs-header')?.getBoundingClientRect().bottom || 0) + 40;
+      let next = 'overview';
+      for (const id of sectionIds) {
+        const section = document.getElementById(id);
+        if (section && section.getBoundingClientRect().top <= line) next = id;
+      }
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) next = 'about';
+      setActive(next);
+    };
+    const schedule = () => { if (frame == null) frame = requestAnimationFrame(update); };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const observer = new ResizeObserver(schedule);
+    const main = document.getElementById('public-content');
+    if (main) observer.observe(main);
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
   }, []);
   useEffect(() => {
     if (!menu) return;
@@ -126,7 +151,10 @@ export default function PublicDashboard() {
           <MetricCard title="Heat index" icon="sun" metric="heatIndex" value={reading('heatIndex')} unit="°C" rows={rows} color="#ff8a45" index={2} featured current={current} />
           <motion.article className="hs-card hs-risk" style={{ '--risk-color': category.color }} initial={reduced ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .225, duration: .45 }}><div className="hs-card-label"><span>Risk level</span><span className="hs-icon-tile"><Icon name="alert" /></span></div><div className="hs-risk-value">{category.label}</div><p className="hs-metric-caption">{current ? 'Current heat classification' : 'Awaiting a fresh observation'}</p><div className="hs-risk-scale" aria-hidden="true">{['#45c893', '#e6d166', '#efa648', '#fa774d', '#e95865'].map(color => <i key={color} style={{ background: color }} />)}{Number.isFinite(reading('heatIndex')) && <b style={{ left: `${Math.max(2, Math.min(98, (reading('heatIndex') - 20) / 38 * 100))}%` }} />}</div><div className="hs-scale-labels"><span>Lower heat</span><span>Extreme danger</span></div></motion.article>
         </div>
-        <div className="hs-device-strip" id="status">
+      </section>
+      <section id="status" className="hs-station-status" aria-labelledby="hs-status-title">
+        <div className="hs-section-heading"><h2 id="hs-status-title">Station status <span className="hs-section-label">CONNECTIVITY &amp; FRESHNESS</span></h2></div>
+        <div className="hs-device-strip">
           <div><span className="hs-strip-icon"><Icon name="nodes" /></span><span>Monitoring station<strong>{demo ? 'Simulated ESP32' : current ? 'Reporting' : 'Awaiting sensor'}</strong></span><span className={`hs-mini-badge ${current ? 'connected' : ''}`}>{demo ? 'DEMO' : current ? 'ONLINE' : 'UNAVAILABLE'}</span></div>
           <div><span className="hs-strip-icon"><Icon name="clock" /></span><span>Last observation<strong>{updated}</strong></span></div>
           <div><span className="hs-strip-icon"><Icon name="wifi" /></span><span>Data connection<strong>{demo ? 'Local demonstration' : data.error || !data.connected ? 'Disconnected' : data.loading ? 'Connecting…' : 'Connected to monitoring API'}</strong></span><i className={`hs-connection-dot ${!demo && !data.error && data.connected && !data.loading ? 'connected' : ''}`} /></div>
