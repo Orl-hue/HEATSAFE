@@ -35,13 +35,13 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       }
       if (url.pathname === '/api/settings') {
         if (failConfig) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Mocked settings failure' }) });
-        body = { notifications: { dangerAlerts: false, extremeAlerts: false }, recipients: { extra: [] } };
+        body = { notifications: { dangerAlerts: false, extremeAlerts: false, deviceLowBatteryAlerts: false, deviceOfflineAlerts: false }, recipients: { extra: [] } };
       }
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(base);
+    await page.goto(new URL('/admin', base).href);
     const nav = page.getByRole('navigation', { name: 'Primary navigation' });
     await page.getByRole('heading', { name: 'Opening your dashboard…', exact: true }).waitFor();
     assert.equal(await nav.count(), 0, 'dashboard controls wait for the initial state response');

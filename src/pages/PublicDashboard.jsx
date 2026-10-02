@@ -56,7 +56,7 @@ function MetricCard({ title, icon, value, unit, metric, rows, color, index, feat
 export default function PublicDashboard() {
   const [demo, setDemo] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
   const [selected, setSelected] = useState(0);
-  const [period, setPeriod] = useState('6 Hours');
+  const [period, setPeriod] = useState('Live');
   const [active, setActive] = useState('overview');
   const [menu, setMenu] = useState(false);
   const [showTable, setShowTable] = useState(false);

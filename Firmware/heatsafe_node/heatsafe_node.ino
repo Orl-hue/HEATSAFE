@@ -69,7 +69,7 @@ bP6MvPJwNQzcmRk13NfIRmPVNnGuV/u3gm3c
 // Identity of this specific node — must be unique per physical device.
 // These show up as-is on the dashboard (Nodes / Live / Heat map pages).
 const char* NODE_ID   = "HS-01";
-const char* NODE_NAME = "";
+const char* NODE_NAME = "HEATSAFE HS-01";
 
 // ESP32 supports 2.4 GHz Wi-Fi networks. Keep connection waits bounded so a
 // missing network does not stall sensor sampling indefinitely.

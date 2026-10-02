@@ -14,6 +14,26 @@ export class AuthError extends Error {
   }
 }
 
+async function settingsRequest(path, payload, { failure, timeoutMs = 15000, passwordChange = false } = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(path, {
+      credentials: 'include', signal: controller.signal,
+      ...(payload !== undefined ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) } : {}),
+    });
+    const data = await res.json().catch(() => null);
+    if (res.status === 401 && !(passwordChange && data?.error === 'Current password is incorrect')) throw new AuthError('Session expired. Sign in again.');
+    if (!res.ok) throw new Error(data?.error || data?.reason || failure);
+    if (!data || typeof data !== 'object') throw new Error('The server returned an incomplete response. Refresh and check the saved settings.');
+    return data;
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('Request timed out. Refresh to check whether your changes were saved before trying again.');
+    if (error instanceof TypeError) throw new Error('Cannot reach HEATSAFE. Check your connection and try again.');
+    throw error;
+  } finally { clearTimeout(timeout); }
+}
+
 export async function fetchState() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
@@ -26,43 +46,23 @@ export async function fetchState() {
 }
 
 export async function pushState(payload) {
-  const res = await fetch('/api/state', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(payload)
-  });
-  if (res.status === 401) throw new AuthError('Session expired');
-  if (!res.ok) throw new Error('Failed to sync state');
-  return res.json();
+  return settingsRequest('/api/state', payload, { failure: 'Failed to save monitoring settings' });
 }
 
 export async function fetchSettings() {
-  const res = await fetch('/api/settings', { credentials: 'include' });
-  if (res.status === 401) throw new AuthError('Session expired');
-  if (!res.ok) throw new Error('Failed to load settings');
-  return res.json();
+  return settingsRequest('/api/settings', undefined, { failure: 'Failed to load settings' });
 }
 
 export async function saveSettings(partial) {
-  const res = await fetch('/api/settings', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(partial)
-  });
-  if (res.status === 401) throw new AuthError('Session expired');
-  if (!res.ok) throw new Error('Failed to save settings');
-  return res.json();
+  const result = await settingsRequest('/api/settings', partial, { failure: 'Failed to save settings' });
+  if (result.ok !== true || !result.config || Object.keys(partial).some(key => !result.config[key])) {
+    throw new Error('Unable to confirm saved settings. Refresh before trying again.');
+  }
+  return result;
 }
 
 export async function sendTestEmail() {
-  const res = await fetch('/api/test-email', { method: 'POST', credentials: 'include' });
-  if (res.status === 401) throw new AuthError('Session expired');
-  // This endpoint returns 200 with { ok: false, reason } for expected
-  // "not configured" cases, and only a non-2xx for genuine server errors.
-  if (!res.ok) throw new Error('Failed to reach test-email endpoint');
-  return res.json();
+  return settingsRequest('/api/test-email', {}, { failure: 'Failed to send test email', timeoutMs: 45000 });
 }
 
 // --- Admin authentication -------------------------------------------
@@ -132,13 +132,9 @@ export async function fetchMe() {
 }
 
 export async function changePassword(currentPassword, newPassword) {
-  const res = await fetch('/api/account/password', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify({ currentPassword, newPassword })
+  const data = await settingsRequest('/api/account/password', { currentPassword, newPassword }, {
+    failure: 'Failed to change password', passwordChange: true,
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Failed to change password');
+  if (data.ok !== true) throw new Error('Unable to confirm the password change. Try signing in again.');
   return data;
 }

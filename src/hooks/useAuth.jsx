@@ -10,11 +10,11 @@ export function AuthProvider({ children }) {
   const [idleExpiresAt, setIdleExpiresAt] = useState(null);
   const [sessionNotice, setSessionNotice] = useState('');
   const activityEnabled = Number.isFinite(idleExpiresAt);
-  const expireSession = useCallback(() => {
+  const expireSession = useCallback((message) => {
     setUsername(null);
     setRole(null);
     setIdleExpiresAt(null);
-    setSessionNotice('Your session ended. Sign in again to continue. Unsaved changes may have been lost.');
+    setSessionNotice(typeof message === 'string' ? message : 'Your session ended. Sign in again to continue. Unsaved changes may have been lost.');
   }, []);
 
   useEffect(() => {

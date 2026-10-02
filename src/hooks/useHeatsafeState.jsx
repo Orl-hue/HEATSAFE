@@ -45,13 +45,16 @@ export function HeatsafeProvider({ children }) {
   const [initialLoading, setInitialLoading] = useState(true);
   const [startupError, setStartupError] = useState(false);
   const loadedOnce = useRef(false);
+  const settingsWriteVersion = useRef(0);
   const stateRef = useRef(state);
   stateRef.current = state;
   const { expireSession } = useAuth();
 
   const refresh = useCallback(async () => {
+    const version = settingsWriteVersion.current;
     try {
       const payload = await fetchState();
+      if (version !== settingsWriteVersion.current) return true;
       if (!payload || !Array.isArray(payload.nodes)) throw new Error('Incomplete monitoring response');
       setState(prev => hydrate({
         ...prev,
@@ -62,6 +65,7 @@ export function HeatsafeProvider({ children }) {
       setStartupError(false);
       return true;
     } catch (err) {
+      if (version !== settingsWriteVersion.current) return true;
       if (!loadedOnce.current) setStartupError(true);
       setSettingsStatus('error');
       if (err instanceof AuthError) {
@@ -102,26 +106,22 @@ export function HeatsafeProvider({ children }) {
     }
   }, [expireSession]);
 
-  // Merges the given partial settings into the current settings and
-  // persists the result to the backend via the same /api/state endpoint
-  // `push` uses — this is what lets the Settings page thresholds actually
-  // take effect instead of only toasting.
+  // Send only the edited settings. Ignore polls crossing this write so an
+  // older response cannot replace the settings just confirmed by the server.
   const saveThresholds = useCallback(async (partialSettings) => {
-    const current = stateRef.current;
-    const mergedSettings = { ...current.settings, ...partialSettings };
-    const payload = {
-      settings: mergedSettings,
-    };
+    settingsWriteVersion.current++;
+    const payload = { settings: partialSettings };
     try {
       const next = await pushStateApi(payload);
+      if (!hasServerSettings(next?.settings)) throw new Error('Unable to confirm saved monitoring settings. Refresh before trying again.');
       setState(prev => hydrate(prev, next));
+      setSettingsStatus('ready');
       return next;
     } catch (err) {
       if (err instanceof AuthError) expireSession();
       console.warn(err);
-      setState(prev => ({ ...prev, connection: { status: 'offline', lastSync: 'offline' } }));
       throw err;
-    }
+    } finally { settingsWriteVersion.current++; }
   }, [expireSession]);
 
   // Production polling is bounded for the free cloud plan; local development

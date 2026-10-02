@@ -538,6 +538,38 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
     const current = await fetch(`${baseUrl}/api/state`, { headers: { cookie } }).then(r => r.json());
     assert.equal(current.nodes.find(node => node.id === 'TEST-02').appliedSamplingIntervalSeconds, samplingIntervalSeconds);
   }
+  // Exercise the same save -> next device report -> dashboard flow as Settings.
+  for (const [dangerThreshold, extremeThreshold, led, buzzer] of [[20, 80, true, false], [20, 21, true, true], [70, 80, false, false]]) {
+    const changed = await fetch(`${baseUrl}/api/state`, {
+      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ settings: { dangerThreshold, extremeThreshold } }),
+    });
+    assert.equal(changed.status, 200);
+    const persisted = JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json'), 'utf8'));
+    assert.equal(persisted.settings.dangerThreshold, dangerThreshold);
+    assert.equal(persisted.settings.extremeThreshold, extremeThreshold);
+    assert.equal(persisted.settings.samplingInterval, 300, 'partial alarm edits preserve sampling');
+    const report = await fetch(`${baseUrl}/api/sensors`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': sensorKey },
+      body: JSON.stringify({ nodeId: 'TEST-02', temperature: 31.9, humidity: 63, samplingIntervalSeconds: 300 }),
+    }).then(response => response.json());
+    assert.equal(report.node.led, led);
+    assert.equal(report.node.buzzer, buzzer);
+    const current = await fetch(`${baseUrl}/api/state`, { headers: { cookie } }).then(response => response.json());
+    assert.equal(current.nodes.find(node => node.id === 'TEST-02').riskCategory, 'extreme-caution', 'local alarms do not redefine risk categories');
+    assert.equal(current.settings.dangerThreshold, dangerThreshold);
+    assert.equal(current.nodes.find(node => node.id === 'TEST-02').led, led);
+  }
+  const invalidThresholds = await fetch(`${baseUrl}/api/state`, {
+    method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({ settings: { extremeThreshold: 60 } }),
+  });
+  assert.equal(invalidThresholds.status, 400);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json'), 'utf8')).settings.extremeThreshold, 80);
+  await fetch(`${baseUrl}/api/state`, {
+    method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({ settings: { dangerThreshold: 42, extremeThreshold: 52 } }),
+  });
   const preferences = await fetch(`${baseUrl}/api/settings`, {
     method: 'POST', headers: { cookie, 'content-type': 'application/json' },
     body: JSON.stringify({ notifications: { predictionAlerts: true, deviceOfflineAlerts: true, deviceLowBatteryAlerts: true } }),

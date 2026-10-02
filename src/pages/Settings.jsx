@@ -4,7 +4,7 @@ import { useToast } from '../hooks/useToast.jsx';
 import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useConfirm } from '../hooks/useConfirm.jsx';
-import { fetchSettings, saveSettings, sendTestEmail, changePassword } from '../lib/api.js';
+import { fetchSettings, saveSettings, sendTestEmail, changePassword, AuthError } from '../lib/api.js';
 import { MobileInstallPanel } from '../components/MobileFeatures.jsx';
 
 function Switch({ on, onToggle, disabled = false, label = 'Toggle setting' }) {
@@ -26,7 +26,11 @@ export default function Settings() {
   const showToast = useToast();
   const confirm = useConfirm();
   const { settings, settingsStatus, refresh, saveThresholds } = useHeatsafe();
-  const { username, role } = useAuth();
+  const { username, role, expireSession } = useAuth();
+  const reportError = (error, fallback) => {
+    if (error instanceof AuthError) expireSession();
+    else showToast(error.message || fallback);
+  };
 
   // Account / password change
   const [currentPassword, setCurrentPassword] = useState('');
@@ -72,16 +76,19 @@ export default function Settings() {
   const [recipientsHydrated, setRecipientsHydrated] = useState(false);
   const [configStatus, setConfigStatus] = useState('loading');
   const [configAttempt, setConfigAttempt] = useState(0);
+  const [configError, setConfigError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       if (role !== 'administrator') return;
       setConfigStatus('loading');
+      setConfigError('');
       try {
         const data = await fetchSettings();
         if (cancelled) return;
-        if (!data.notifications || !data.recipients || !Array.isArray(data.recipients.extra)) throw new Error('Incomplete settings response');
+        if (!data.notifications || !data.recipients || !Array.isArray(data.recipients.extra) ||
+          ['dangerAlerts', 'extremeAlerts', 'deviceLowBatteryAlerts', 'deviceOfflineAlerts'].some(key => typeof data.notifications[key] !== 'boolean')) throw new Error('Incomplete settings response');
         if (data.notifications) {
           const n = data.notifications;
           setNotifDanger(Boolean(n.dangerAlerts));
@@ -113,24 +120,36 @@ export default function Settings() {
         setConfigStatus('ready');
       } catch (err) {
         if (cancelled) return;
+        if (err instanceof AuthError) { expireSession(); return; }
         setConfigStatus('error');
+        setConfigError(err.message);
         console.warn('Unable to load settings:', err);
       }
     })();
     return () => { cancelled = true; };
-  }, [role, configAttempt]);
+  }, [role, configAttempt, expireSession]);
 
   async function handleSaveThresholds() {
     if (!thresholdsHydrated || settingsStatus !== 'ready' || savingThresholds) return;
     const danger = Number(dangerTh);
     const extreme = Number(extremeTh);
 
+    const fields = [[dangerTh, 20, 70, 'Danger threshold'], [extremeTh, 20, 80, 'Extreme threshold'],
+      [predInterval, 1, 240, 'Forecast horizon'], [sampInterval, 5, 3600, 'Sampling interval']];
+    for (const [value, min, max, label] of fields) {
+      if (String(value).trim() === '' || !Number.isFinite(Number(value)) || Number(value) < min || Number(value) > max) {
+        showToast(`${label} must be between ${min} and ${max}`);
+        return;
+      }
+    }
+    if (!Number.isInteger(Number(sampInterval))) { showToast('Sampling interval must be a whole number of seconds'); return; }
+
     if (extreme <= danger) {
       showToast('Extreme threshold must be higher than danger threshold');
       return;
     }
 
-    if (!await confirm({ title: 'Save monitoring settings?', message: `Danger alarm: ${danger} °C\nExtreme alarm: ${extreme} °C\nForecast interval: ${predInterval} minutes\nSampling interval: ${sampInterval} seconds\n\nThese settings affect local alarms, forecasts and device sampling requests.`, confirmLabel: 'Save changes' })) return;
+    if (!await confirm({ title: 'Save monitoring settings?', message: `Danger alarm: ${danger} °C heat index\nExtreme alarm: ${extreme} °C heat index\nForecast horizon: ${predInterval} minutes\nSampling interval: ${sampInterval} seconds\n\nThe LED turns on at the danger threshold; the buzzer sounds intermittently at the extreme threshold. Devices receive new commands on their next successful report.`, confirmLabel: 'Save changes' })) return;
     setSavingThresholds(true);
     try {
       await saveThresholds({
@@ -140,10 +159,10 @@ export default function Settings() {
         samplingInterval: Number(sampInterval)
       });
       setThresholdsDirty(false);
-      showToast('Thresholds saved successfully');
+      showToast('Monitoring settings saved. Devices update on their next successful report.');
     } catch (err) {
       console.warn(err);
-      showToast('Unable to save thresholds — check your connection');
+      reportError(err, 'Unable to save monitoring settings');
     } finally {
       setSavingThresholds(false);
     }
@@ -159,7 +178,7 @@ export default function Settings() {
       showToast('Notification settings saved successfully');
     } catch (err) {
       console.warn(err);
-      showToast('Unable to save notification settings');
+      reportError(err, 'Unable to save notification settings');
     } finally { setSavingConfig(false); }
   }
 
@@ -170,13 +189,13 @@ export default function Settings() {
     try {
       const result = await sendTestEmail();
       if (result.ok) {
-        showToast(`SMTP accepted ${result.recipients.length} recipient(s); delivery is unconfirmed`);
+        showToast(`SMTP accepted ${result.recipients?.length || 0} recipient(s); delivery is unconfirmed`);
       } else {
         showToast(result.reason || 'Email not sent — check SMTP configuration');
       }
     } catch (err) {
       console.warn(err);
-      showToast('Unable to reach the server to send test email');
+      reportError(err, 'Unable to send test email');
     } finally {
       setSendingTest(false);
     }
@@ -184,8 +203,8 @@ export default function Settings() {
 
   async function handleChangePassword() {
     if (changingPassword) return;
-    if (newPassword.length < 12) {
-      showToast('New password must be at least 12 characters');
+    if (newPassword.length < 12 || newPassword.length > 128) {
+      showToast('New password must contain 12 to 128 characters');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -199,9 +218,9 @@ export default function Settings() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      showToast('Password updated successfully');
+      expireSession('Password updated. Sign in again with your new password.');
     } catch (err) {
-      showToast(err.message || 'Unable to update password');
+      reportError(err, 'Unable to update password');
     } finally {
       setChangingPassword(false);
     }
@@ -214,14 +233,15 @@ export default function Settings() {
       showToast('Enter an email address to add');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       showToast('Enter a valid email address');
       return;
     }
-    if (extraRecipients.some((r) => r.email === email)) {
+    if (extraRecipients.some((r) => r.email.toLowerCase() === email)) {
       showToast('That recipient is already added');
       return;
     }
+    if (extraRecipients.length >= 50) { showToast('You can save at most 50 recipients'); return; }
     // New recipients start enabled, same default state a freshly-checked
     // fixed recipient would have.
     setExtraRecipients((prev) => [...prev, { email, enabled: true }]);
@@ -242,6 +262,7 @@ export default function Settings() {
 
   async function handleSaveRecipients() {
     if (configStatus !== 'ready' || !recipientsHydrated || savingConfig) return;
+    if (extraEmail.trim()) { showToast('Select Add for the entered email address before saving recipients'); return; }
     const extras = extraRecipients.map((r) => ({
       email: r.email.trim().toLowerCase(),
       enabled: r.enabled,
@@ -259,7 +280,7 @@ export default function Settings() {
       showToast('Email recipients saved successfully');
     } catch (err) {
       console.warn(err);
-      showToast('Unable to save email recipients');
+      reportError(err, 'Unable to save email recipients');
     } finally { setSavingConfig(false); }
   }
 
@@ -271,7 +292,7 @@ export default function Settings() {
       <MobileInstallPanel />
       {role !== 'administrator' && <p>Only administrators may change system settings. Your account security controls are below.</p>}
       {role === 'administrator' && configStatus !== 'ready' && <div className="card" role={configStatus === 'error' ? 'alert' : 'status'}>
-        {configStatus === 'error' ? 'Unable to load email settings. Controls are disabled to protect saved recipients and preferences.' : 'Loading saved email settings…'}
+        {configStatus === 'error' ? `Unable to load email settings. ${configError} Controls are disabled to protect saved recipients and preferences.` : 'Loading saved email settings…'}
         {configStatus === 'error' && <button className="tb-btn ghost" onClick={() => setConfigAttempt(value => value + 1)}>Retry email settings</button>}
       </div>}
       <div className="grid grid-2" hidden={role !== 'administrator'} inert={role !== 'administrator'} style={role !== 'administrator' ? { display: 'none' } : undefined}>
@@ -285,24 +306,28 @@ export default function Settings() {
           <div className="settings-card-body">
             <div className="field">
               <label htmlFor="danger-threshold">Local danger alarm threshold <span className="range-val">{dangerTh} °C</span></label>
-              <p className="field-hint">Local alarm thresholds control notifications and device commands. They do not redefine the fixed PAGASA risk categories.</p>
-              <input id="danger-threshold" type="range" min="20" max="70" step="any" value={dangerTh} onChange={(e) => { setThresholdsDirty(true); setDangerTh(e.target.value); }} />
+              <p className="field-hint">Alarm thresholds use heat index. At the danger threshold the LED turns on; at the extreme threshold the buzzer also sounds intermittently. Commands update on each device's next successful report. PAGASA risk categories stay fixed.</p>
+              <input id="danger-threshold" type="range" min="20" max="70" step="0.1" value={dangerTh} onChange={(e) => { setThresholdsDirty(true); setDangerTh(e.target.value); }} />
+              <input aria-label="Danger threshold in degrees Celsius" type="number" min="20" max="70" step="any" value={dangerTh} onChange={(e) => { setThresholdsDirty(true); setDangerTh(e.target.value); }} />
             </div>
             <div className="field">
               <label htmlFor="extreme-threshold">Local extreme alarm threshold <span className="range-val">{extremeTh} °C</span></label>
-              <input id="extreme-threshold" type="range" min="20" max="80" step="any" value={extremeTh} onChange={(e) => { setThresholdsDirty(true); setExtremeTh(e.target.value); }} />
+              <input id="extreme-threshold" type="range" min="20" max="80" step="0.1" value={extremeTh} onChange={(e) => { setThresholdsDirty(true); setExtremeTh(e.target.value); }} />
+              <input aria-label="Extreme threshold in degrees Celsius" type="number" min="20" max="80" step="any" value={extremeTh} onChange={(e) => { setThresholdsDirty(true); setExtremeTh(e.target.value); }} />
             </div>
             <div className="field">
-              <label htmlFor="prediction-interval">Prediction interval <span className="range-val">{predInterval} min</span></label>
-              <input id="prediction-interval" type="range" min="1" max="240" step="any" value={predInterval} onChange={(e) => { setThresholdsDirty(true); setPredInterval(e.target.value); }} />
+              <label htmlFor="prediction-interval">Forecast horizon (minutes ahead)</label>
+              <input id="prediction-interval" type="number" min="1" max="240" step="any" value={predInterval} onChange={(e) => { setThresholdsDirty(true); setPredInterval(e.target.value); }} />
+              <p className="field-hint">How far ahead the forecast estimates conditions. Forecasts recalculate when readings arrive.</p>
             </div>
             <div className="field">
-              <label htmlFor="sampling-interval">Sampling interval <span className="range-val">{sampInterval} sec</span></label>
-              <input id="sampling-interval" type="range" min="5" max="3600" step="1" value={sampInterval} onChange={(e) => { setThresholdsDirty(true); setSampInterval(e.target.value); }} />
+              <label htmlFor="sampling-interval">Sampling interval (seconds)</label>
+              <input id="sampling-interval" type="number" min="5" max="3600" step="1" value={sampInterval} onChange={(e) => { setThresholdsDirty(true); setSampInterval(e.target.value); }} />
               <p className="stat-sub">Updated firmware receives this interval on its next successful report. Sensor nodes shows the last device-reported interval; offline and older devices cannot confirm this change.</p>
             </div>
           </div>
           <div className="settings-footer">
+            {thresholdsDirty && <span role="status">Unsaved monitoring changes</span>}
             <button className="tb-btn" onClick={handleSaveThresholds} disabled={!thresholdsHydrated || settingsStatus !== 'ready' || savingThresholds}>
               <Icon name="check" />{savingThresholds ? 'Saving…' : 'Save changes'}
             </button>
@@ -393,6 +418,7 @@ export default function Settings() {
           "Network status") reads more intentional than padding the grid. */}
       <div className="section-title"><Icon name="user" />Account security</div>
       <div className="card settings-group" style={{ maxWidth: 420 }}>
+        <fieldset className="settings-fields" disabled={changingPassword}>
         <div className="settings-card-body">
           <div className="field">
             <label htmlFor="signed-in-user">Signed in as</label>
@@ -404,7 +430,7 @@ export default function Settings() {
           </div>
           <div className="field">
             <label htmlFor="new-password">New password</label>
-            <input id="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+            <input id="new-password" type="password" autoComplete="new-password" maxLength={128} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
           </div>
           <div className="field" style={{ marginBottom: 0 }}>
             <label htmlFor="confirm-password">Confirm new password</label>
@@ -412,10 +438,11 @@ export default function Settings() {
           </div>
         </div>
         <div className="settings-footer">
-          <button className="tb-btn" onClick={handleChangePassword} disabled={changingPassword || !currentPassword || !newPassword}>
+          <button className="tb-btn" onClick={handleChangePassword} disabled={changingPassword || !currentPassword || !newPassword || !confirmPassword}>
             <Icon name="check" />{changingPassword ? 'Updating…' : 'Update password'}
           </button>
         </div>
+        </fieldset>
       </div>
     </div>
   );
