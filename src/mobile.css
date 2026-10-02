@@ -10,6 +10,10 @@
   .mobile-navigation button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; min-width: 0; border: 0; border-radius: 8px; padding: 5px 2px; background: transparent; color: var(--text-dim); font-size: 11px; }
   .mobile-navigation button[aria-current="page"] { color: var(--accent); background: var(--card-2); font-weight: 700; }
   .mobile-navigation svg { width: 21px; height: 21px; }
+  .mobile-navigation button[aria-expanded="true"] { color: var(--accent); background: var(--card-2); }
+  .app .navgroup.all-pages-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .app .navgroup.all-pages-open .navitem { width: 100%; min-width: 0; min-height: 44px; white-space: normal; text-align: left; }
+  .app .navgroup.all-pages-open .navlabel { overflow-wrap: anywhere; }
   .mobile-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
   .mobile-refresh button { min-height: 44px; }
   .mobile-refresh span { font-size: 12px; color: var(--text-dim); }

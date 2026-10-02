@@ -1,0 +1,117 @@
+// All API responses are fixtures; no production sessions or writes are used.
+const { chromium } = require('../.tmp-ui-tools/node_modules/playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { createInitialState } = require('../shared/initialState.cjs');
+const { createInitialConfig } = require('../shared/initialConfig');
+const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5179';
+const pages = [
+  ['Dashboard', 'Monitoring overview'], ['Live monitoring', 'Live monitoring'],
+  ['Heat map', 'Heat map'], ['Safety forecast', 'Safety forecast'],
+  ['Historical analytics', 'Historical analytics'], ['Sensor nodes', 'Sensor nodes'],
+  ['Alerts', 'Alert center'], ['Reports', 'Reports'], ['Settings', 'Settings'],
+  ['Administration', 'Administration'],
+];
+(async () => {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  try {
+    const context = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const state = createInitialState();
+    state.nodes = [{ id: 'HS-01', name: 'Test site', status: 'offline', lastSeen: new Date().toISOString(), hi: 37.4, temp: 31.9, hum: 62, batt: 0, cat: 'caution', riskCategory: 'extreme-caution' }];
+    let logoutCalls = 0;
+    await context.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== new URL(base).origin) return route.abort();
+      if (!url.pathname.startsWith('/api/')) return route.continue();
+      const respond = json => route.fulfill({ json });
+      if (url.pathname === '/api/logout') { logoutCalls++; return respond({ ok: true }); }
+      assert.equal(route.request().method(), 'GET', 'No unexpected mutations');
+      if (url.pathname === '/api/me') return respond({ authenticated: true, username: 'nav-test', role: 'administrator' });
+      if (url.pathname === '/api/state') return respond(state);
+      if (url.pathname === '/api/settings') return respond(createInitialConfig());
+      if (url.pathname === '/api/users') return respond({ users: [] });
+      if (url.pathname === '/api/audit') return respond({ events: [] });
+      if (url.pathname === '/api/incidents') return respond({ incidents: [] });
+      return respond({});
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(`${base}/admin`);
+    const primary = page.getByRole('navigation', { name: 'Primary navigation', exact: true });
+    const quick = page.getByRole('navigation', { name: 'Mobile quick navigation', exact: true });
+    const toggle = page.locator('#all-pages-toggle');
+    await primary.waitFor();
+    for (const width of [320, 390, 480, 720, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [label, heading] of pages) {
+        if (width <= 720) {
+          await toggle.click();
+          assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+          const boxes = await primary.getByRole('button').evaluateAll(buttons => buttons.map(button => {
+            const r = button.getBoundingClientRect();
+            return { left: r.left, right: r.right, height: r.height };
+          }));
+          assert.equal(boxes.length, 10);
+          assert.ok(boxes.every(r => r.left >= 0 && r.right <= width && r.height >= 44), `All pages fit at ${width}`);
+          assert.equal(await primary.evaluate(nav => nav.scrollWidth <= nav.clientWidth), true);
+        }
+        await primary.getByRole('button', { name: label, exact: true }).click();
+        await page.getByRole('heading', { name: heading, exact: true }).waitFor();
+        assert.equal(await primary.getByRole('button', { name: label, exact: true }).getAttribute('aria-current'), 'page');
+        assert.equal(await primary.locator('[aria-current="page"]').count(), 1);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${label} overflow at ${width}`);
+        if (width <= 720) assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+      }
+      if (width <= 720) {
+        for (const [label, heading] of [['Home', 'Monitoring overview'], ['Live', 'Live monitoring'], ['Alerts', 'Alert center'], ['Settings', 'Settings']]) {
+          const button = quick.getByRole('button', { name: label, exact: true });
+          await button.click();
+          await page.getByRole('heading', { name: heading, exact: true }).waitFor();
+          assert.equal(await button.getAttribute('aria-current'), 'page');
+          assert.ok((await button.boundingBox()).height >= 44);
+        }
+        await toggle.click();
+        await page.keyboard.press('Escape');
+        assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+        assert.equal(await toggle.evaluate(el => el === document.activeElement), true);
+      } else assert.equal(await quick.isVisible(), false);
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.getByRole('button', { name: 'Open incident queue', exact: true }).click();
+    await page.getByRole('heading', { name: 'Alert center', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Account settings for nav-test, administrator', exact: true }).click();
+    await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor();
+    for (const theme of ['light', 'dark']) {
+      await page.getByRole('button', { name: `Switch to ${theme} theme`, exact: true }).click();
+      assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+    }
+    const search = page.getByRole('textbox', { name: 'Search sensor nodes', exact: true });
+    await search.fill('HS-01');
+    await search.press('Enter');
+    await page.getByRole('heading', { name: 'Sensor nodes', exact: true }).waitFor();
+    assert.equal(await page.getByRole('textbox', { name: 'Search nodes by ID or location', exact: true }).inputValue(), 'HS-01');
+    await search.fill('Test site');
+    await page.locator('#node-search-results').getByRole('button').click();
+    await page.getByRole('button', { name: 'HEATSAFE dashboard', exact: true }).click();
+    await page.getByRole('heading', { name: 'Monitoring overview', exact: true }).waitFor();
+    await toggle.click();
+    fs.mkdirSync('.tmp-ui-results', { recursive: true });
+    await page.screenshot({ path: '.tmp-ui-results/navbar-all-pages-mobile.png', fullPage: true });
+    await toggle.click();
+    await page.getByRole('button', { name: 'Log out', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.equal(logoutCalls, 0);
+    await page.getByRole('button', { name: 'Log out', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Log out', exact: true }).click();
+    await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
+    assert.equal(logoutCalls, 1);
+    await page.goto(`${base}/admin`);
+    await page.getByRole('link', { name: 'Public view', exact: true }).click();
+    await page.waitForURL(`${base}/`);
+    await page.getByRole('heading', { name: 'A clearer view of the heat.', exact: true }).waitFor();
+    assert.deepEqual(errors, []);
+    console.log('PASS: all 10 pages at six widths; mobile quick links, expanded menu, Escape/focus, no overflow, navbar shortcuts, theme, search, logo, logout and public view. All APIs mocked.');
+    await context.close();
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

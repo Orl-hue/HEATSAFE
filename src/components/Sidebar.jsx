@@ -16,7 +16,7 @@ export const NAV = [
   { id: 'administration', label: 'Administration', icon: 'user' }
 ];
 
-export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCollapse }) {
+export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCollapse, allPagesOpen, onCloseAllPages }) {
   const { role } = useAuth();
   return (
     <aside className={`sidebar${collapsed ? ' collapsed' : ''}`}>
@@ -26,7 +26,8 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
           <span className="workspace-wordmark">HEAT<span>SAFE</span><small>ENVIRONMENTAL INTELLIGENCE</small></span>
         </span>
       </button>
-      <nav id="primary-navigation" className="navgroup" aria-label="Primary navigation">
+      <nav id="primary-navigation" className={`navgroup${allPagesOpen ? ' all-pages-open' : ''}`} aria-label="Primary navigation"
+        onKeyDown={event => { if (event.key === 'Escape' && allPagesOpen) { event.preventDefault(); onCloseAllPages(); } }}>
         {NAV.filter(n => n.id !== 'administration' || role === 'administrator').map(n => (
           <button type="button"
             key={n.id}

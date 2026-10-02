@@ -9,15 +9,13 @@ const quickPages = [
   { id: 'alerts', label: 'Alerts', icon: 'bell' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
-export function MobileNavigation({ page, onNavigate }) {
+export function MobileNavigation({ page, onNavigate, allPagesOpen, onToggleAllPages }) {
   return <nav className="mobile-navigation" aria-label="Mobile quick navigation">
     {quickPages.map(item => <button key={item.id} type="button" aria-current={page === item.id ? 'page' : undefined}
       onClick={() => onNavigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
-    <button type="button" aria-label="Show all pages" onClick={() => {
-      const nav = document.getElementById('primary-navigation');
-      nav?.scrollIntoView({ block: 'start' });
-      (nav?.querySelector('[aria-current="page"]') || nav?.querySelector('button'))?.focus();
-    }}><Icon name="nodes" /><span>All pages</span></button>
+    <button id="all-pages-toggle" type="button" aria-label={allPagesOpen ? 'Hide all pages' : 'Show all pages'}
+      aria-expanded={allPagesOpen} aria-controls="primary-navigation" onClick={onToggleAllPages}>
+      <Icon name="nodes" /><span>{allPagesOpen ? 'Hide pages' : 'All pages'}</span></button>
   </nav>;
 }
 

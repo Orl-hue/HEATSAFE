@@ -58,6 +58,7 @@ function Shell() {
   const [page, setPage] = useState('dashboard');
   const [pageParams, setPageParams] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
+  const [allPagesOpen, setAllPagesOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const contentRef = useRef(null);
   const firstPage = useRef(true);
@@ -68,14 +69,27 @@ function Shell() {
   }, [page]);
 
   function navigate(id, params = null) {
+    setAllPagesOpen(false);
     setPage(id);
     setPageParams(params);
   }
 
+  function closeAllPages() {
+    setAllPagesOpen(false);
+    document.getElementById('all-pages-toggle')?.focus();
+  }
+
+  useEffect(() => {
+    if (!allPagesOpen) return;
+    const nav = document.getElementById('primary-navigation');
+    nav?.scrollIntoView({ block: 'start' });
+    nav?.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
+  }, [allPagesOpen]);
+
   return (
     <div className="app">
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <Sidebar currentPage={page} onNavigate={navigate} collapsed={collapsed} onToggleCollapse={() => setCollapsed(c => !c)} />
+      <Sidebar currentPage={page} onNavigate={navigate} collapsed={collapsed} onToggleCollapse={() => setCollapsed(c => !c)} allPagesOpen={allPagesOpen} onCloseAllPages={closeAllPages} />
       <div className="main">
         <Navbar onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
         <main className="content" id="main-content" ref={contentRef} tabIndex={-1}>
@@ -85,7 +99,7 @@ function Shell() {
           <PageSwitch page={page} params={pageParams} />
         </main>
       </div>
-      <MobileNavigation page={page} onNavigate={navigate} />
+      <MobileNavigation page={page} onNavigate={navigate} allPagesOpen={allPagesOpen} onToggleAllPages={() => setAllPagesOpen(open => !open)} />
     </div>
   );
 }
