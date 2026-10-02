@@ -14,6 +14,10 @@ test('scheduler plan requires a secure credential-free origin; secrets never ent
   assert.deepEqual(scheduled.params, ['heatsafe-maintenance', '* * * * *', 'SELECT heatsafe.invoke_maintenance()']);
   assert.ok(!calls.some(call => call.sql.includes('a'.repeat(32))));
   assert.equal(calls.at(-1).sql, 'COMMIT');
+  const inactive = await install(db, 'https://example.test', 'b'.repeat(32), false);
+  assert.equal(inactive.active, false);
+  assert.ok(calls.some(call => call.sql.includes('active := false')));
+  assert.equal(calls.at(-1).sql, 'COMMIT');
   await assert.rejects(install({ query: async sql => { if (sql.includes('CREATE EXTENSION')) throw new Error('denied'); calls.push({ sql }); } }, 'https://example.test', 'a'.repeat(32)));
   assert.equal(calls.at(-1).sql, 'ROLLBACK');
 });

@@ -43,7 +43,7 @@
     "leaflet": "^1.9.4",
     "ml-random-forest": "^2.1.0",
     "motion": "^13.4.6",
-    "nodemailer": "^10.0.1",
+    "nodemailer": "^10.0.13",
     "pg": "^8.16.3",
     "react": "^19.1.0",
     "react-chartjs-2": "^5.2.0",

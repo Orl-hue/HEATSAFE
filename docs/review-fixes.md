@@ -1,7 +1,8 @@
 # Review fixes and remaining activation
 
-The app changes are local until deployed. No live recipients, thresholds, telemetry,
-or firmware were changed by this review. The server currently stores 42 °C danger,
+The app changes were deployed to https://heatsafe-livid.vercel.app on October 2,
+2026. No live recipients, thresholds, telemetry, or firmware were changed by this
+review. The server currently stores 42 °C danger,
 52 °C extreme, 30-minute forecast horizon, and 30-second device sampling.
 
 ## Independent maintenance on Vercel Hobby
@@ -14,10 +15,18 @@ heartbeat separately from request-driven checks; a heartbeat older than three
 minutes is marked unconfirmed or overdue. Heartbeat freshness does not prove
 email delivery; check delivery records separately.
 
-Read-only inspection found Supabase Vault installed, pg_cron and pg_net available
-but not installed, and no HEATSAFE scheduled job. The setup is prepared, not active.
-Activate only after deploying the new app and approving automatic emails to the
-currently saved enabled recipients. Installation requires a database role that can
+After user approval, pg_cron and pg_net were installed, and the every-minute job
+was activated on October 2, 2026 at 12:21 UTC. Its production authentication check
+returned HTTP 200. The old Vercel CRON_SECRET was sensitive and unreadable; only
+that scheduler token was rotated and its matching value stored in Supabase Vault.
+No production secret export was performed. SMTP is not configured in the live
+project, so email delivery remains unavailable until an email account is set up.
+Automatic runs at 12:22 and 12:23 UTC both completed with HTTP 200 and no timeout.
+The live state recorded the scheduler heartbeat at 12:23:01 UTC. Settings remained
+42/52 °C, 30 minutes ahead, and 30-second sampling. The email dependency was also
+patched; the production build reported zero known dependency vulnerabilities,
+and all 92 automated tests passed.
+Installation requires a database role that can
 enable the extensions and create cron jobs; do not give browser users these rights.
 
 PowerShell commands from the repository root:
@@ -34,8 +43,9 @@ node scripts/maintenance-scheduler.cjs check
 node scripts/maintenance-scheduler.cjs disable
 ```
 
-The script reads backend credentials from `.env.vercel.local` (or a filename passed
-as the third argument). Tokens are parameterized into Vault and not embedded in
+The script reads database credentials from `.env.vercel.local` (or a filename passed
+as the third argument). Installation uses CRON_SECRET if present, otherwise the
+existing scheduler token from Vault. Tokens are parameterized into Vault and not embedded in
 the cron command. Successful activation requires an active minute schedule, a
 recent HTTP 200 response, and a recent scheduler heartbeat in Settings. A cron
 SQL success alone only proves the HTTP request was queued. Confirm an actual

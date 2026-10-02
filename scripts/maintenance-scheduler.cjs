@@ -11,7 +11,7 @@ function plan(origin) {
     effect: 'Check device health and deliver queued emails to saved enabled recipients, including while the dashboard is closed.' };
 }
 const command = "SELECT heatsafe.invoke_maintenance()";
-async function install(db, origin, token) {
+async function install(db, origin, token, active = true) {
   const setup = plan(origin);
   if (typeof token !== 'string' || token.length < 32) throw new Error('CRON_SECRET must contain at least 32 characters');
   await db.query('BEGIN');
@@ -46,8 +46,9 @@ async function install(db, origin, token) {
       await db.query(`REVOKE ALL ON heatsafe.maintenance_dispatch FROM ${rolname}`);
     }
     await db.query('SELECT cron.schedule($1::text, $2::text, $3::text)', [JOB, setup.schedule, command]);
+    if (!active) await db.query('SELECT cron.alter_job(jobid, active := false) FROM cron.job WHERE jobname=$1', [JOB]);
     await db.query('COMMIT');
-    return { ...setup, installed: true };
+    return { ...setup, installed: true, active };
   } catch (error) { await db.query('ROLLBACK'); throw error; }
 }
 async function check(db) {
@@ -73,7 +74,10 @@ async function main() {
   const db = new Client(connectionOptions(env));
   try {
     await db.connect();
-    if (action === 'install') console.log(JSON.stringify(await install(db, origin, env.CRON_SECRET), null, 2));
+    if (action === 'install') {
+      const token = env.CRON_SECRET || (await db.query("SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name='heatsafe_maintenance_token'")).rows[0]?.decrypted_secret;
+      console.log(JSON.stringify(await install(db, origin, token), null, 2));
+    }
     else if (action === 'disable') {
       await db.query('SELECT cron.alter_job(jobid, active := false) FROM cron.job WHERE jobname=$1 AND command=$2', [JOB, command]);
       console.log('HEATSAFE scheduled maintenance disabled.');
