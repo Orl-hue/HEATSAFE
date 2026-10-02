@@ -165,8 +165,22 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     const logout = page.getByRole('button', { name: 'Log out', exact: true });
     await cancelAction(logout, 'Log out?', true);
     await logout.click();
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('.confirmation-symbol').count(), 1);
+    assert.match(await dialog.locator('.confirmation-notice').innerText(), /Unsaved changes/);
+    assert.equal(await dialog.getByRole('button', { name: 'Cancel', exact: true }).evaluate(el => el === document.activeElement), true);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await dialog.evaluate(el => getComputedStyle(el).animationName), 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     fs.mkdirSync('.tmp-ui-results', { recursive: true });
-    await page.screenshot({ path: '.tmp-ui-results/logout-confirmation-mobile.png', fullPage: true });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 950 });
+        assert.ok(await dialog.evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && el.scrollWidth <= el.clientWidth; }));
+        await page.screenshot({ path: `.tmp-ui-results/logout-confirmation-${theme}-${width}.png` });
+      }
+    }
     await page.keyboard.press('Escape');
     await approveAction(logout, 'Log out?', 'Log out', '/api/logout');
     await page.getByRole('status').filter({ hasText: 'Logout failed' }).waitFor();

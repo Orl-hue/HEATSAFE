@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from '../lib/icons.jsx';
 import '../confirmation.css';
 
 const ConfirmContext = createContext(null);
@@ -11,6 +12,7 @@ export function ConfirmProvider({ children }) {
   const cancelButton = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
+  const detailId = useId();
   const confirm = useCallback(options => {
     // A second click must not replace the pending action or approve it twice.
     if (pending.current) return Promise.resolve(false);
@@ -40,7 +42,7 @@ export function ConfirmProvider({ children }) {
   return <ConfirmContext.Provider value={confirm}>
     {children}
     {request && createPortal(
-      <dialog ref={dialog} className="confirmation-dialog" aria-labelledby={titleId} aria-describedby={descriptionId}
+      <dialog ref={dialog} className={`confirmation-dialog${request.variant === 'logout' ? ' confirmation-logout' : ''}`} aria-labelledby={titleId} aria-describedby={`${descriptionId}${request.detail ? ` ${detailId}` : ''}`}
         onCancel={event => { event.preventDefault(); finish(false); }} onClose={() => finish(false)}
         onKeyDown={event => {
           if (event.key !== 'Tab') return;
@@ -49,11 +51,20 @@ export function ConfirmProvider({ children }) {
           if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
         }}>
-        <h2 id={titleId}>{request.title}</h2>
+        {request.variant === 'logout' ? <div className="confirmation-heading">
+          <span className="confirmation-symbol" aria-hidden="true"><Icon name="logout" /></span>
+          <div><span className="confirmation-eyebrow">Session control</span><h2 id={titleId}>{request.title}</h2></div>
+        </div> : <h2 id={titleId}>{request.title}</h2>}
         <p id={descriptionId}>{request.message}</p>
+        {request.detail && <div className="confirmation-notice" id={detailId}>
+          <span aria-hidden="true"><Icon name="alert" /></span><p>{request.detail}</p>
+        </div>}
         <div className="confirmation-actions">
           <button ref={cancelButton} type="button" className="tb-btn ghost" onClick={() => finish(false)}>Cancel</button>
-          <button type="button" className={`tb-btn${request.danger ? ' confirmation-danger' : ''}`} onClick={() => finish(true)}>{request.confirmLabel || 'Confirm changes'}</button>
+          <button type="button" className={`tb-btn${request.danger ? ' confirmation-danger' : ''}`} onClick={() => finish(true)}>
+            {request.confirmLabel || 'Confirm changes'}
+            {request.variant === 'logout' && <span className="confirmation-action-icon" aria-hidden="true"><Icon name="logout" /></span>}
+          </button>
         </div>
       </dialog>, document.body)}
   </ConfirmContext.Provider>;

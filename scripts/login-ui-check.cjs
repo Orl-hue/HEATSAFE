@@ -42,6 +42,11 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     const user = page.getByLabel('Username', { exact: true });
     const password = page.getByLabel('Password', { exact: true });
     const submit = page.getByRole('button', { name: 'Sign in', exact: true });
+    for (const field of [user, password]) {
+      await field.focus();
+      assert.equal(await field.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+      assert.notEqual(await field.evaluate(el => getComputedStyle(el.closest('.login-input-wrap')).boxShadow), 'none');
+    }
     await submit.click();
     assert.equal(attempts, 0);
     assert.equal(await user.evaluate(el => el === document.activeElement), true);

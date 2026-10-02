@@ -9,7 +9,7 @@ body { line-height: 1.5; }
 button, input, select, textarea { font: inherit; }
 button { color: inherit; }
 button:disabled { cursor: not-allowed; }
-:focus-visible { outline: 3px solid #2D77EF !important; outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent, #2D77EF); outline-offset: 3px; }
 .skip-link { position: fixed; left: 12px; top: -100px; padding: 12px 20px; background: var(--card); color: var(--text); z-index: 100; border: 2px solid var(--accent); }
 .skip-link:focus { top: 12px; }
 .app .sidebar { position: sticky; top: 0; height: 100dvh; overflow-y: auto; }

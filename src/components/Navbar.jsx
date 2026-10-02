@@ -79,7 +79,7 @@ export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }
       <button className="icon-btn nav-action theme-toggle" data-tooltip={`${theme === 'light' ? 'Dark' : 'Light'} theme`} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title="Change theme" onClick={onToggleTheme}><Icon key={theme} className="theme-toggle-icon" name={theme === 'light' ? 'moon' : 'sun'} /></button>
       <button className="staff-identity" aria-current={currentPage === 'settings' ? 'page' : undefined} onClick={() => onNavigate('settings')} aria-label={`Account settings for ${username}, ${role}`}><strong>{username}</strong><span>{role}</span></button>
       <button className="icon-btn nav-action" data-nav-icon="logout" data-tooltip={loggingOut ? 'Signing out…' : 'Log out'} title="Log out of all your sessions" aria-label="Log out" aria-busy={loggingOut} disabled={loggingOut} onClick={async () => {
-        if (loggingOut || !await confirm({ title: 'Log out?', message: 'This will sign you out of all your HEATSAFE sessions. Unsaved changes on this page will be lost.', confirmLabel: 'Log out' })) return;
+        if (loggingOut || !await confirm({ title: 'Log out?', message: 'This will sign you out of all your HEATSAFE sessions.', detail: 'Unsaved changes on this page will be lost.', confirmLabel: 'Log out', variant: 'logout' })) return;
         setLoggingOut(true);
         try { await logout(); } catch (error) { showToast(error.message); }
         finally { setLoggingOut(false); }

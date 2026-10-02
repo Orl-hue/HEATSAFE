@@ -105,8 +105,8 @@ export default function PublicDashboard() {
     <header className="hs-header"><div className="hs-header-inner">
       <a className="hs-brand" href="#overview" aria-label="HEATSAFE home"><BrandLogo compact decorative /><span>HEAT<span>SAFE</span><small>ENVIRONMENTAL INTELLIGENCE</small></span></a>
       <nav className="hs-desktop-nav" aria-label="Primary navigation">{navItems.map(([id, , label]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined}>{label}</a>)}</nav>
-      <div className="hs-header-actions"><span className={`hs-status hs-${statusTone}`} role="status"><i />{status}</span><a className="hs-admin" href="/admin" aria-label="Administrator sign in"><Icon name="user" /></a><button className="hs-menu-toggle" id="hs-menu-toggle" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="hs-mobile-menu" onClick={() => setMenu(!menu)}>{menu ? <Icon name="x" /> : <span>☰</span>}</button></div>
-    </div>{menu && <nav id="hs-mobile-menu" className="hs-mobile-menu" aria-label="Mobile navigation">{navItems.map(([id, icon, label]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)}><Icon name={icon} />{label}</a>)}<a href="/admin"><Icon name="user" />Administrator sign in</a></nav>}</header>
+      <div className="hs-header-actions"><span className={`hs-status hs-${statusTone}`} role="status"><i />{status}</span><a className="hs-admin" href="/admin" aria-label="Administrator sign in"><Icon name="user" /></a><button className="hs-menu-toggle" id="hs-menu-toggle" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="hs-mobile-menu" onClick={() => setMenu(!menu)}><span className="hs-menu-icon" aria-hidden="true"><i /><i /><i /></span></button></div>
+    </div>{menu && <nav id="hs-mobile-menu" className="hs-mobile-menu" aria-label="Mobile navigation">{navItems.map(([id, icon, label]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)} aria-current={active === id ? 'location' : undefined}><Icon name={icon} />{label}</a>)}<a href="/admin"><Icon name="user" />Administrator sign in</a></nav>}</header>
 
     <main id="public-content" className="hs-main" tabIndex={-1}>
       <section id="overview" className="hs-intro">
@@ -150,6 +150,6 @@ export default function PublicDashboard() {
       </section>
       <footer className="hs-footer"><a href="#overview" className="hs-footer-brand">HEAT<span>SAFE</span><small>Feel informed. Stay safe.</small></a><p>Local sensor observations · For environmental awareness</p><span>Designed to keep you informed <span className="hs-footer-dot">●</span></span></footer>
     </main>
-    <nav className="hs-bottom-nav" aria-label="Quick navigation">{[['overview', 'dashboard', 'Dashboard'], ['history', 'chart', 'History'], ['status', 'wifi', 'Status'], ['about', 'nodes', 'About']].map(([id, icon, label]) => <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} onClick={() => navigate(id)}><Icon name={icon} />{label}</a>)}</nav>
+    <nav className="hs-bottom-nav" aria-label="Quick navigation">{[['overview', 'dashboard', 'Dashboard'], ['history', 'chart', 'History'], ['status', 'wifi', 'Status'], ['about', 'nodes', 'About']].map(([id, icon, label]) => <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined} onClick={() => navigate(id)}><Icon name={icon} />{label}</a>)}</nav>
   </div>;
 }

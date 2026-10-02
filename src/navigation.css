@@ -88,8 +88,8 @@
   animation: nav-spin 700ms linear infinite;
 }
 .app .navbar .search { transition: border-color 180ms ease, box-shadow 180ms ease; }
-.app .navbar .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--nav-glow); }
-.app .navbar .search input:focus-visible { outline: none !important; }
+.app .navbar .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--nav-glow); }
+.app .navbar .search input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none; }
 .search-shortcut {
   flex-shrink: 0;
   padding: 2px 5px;

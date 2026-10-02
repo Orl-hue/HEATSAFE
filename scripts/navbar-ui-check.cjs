@@ -60,6 +60,8 @@ const pages = [
       await dashboardButton.focus();
       await page.keyboard.press(shortcut);
       assert.equal(await nodeSearch.evaluate(el => el === document.activeElement), true);
+      assert.equal(await nodeSearch.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+      assert.notEqual(await page.locator('.navbar .search').evaluate(el => getComputedStyle(el).boxShadow), 'none');
     }
     await nodeSearch.fill('HS-01');
     await nodeSearch.press('Escape');
