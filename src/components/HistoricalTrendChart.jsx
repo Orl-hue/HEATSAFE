@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Line } from 'react-chartjs-2';
 import '../lib/chartSetup.js';
+import { useReducedMotionPreference } from '../hooks/useSystemMotion.js';
 
 function finiteValues(values = []) {
   return values.filter(Number.isFinite);
@@ -113,6 +114,7 @@ export default function HistoricalTrendChart({
   periodLabel = 'Observed conditions',
   pointLabel = 'Points',
 }) {
+  const reduced = useReducedMotionPreference();
   const tabs = [
     { id: 'temperature', label: 'Temperature' },
     { id: 'humidity', label: 'Humidity' },
@@ -171,7 +173,7 @@ export default function HistoricalTrendChart({
     responsive: true,
     maintainAspectRatio: false,
     normalized: true,
-    animation: { duration: 500, easing: 'easeOutQuart' },
+    animation: reduced ? false : { duration: 400, easing: 'easeOutQuart' },
     interaction: { mode: 'index', intersect: false },
     layout: { padding: { top: 28, right: 18, left: 4 } },
     plugins: {
@@ -226,7 +228,7 @@ export default function HistoricalTrendChart({
         },
       },
     },
-  }), [color, dangerThreshold, extremeThreshold, isHeatIndex, primary, unit, yBounds, labels]);
+  }), [color, dangerThreshold, extremeThreshold, isHeatIndex, primary, unit, yBounds, labels, reduced]);
 
   const riskText = isHeatIndex && values.length
     ? Number(values[values.length - 1]) >= extremeThreshold

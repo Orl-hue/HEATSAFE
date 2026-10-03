@@ -2,6 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import { Line } from 'react-chartjs-2';
 import '../lib/chartSetup.js';
 import { getCssVar } from '../lib/helpers.js';
+import { useReducedMotionPreference } from '../hooks/useSystemMotion.js';
 
 // Converts a hex color like "#F97316" into an "r, g, b" string for use in
 // rgba() calls (needed for gradient stops with varying alpha).
@@ -17,6 +18,7 @@ function hexToRgb(hex) {
 }
 
 export default function TrendLineChart({ labels, data, color = '#A78BFA', unit = '' }) {
+  const reduced = useReducedMotionPreference();
   const chartRef = useRef(null);
   const rgb = useMemo(() => hexToRgb(color), [color]);
 
@@ -56,7 +58,7 @@ export default function TrendLineChart({ labels, data, color = '#A78BFA', unit =
   const options = {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 400, easing: 'easeOutQuart' },
+    animation: reduced ? false : { duration: 400, easing: 'easeOutQuart' },
     interaction: { mode: 'index', intersect: false },
     plugins: {
       legend: { display: false },

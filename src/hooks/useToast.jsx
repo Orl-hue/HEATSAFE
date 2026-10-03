@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 const ToastContext = createContext(null);
 
@@ -6,6 +6,7 @@ export function ToastProvider({ children }) {
   const [message, setMessage] = useState('');
   const [visible, setVisible] = useState(false);
   const timerRef = useRef(null);
+  useEffect(() => () => clearTimeout(timerRef.current), []);
 
   const showToast = useCallback((msg) => {
     setMessage(msg);
@@ -17,8 +18,8 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={showToast}>
       {children}
-      <div className={`toast${visible ? ' show' : ''}`} role="status" aria-live="polite" aria-atomic="true">
-        <span>{visible ? message : ''}</span>
+      <div className={`toast${visible ? ' show' : ''}`} role="status" aria-live="polite" aria-atomic="true" aria-hidden={!visible}>
+        <span>{message}</span>
       </div>
     </ToastContext.Provider>
   );

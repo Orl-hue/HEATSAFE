@@ -1,0 +1,85 @@
+/* Shared motion: brief feedback, stable layouts and the existing warm accent. */
+:root {
+  --motion-fast: 160ms;
+  --motion-normal: 240ms;
+  --motion-enter: 360ms;
+  --motion-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+.app .content :is(.tb-btn, .hist-tab, .text-button, .recipient-remove-btn),
+.login-page :is(.login-btn, .login-password-toggle, .login-back, .login-public-link a) {
+  transition: transform var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) ease, border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .content :is(.tb-btn, .hist-tab, .text-button) > svg,
+.login-page :is(.login-btn, .login-back, .login-public-link a) > svg,
+.app .stat-icon, .hs-public .hs-icon-tile {
+  transition: transform var(--motion-normal) var(--motion-ease), color var(--motion-fast) ease;
+}
+.app .content :is(input, select, textarea),
+.hs-public select, .app .switch {
+  transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease;
+}
+.app .switch .knob { transition: left var(--motion-normal) var(--motion-ease), background-color var(--motion-fast) ease; }
+.app .humidity-bars > div { transition: height var(--motion-enter) var(--motion-ease); }
+.app tbody tr { transition: background-color var(--motion-fast) ease; }
+.app .card, .hs-public .hs-card {
+  transition: border-color var(--motion-normal) ease, box-shadow var(--motion-normal) ease,
+    transform var(--motion-normal) var(--motion-ease);
+}
+.toast { transition: opacity var(--motion-normal) ease, transform var(--motion-normal) var(--motion-ease); }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-system-motion='playing'] {
+    animation: system-panel-enter var(--motion-enter) var(--motion-ease) var(--motion-delay, 0ms) backwards;
+  }
+  /* Public anchors and map coordinates remain fixed while panels fade in. */
+  .hs-public [data-system-motion='playing'], .app .map-wrap[data-system-motion='playing'] {
+    animation-name: system-panel-fade;
+  }
+  :is(.login-error, .login-session-notice, .feedback, .inline-notice, .hs-notice)[data-system-motion='playing'] {
+    animation-duration: var(--motion-normal);
+    animation-delay: 0ms;
+  }
+  [data-system-motion='playing']:focus-within { animation: none; }
+  .app details[open] > :not(summary), .confirmation-error {
+    animation: system-panel-fade var(--motion-normal) ease;
+  }
+  .app .content :is(.tb-btn, .hist-tab, .text-button, .recipient-remove-btn):active:not(:disabled),
+  .login-page :is(.login-btn, .login-password-toggle):active:not(:disabled),
+  .hs-public button:active:not(:disabled), .app button.report-card:active:not(:disabled) {
+    transform: scale(.97);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .app .content :is(.tb-btn, .hist-tab, .recipient-remove-btn):hover:not(:disabled),
+  .login-page .login-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 16px color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+  .app .content :is(.tb-btn, .hist-tab, .recipient-remove-btn):active:not(:disabled),
+  .login-page .login-btn:active:not(:disabled) { transform: scale(.97); }
+  .app button.report-card:hover:not(:disabled) { transform: translateY(-3px); }
+  .app .content :is(.tb-btn, .text-button):hover:not(:disabled) > svg,
+  .login-page :is(.login-btn, .login-public-link a):hover:not(:disabled) > svg { transform: translateX(2px); }
+  .login-page .login-back:hover > svg { transform: translateX(2px); }
+  .app .stat-card:hover .stat-icon, .hs-public .hs-card:hover .hs-icon-tile { transform: translateY(-2px) rotate(-4deg); }
+  .app tbody tr:hover { background-color: var(--card-2); }
+  .hs-public .hs-card:hover { border-color: #ff995d30; box-shadow: 0 8px 24px #00000018; }
+}
+
+@keyframes system-panel-enter { from { opacity: .45; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes system-panel-fade { from { opacity: .45; } to { opacity: 1; } }
+
+/* Covers public, login, portals and CSS added by lazy workspace pages. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media print {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  [data-system-motion] { opacity: 1 !important; translate: none !important; }
+}

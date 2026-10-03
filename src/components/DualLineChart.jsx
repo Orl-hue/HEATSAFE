@@ -2,8 +2,10 @@ import React from 'react';
 import { Line } from 'react-chartjs-2';
 import '../lib/chartSetup.js';
 import { getCssVar } from '../lib/helpers.js';
+import { useReducedMotionPreference } from '../hooks/useSystemMotion.js';
 
 export default function DualLineChart({ labels, actual, predicted, timestamps = false }) {
+  const reduced = useReducedMotionPreference();
   const tick = getCssVar('--chart-tick') || '#64748B';
   const grid = getCssVar('--chart-grid') || '#E2E8F0';
   const legendColor = getCssVar('--text-dim') || '#475569';
@@ -21,6 +23,7 @@ export default function DualLineChart({ labels, actual, predicted, timestamps = 
   const options = {
     responsive: true,
     maintainAspectRatio: false,
+    animation: reduced ? false : { duration: 400, easing: 'easeOutQuart' },
     plugins: {
       tooltip: timestamps ? { callbacks: { title: (items) => items.length ? timeLabel(items[0].parsed.x) : '' } } : {},
       legend: { display: true, labels: { color: legendColor, boxWidth: 10, font: { size: 11 } } }
