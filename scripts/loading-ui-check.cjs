@@ -9,6 +9,37 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
     fs.mkdirSync('.tmp-ui-results', { recursive: true });
+    // Hold both startup stages so a fast local server cannot hide regressions.
+    const startup = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await startup.addInitScript(() => localStorage.setItem('heatsafe-theme', 'light'));
+    let releaseWorkspace, releaseSession;
+    const workspaceGate = new Promise(resolve => { releaseWorkspace = resolve; });
+    const sessionGate = new Promise(resolve => { releaseSession = resolve; });
+    await startup.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== new URL(base).origin) return route.abort();
+      if (/\/src\/AdminApp\.jsx$|\/assets\/AdminApp-[^/]+\.js$/.test(url.pathname)) await workspaceGate;
+      if (url.pathname === '/api/me') {
+        await sessionGate;
+        return route.fulfill({ contentType: 'application/json', body: '{"authenticated":false}' });
+      }
+      if (url.pathname.startsWith('/api/')) return route.abort();
+      return route.continue();
+    });
+    const startupPage = await startup.newPage();
+    await startupPage.goto(`${base}/admin`, { waitUntil: 'domcontentloaded' });
+    await startupPage.getByRole('heading', { name: 'Opening your workspace…', exact: true }).waitFor();
+    assert.equal(await startupPage.locator('html').getAttribute('data-theme'), 'light');
+    const panelColor = await startupPage.locator('.loading-panel').evaluate(el => getComputedStyle(el).backgroundColor);
+    releaseWorkspace();
+    await startupPage.getByRole('heading', { name: 'Checking your session…', exact: true }).waitFor();
+    assert.equal(await startupPage.locator('.loading-panel').evaluate(el => getComputedStyle(el).backgroundColor), panelColor);
+    assert.equal(await startupPage.getByRole('status').evaluate(el => el.closest('[aria-busy="true"]') === null), true);
+    assert.equal(await startupPage.getByRole('navigation', { name: 'Primary navigation' }).count(), 0);
+    releaseSession();
+    await startupPage.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
+    await startup.close();
+
     for (const scenario of ['success', 'error', 'timeout', 'expired']) {
       const context = await browser.newContext({ viewport: { width: 1440, height: 950 } });
       let authenticated = false;
@@ -59,6 +90,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         assert.ok(!writes.includes('/api/logout'), 'server expiry clears local access without revoking other sessions');
       } else if (scenario === 'success') {
         await loader.waitFor();
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark', 'default theme is ready before the dashboard mounts');
         assert.equal(await nav.count(), 0);
         assert.equal(await page.getByRole('img', { name: 'HEATSAFE', exact: true }).isVisible(), true);
         assert.equal(await page.getByRole('main').getAttribute('aria-busy'), 'true');
@@ -69,7 +101,21 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             assert.equal(await loader.isVisible(), true);
           }
+          await page.setViewportSize({ width: 1440, height: 950 });
+          await page.screenshot({ path: `.tmp-ui-results/loading-${theme}-desktop.png`, fullPage: true });
         }
+        await page.setViewportSize({ width: 320, height: 568 });
+        const beforeHint = await page.locator('.loading-panel').boundingBox();
+        await page.locator('.loading-hint').filter({ hasText: 'This is taking longer than usual.' }).waitFor({ timeout: 7000 });
+        const afterHint = await page.locator('.loading-panel').boundingBox();
+        assert.equal(afterHint.height, beforeHint.height, 'slow-loading feedback does not move the panel');
+        assert.equal(afterHint.y, beforeHint.y);
+        assert.ok((await page.getByRole('status').textContent()).includes('This is taking longer than usual.'));
+        await page.setViewportSize({ width: 667, height: 320 });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const panel = await page.locator('.loading-panel').boundingBox();
+        assert.ok(panel.y >= 0, 'panel remains reachable in short landscape viewports');
+        await page.setViewportSize({ width: 390, height: 844 });
         await page.emulateMedia({ reducedMotion: 'reduce' });
         assert.equal(await page.locator('.loading-spinner').evaluate(el => getComputedStyle(el).animationName), 'none');
         await page.screenshot({ path: '.tmp-ui-results/post-login-loading-mobile.png', fullPage: true });
@@ -98,6 +144,6 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       assert.ok(writes.every(path => ['/api/login', '/api/logout'].includes(path)));
       await context.close();
     }
-    console.log('Loading checks passed: successful/failed login, delayed data, empty sensors, background refresh, server errors, 10-second timeout, recovery, expired session, both themes, reduced motion and desktop/mobile layouts. All APIs mocked.');
+    console.log('Loading checks passed: workspace/session startup, saved/default themes, live announcements, stable slow-loading feedback, successful/failed login, delayed data, empty sensors, background refresh, server errors, 10-second timeout, recovery, expired session, reduced motion and desktop/mobile/landscape layouts. All APIs mocked.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

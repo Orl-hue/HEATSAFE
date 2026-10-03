@@ -1,17 +1,36 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import BrandLogo from './BrandLogo.jsx';
 import './LoadingScreen.css';
 
-export default function LoadingScreen({ checkingSession = false }) {
-  return <main className="loading-screen" aria-busy="true" aria-labelledby="loading-title">
-    <div className="loading-panel">
+const stages = {
+  workspace: { title: 'Opening your workspace…', description: 'Preparing the administrator workspace.' },
+  session: { title: 'Checking your session…', description: 'Please wait while we check your sign-in.' },
+  dashboard: { title: 'Opening your dashboard…', description: 'Loading saved settings and monitoring data.' },
+};
+
+export default function LoadingScreen({ checkingSession = false, stage = checkingSession ? 'session' : 'dashboard' }) {
+  const [waitingStage, setWaitingStage] = useState(null);
+  const { title, description } = stages[stage] || stages.dashboard;
+  const slow = waitingStage === stage;
+  const hint = slow ? 'This is taking longer than usual. Please keep this page open.' : 'Please wait a moment.';
+
+  useEffect(() => {
+    setWaitingStage(null);
+    const timer = setTimeout(() => setWaitingStage(stage), 5000);
+    return () => clearTimeout(timer);
+  }, [stage]);
+
+  return <div className="loading-screen">
+    <main className="loading-panel" aria-busy="true" aria-labelledby="loading-title" aria-describedby="loading-description">
       <div className="brand-artwork"><BrandLogo /></div>
+      <p className="loading-eyebrow">Administrator workspace</p>
       <div className="loading-spinner" aria-hidden="true" />
-      <div role="status" aria-live="polite">
-        <h1 id="loading-title">{checkingSession ? 'Checking your session…' : 'Opening your dashboard…'}</h1>
-        <p>{checkingSession ? 'Please wait while we check your sign-in.' : 'Loading saved settings and monitoring data.'}</p>
-      </div>
-      <p className="loading-note">HEATSAFE · Heat monitoring and early warning</p>
-    </div>
-  </main>;
+      <h1 id="loading-title">{title}</h1>
+      <p id="loading-description">{description}</p>
+      <p className="loading-hint">{hint}</p>
+      <p className="loading-note">Heat monitoring &amp; early warning</p>
+    </main>
+    {/* Keep live announcements outside the busy region so they can be read while loading. */}
+    <div className="loading-announcement" role="status" aria-live="polite" aria-atomic="true">{title} {slow ? hint : description}</div>
+  </div>;
 }
