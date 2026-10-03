@@ -66,7 +66,7 @@ async function check(db) {
 }
 async function main() {
   const action = process.argv[2] || 'plan';
-  if (!['plan', 'check', 'install', 'disable'].includes(action)) throw new Error('Use plan, check, install or disable');
+  if (!['plan', 'check', 'prepare', 'install', 'disable'].includes(action)) throw new Error('Use plan, check, prepare, install or disable');
   const filename = process.argv[3] || '.env.vercel.local';
   const env = { ...process.env, ...require('dotenv').parse(fs.readFileSync(filename)) };
   const origin = process.env.MAINTENANCE_ORIGIN || env.MAINTENANCE_ORIGIN;
@@ -74,9 +74,9 @@ async function main() {
   const db = new Client(connectionOptions(env));
   try {
     await db.connect();
-    if (action === 'install') {
+    if (action === 'install' || action === 'prepare') {
       const token = env.CRON_SECRET || (await db.query("SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name='heatsafe_maintenance_token'")).rows[0]?.decrypted_secret;
-      console.log(JSON.stringify(await install(db, origin, token), null, 2));
+      console.log(JSON.stringify(await install(db, origin, token, action === 'install'), null, 2));
     }
     else if (action === 'disable') {
       await db.query('SELECT cron.alter_job(jobid, active := false) FROM cron.job WHERE jobname=$1 AND command=$2', [JOB, command]);

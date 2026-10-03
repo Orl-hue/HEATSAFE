@@ -47,15 +47,18 @@ export function HeatsafeProvider({ children }) {
   const [startupError, setStartupError] = useState(false);
   const loadedOnce = useRef(false);
   const settingsWriteVersion = useRef(0);
+  const refreshVersion = useRef(0);
   const stateRef = useRef(state);
   stateRef.current = state;
   const { expireSession } = useAuth();
 
   const refresh = useCallback(async () => {
     const version = settingsWriteVersion.current;
+    const requestVersion = ++refreshVersion.current;
+    const outdated = () => version !== settingsWriteVersion.current || requestVersion !== refreshVersion.current;
     try {
       const payload = await fetchState();
-      if (version !== settingsWriteVersion.current) return true;
+      if (outdated()) return true;
       if (!payload || !Array.isArray(payload.nodes)) throw new Error('Incomplete monitoring response');
       setState(prev => hydrate({
         ...prev,
@@ -66,7 +69,7 @@ export function HeatsafeProvider({ children }) {
       setStartupError(false);
       return true;
     } catch (err) {
-      if (version !== settingsWriteVersion.current) return true;
+      if (outdated()) return true;
       if (!loadedOnce.current) setStartupError(true);
       setSettingsStatus('error');
       if (err instanceof AuthError) {
@@ -79,7 +82,7 @@ export function HeatsafeProvider({ children }) {
       console.warn(err);
       setState(prev => ({ ...prev, connection: { status: 'offline', lastSync: 'offline' } }));
       return false;
-    } finally { setInitialLoading(false); }
+    } finally { if (!outdated()) setInitialLoading(false); }
   }, [expireSession]);
 
   const push = useCallback(async (silent = true) => {

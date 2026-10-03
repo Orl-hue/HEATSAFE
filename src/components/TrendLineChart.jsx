@@ -3,6 +3,7 @@ import { Line } from 'react-chartjs-2';
 import '../lib/chartSetup.js';
 import { getCssVar } from '../lib/helpers.js';
 import { useReducedMotionPreference } from '../hooks/useSystemMotion.js';
+import ChartReadings from './ChartReadings.jsx';
 
 // Converts a hex color like "#F97316" into an "r, g, b" string for use in
 // rgba() calls (needed for gradient stops with varying alpha).
@@ -94,8 +95,11 @@ export default function TrendLineChart({ labels, data, color = '#A78BFA', unit =
   };
 
   return (
-    <div style={{ position: 'relative', height: 220, width: '100%' }}>
-      <Line ref={chartRef} data={chartData} options={options} />
+    <div>
+      <div style={{ position: 'relative', height: 220, width: '100%' }}>
+        <Line ref={chartRef} data={chartData} options={options} role="img" aria-label={`Recorded trend, ${labels.length} points. Exact values available in View trend readings.`} />
+      </div>
+      <ChartReadings title="Trend" labels={labels} series={[{ label: 'Recorded value', data, unit }]} />
     </div>
   );
 }

@@ -159,32 +159,32 @@ const pages = [
     for (const [label, value] of [['New notification recipient email', 'unsaved@example.invalid'], ['Current password', 'unsaved-password']]) {
       const field = page.getByLabel(label, { exact: true });
       await field.fill(value);
-      page.once('dialog', dialog => dialog.dismiss());
       await quick.getByRole('button', { name: 'Home', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
       assert.ok(page.url().endsWith('/admin/settings'));
       assert.equal(await field.inputValue(), value);
       await field.fill('');
     }
     await page.getByRole('switch', { name: 'Danger email alerts', exact: true }).click();
-    page.once('dialog', dialog => dialog.dismiss());
     await quick.getByRole('button', { name: 'Home', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.ok(page.url().endsWith('/admin/settings'));
     await page.getByRole('switch', { name: 'Danger email alerts', exact: true }).click();
     const threshold = page.getByRole('spinbutton', { name: 'Danger threshold in degrees Celsius', exact: true });
     await threshold.fill('43');
-    page.once('dialog', dialog => dialog.dismiss());
     await quick.getByRole('button', { name: 'Live', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.ok(page.url().endsWith('/admin/settings'));
     assert.equal(await threshold.inputValue(), '43');
-    page.once('dialog', dialog => dialog.dismiss());
     await page.getByRole('link', { name: 'Public view', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.ok(page.url().endsWith('/admin/settings'));
-    page.once('dialog', dialog => dialog.dismiss());
     await page.goBack();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.waitForURL('**/admin/settings');
     assert.equal(await threshold.inputValue(), '43');
-    page.once('dialog', dialog => dialog.accept());
     await quick.getByRole('button', { name: 'Live', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Leave without saving', exact: true }).click();
     await page.waitForURL('**/admin/live');
     await page.goBack();
     await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor();

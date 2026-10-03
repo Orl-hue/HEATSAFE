@@ -14,24 +14,34 @@ export class AuthError extends Error {
   }
 }
 
-async function settingsRequest(path, payload, { failure, timeoutMs = 15000, passwordChange = false } = {}) {
+function expiredSession() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('heatsafe:session-expired'));
+  return new AuthError('Session expired. Sign in again.');
+}
+
+async function settingsRequest(path, payload, { failure, timeoutMs = 15000, passwordChange = false, signal } = {}) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const cancel = () => controller.abort();
+  if (signal?.aborted) cancel();
+  signal?.addEventListener('abort', cancel, { once: true });
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
   try {
     const res = await fetch(path, {
       credentials: 'include', signal: controller.signal,
       ...(payload !== undefined ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) } : {}),
     });
     const data = await res.json().catch(() => null);
-    if (res.status === 401 && !(passwordChange && data?.error === 'Current password is incorrect')) throw new AuthError('Session expired. Sign in again.');
+    if (controller.signal.aborted) throw new DOMException('Request cancelled', 'AbortError');
+    if (res.status === 401 && !(passwordChange && data?.error === 'Current password is incorrect')) throw expiredSession();
     if (!res.ok) throw new Error(data?.error || data?.reason || failure);
-    if (!data || typeof data !== 'object') throw new Error('The server returned an incomplete response. Refresh and check the saved settings.');
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('The server returned an incomplete response. Refresh and check the saved settings.');
     return data;
   } catch (error) {
-    if (controller.signal.aborted) throw new Error('Request timed out. Refresh to check whether your changes were saved before trying again.');
+    if (timedOut) throw new Error(payload === undefined ? 'Request timed out. Check your connection and try again.' : 'Request timed out. Refresh to check whether your changes were saved before trying again.');
     if (error instanceof TypeError) throw new Error('Cannot reach HEATSAFE. Check your connection and try again.');
     throw error;
-  } finally { clearTimeout(timeout); }
+  } finally { clearTimeout(timeout); signal?.removeEventListener('abort', cancel); }
 }
 
 export async function fetchState() {
@@ -39,7 +49,7 @@ export async function fetchState() {
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const res = await fetch('/api/state', { credentials: 'include', signal: controller.signal });
-    if (res.status === 401) throw new AuthError('Session expired');
+    if (res.status === 401) throw expiredSession();
     if (!res.ok) throw new Error('Unable to reach HEATSAFE API');
     return await res.json();
   } finally { clearTimeout(timeout); }
@@ -98,19 +108,11 @@ export async function login(username, password) {
 }
 
 export async function logout() {
-  const res = await fetch('/api/logout', { method: 'POST', credentials: 'include' });
-  if (!res.ok) throw new Error('Logout failed; retry to revoke your sessions');
+  return settingsRequest('/api/logout', {}, { failure: 'Logout failed; retry to revoke your sessions', timeoutMs: 10000 });
 }
 
-export async function operationsRequest(path, payload) {
-  const response = await fetch(`/api/${path}`, {
-    credentials: 'include', method: payload === undefined ? 'GET' : 'POST',
-    headers: payload === undefined ? {} : { 'Content-Type': 'application/json' },
-    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Operation failed');
-  return data;
+export async function operationsRequest(path, payload, options = {}) {
+  return settingsRequest(`/api/${path}`, payload, { failure: 'Operation failed', ...options });
 }
 
 // /api/me always returns 200 — { authenticated: false } isn't a fetch

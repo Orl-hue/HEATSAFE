@@ -34,9 +34,7 @@ export default function HistoricalReports({ nodes, onBack }) {
       const filters = historyFilters(form);
       const params = new URLSearchParams({ ...filters, limit: String(Math.min(500, MAX_LOADED - (more ? result.rows.length : 0))) });
       if (more) params.set('cursor', result.nextCursor);
-      const response = await fetch(`/api/history?${params}`, { credentials: 'include', signal: controller.signal });
-      const data = await response.json();
-      if (!response.ok) throw new Error(response.status === 401 ? 'Session expired. Sign in again before retrieving history.' : data.error || 'Unable to load historical records');
+      const data = await operationsRequest(`history?${params}`, undefined, { signal: controller.signal });
       if (!Array.isArray(data.rows) || data.kind !== filters.kind) throw new Error('Invalid historical response');
       if (request.current !== controller) return;
       setResult({ ...data, filters, rows: more ? [...result.rows, ...data.rows] : data.rows });

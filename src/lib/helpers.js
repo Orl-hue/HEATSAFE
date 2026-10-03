@@ -1,4 +1,5 @@
 import { classifyHeatIndex } from '../../shared/heatRisk.mjs';
+const phtMinute = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 export const CAT_COLOR = { caution: '#FACC15', danger: '#F97316', extreme: '#DC2626', offline: '#5B6B85' };
 
@@ -70,7 +71,7 @@ export function getRealWindow(history, key, hoursBack) {
 
     const d = new Date(ts);
     labels.push(
-      d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0')
+      phtMinute.format(d)
     );
     data.push(value);
   }
@@ -96,12 +97,8 @@ export function getHourlyWindow(history, key, hoursBack) {
     const value = historyNumber(values[i], key);
     if (!Number.isFinite(timestamp) || !Number.isFinite(value) || timestamp < cutoff || timestamp > now) continue;
 
-    const hour = new Date(
-      date.getFullYear(),
-      date.getMonth(),
-      date.getDate(),
-      date.getHours()
-    ).getTime();
+    // PHT uses UTC+8 without daylight saving; bucket boundaries are UTC hours.
+    const hour = Math.floor(timestamp / 3600000) * 3600000;
     const bucket = buckets.get(hour) || { sum: 0, count: 0 };
     bucket.sum += value;
     bucket.count += 1;
@@ -111,7 +108,7 @@ export function getHourlyWindow(history, key, hoursBack) {
 
   const hourly = [...buckets.entries()].sort((a, b) => a[0] - b[0]);
   return {
-    labels: hourly.map(([timestamp]) => new Date(timestamp).toLocaleTimeString(undefined, { hour: 'numeric' })),
+    labels: hourly.map(([timestamp]) => phtMinute.format(timestamp)),
     data: hourly.map(([, bucket]) => Math.round((bucket.sum / bucket.count) * 10) / 10),
     sampleCount,
   };

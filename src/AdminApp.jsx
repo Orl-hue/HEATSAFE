@@ -66,9 +66,12 @@ function Shell() {
   const { allowLeave } = useNavigationGuard();
   const historyPosition = useRef(0);
   const restoringHistory = useRef(false);
+  const navigationVersion = useRef(0);
   const guardRef = useRef(allowLeave);
   guardRef.current = allowLeave;
   const [pageParams, setPageParams] = useState(null);
+  const pageRef = useRef(page);
+  pageRef.current = page;
   const [collapsed, setCollapsed] = useState(false);
   const [allPagesOpen, setAllPagesOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
@@ -80,8 +83,10 @@ function Shell() {
     else { contentRef.current?.focus(); window.scrollTo({ top: 0 }); }
   }, [page]);
 
-  function navigate(id, params = null) {
-    if (id !== page && !allowLeave()) return;
+  async function navigate(id, params = null) {
+    const version = ++navigationVersion.current;
+    if (id !== page && !await allowLeave()) return;
+    if (version !== navigationVersion.current) return;
     if (id !== page) {
       historyPosition.current++;
       window.history.pushState({ heatsafePosition: historyPosition.current }, '', `/admin/${id}`);
@@ -93,17 +98,23 @@ function Shell() {
   }
 
   useEffect(() => {
-    window.history.replaceState({ heatsafePosition: 0 }, '', `/admin/${readPage()}`);
-    const pop = event => {
+    window.history.replaceState({ heatsafePosition: 0 }, '', `/admin/${readPage()}${window.location.search}`);
+    const pop = async event => {
       if (restoringHistory.current) { restoringHistory.current = false; return; }
       const next = event.state?.heatsafePosition;
-      if (Number.isInteger(next) && !guardRef.current()) {
-        restoringHistory.current = true;
-        window.history.go(historyPosition.current - next);
+      const destination = readPage();
+      const version = ++navigationVersion.current;
+      const approved = await guardRef.current();
+      if (version !== navigationVersion.current) return;
+      if (!approved) {
+        if (Number.isInteger(next)) {
+          restoringHistory.current = true;
+          window.history.go(historyPosition.current - next);
+        } else window.history.replaceState({ heatsafePosition: historyPosition.current }, '', `/admin/${pageRef.current}`);
         return;
       }
       historyPosition.current = Number.isInteger(next) ? next : 0;
-      setPage(readPage()); setPageParams(null); setAllPagesOpen(false);
+      setPage(destination); setPageParams(null); setAllPagesOpen(false);
     };
     window.addEventListener('popstate', pop);
     return () => window.removeEventListener('popstate', pop);

@@ -11,7 +11,7 @@ const MonitoringChart = lazy(() => import('../components/PublicMonitoringChart.j
 const heatMetrics = ['heatIndex'];
 const environmentMetrics = ['temperature', 'humidity'];
 const pht = (date, options) => new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', ...options }).format(date);
-const navItems = [['overview', 'dashboard', 'Dashboard'], ['monitoring', 'live', 'Live monitoring'], ['history', 'chart', 'History'], ['about', 'nodes', 'About HEATSAFE']];
+const navItems = [['overview', 'dashboard', 'Dashboard'], ['monitoring', 'live', 'Live monitoring'], ['status', 'wifi', 'Status'], ['history', 'chart', 'History'], ['about', 'nodes', 'About HEATSAFE']];
 const sectionIds = ['overview', 'monitoring', 'status', 'history', 'about'];
 const sectionScrollTop = section => Math.max(0, Math.min(
   window.scrollY + section.getBoundingClientRect().top - (document.querySelector('.hs-header')?.getBoundingClientRect().height || 0) - 16,
@@ -217,6 +217,10 @@ export default function PublicDashboard() {
 
       <section id="history" className="hs-history" aria-labelledby="hs-history-title">
         <div className="hs-section-heading"><h2 id="hs-history-title">Environmental trends <span className="hs-section-label">{demo ? 'SIMULATED HISTORY' : 'RECORDED OBSERVATIONS'}</span></h2><div className="hs-periods" role="group" aria-label="Chart time period">{Object.keys(PERIODS).map(item => <button key={item} onClick={() => setPeriod(item)} aria-pressed={period === item} className={period === item ? 'active' : ''}>{item === 'Live' && <i />}{item}</button>)}</div></div>
+        {!demo && ['24 Hours', '7 Days'].includes(period) && <div className="hs-notice hs-history-coverage" role="status">
+          <Icon name="clock" /><span><strong>{coverage.status === 'available' ? 'Recorded timestamp coverage' : coverage.status === 'partial' ? 'Partial history' : 'No retained readings'} for {period}.</strong> Public charts use the latest 720 readings and may contain gaps. Administrators can retrieve archived records in Reports.</span>
+          <a href="/admin/reports?view=history">Archive reports <Icon name="arrowright" /></a>
+        </div>}
         <div className="hs-chart-grid min-w-0">
           <article className="hs-card hs-chart-card"><div className="hs-chart-heading"><div><h3><Icon name="chart" />Heat index history</h3><p>The temperature your body experiences</p></div><span className="hs-chart-unit">°C</span></div><Suspense fallback={<div className="hs-chart-placeholder">Loading chart…</div>}><MonitoringChart rows={rows} metrics={heatMetrics} reduced={reduced} period={period} error={!demo && data.historyError} /></Suspense><div className="hs-chart-summary"><div><span>Minimum</span><strong>{summary(v => Math.min(...v))}</strong></div><div><span>Average</span><strong>{summary(v => v.reduce((a, b) => a + b, 0) / v.length)}</strong></div><div><span>Maximum</span><strong>{summary(v => Math.max(...v))}</strong></div><span className="hs-chart-legend"><i />Heat index</span></div></article>
           <article className="hs-card hs-chart-card"><div className="hs-chart-heading"><div><h3><Icon name="live" />Temperature & humidity</h3><p>A closer look at your environment</p></div></div><Suspense fallback={<div className="hs-chart-placeholder">Loading chart…</div>}><MonitoringChart rows={rows} metrics={environmentMetrics} reduced={reduced} period={period} error={!demo && data.historyError} /></Suspense><div className="hs-secondary-legend"><span><i style={{ background: '#fb995d' }} />Temperature (°C)</span><span><i style={{ background: '#53cced' }} />Humidity (%)</span><span className="hs-touch-hint">Tap or hover to inspect</span></div></article>

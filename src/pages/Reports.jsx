@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import HistoricalReports from '../components/HistoricalReports.jsx';
 import { Icon } from '../lib/icons.jsx';
 import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
@@ -24,64 +24,58 @@ function downloadBlob(filename, content, mimeType) {
 export default function Reports() {
   const { nodes } = useHeatsafe();
   const showToast = useToast();
-  const [historical, setHistorical] = useState(false);
+  const [historical, setHistorical] = useState(() => new URLSearchParams(window.location.search).get('view') === 'history');
+  const [exporting, setExporting] = useState(false);
+  const exportPending = useRef(false);
 
   const generatedAt = useMemo(
     () => new Date().toISOString(),
     [nodes]
   );
 
-  async function handleExportCsv() {
-    try { await operationsRequest('exports', { format: 'csv' }); }
-    catch (error) { showToast(`Export blocked: ${error.message}`); return; }
-    const csv = reportCsv(nodes, generatedAt);
-    downloadBlob(`heatsafe-report-${Date.now()}.csv`, csv, 'text/csv;charset=utf-8;');
-    showToast(`CSV exported — ${nodes.length} node(s)`);
-  }
-
-  async function handleExportExcel() {
+  async function exportReport(format) {
+    if (exportPending.current) return;
+    exportPending.current = true;
+    setExporting(true);
     try {
-      await operationsRequest('exports', { format: 'xlsx' });
-      // Dynamically imported so it's only pulled into the bundle when
-      // actually used, rather than bundled into the initial page load.
-      const XLSX = await import('xlsx');
-      const worksheet = XLSX.utils.aoa_to_sheet([REPORT_COLUMNS, ...buildReportRows(nodes, generatedAt)]);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'HEATSAFE Report');
-      XLSX.writeFile(workbook, `heatsafe-report-${Date.now()}.xlsx`);
-      showToast(`Excel file exported — ${nodes.length} node(s)`);
+      await operationsRequest('exports', { format });
+      if (format === 'print') { window.print(); return; }
+      if (format === 'xlsx') {
+        const XLSX = await import('xlsx');
+        const worksheet = XLSX.utils.aoa_to_sheet([REPORT_COLUMNS, ...buildReportRows(nodes, generatedAt)]);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'HEATSAFE Report');
+        XLSX.writeFile(workbook, `heatsafe-report-${Date.now()}.xlsx`);
+      } else downloadBlob(`heatsafe-report-${Date.now()}.csv`, reportCsv(nodes, generatedAt), 'text/csv;charset=utf-8;');
+      showToast(`${format === 'xlsx' ? 'Excel' : 'CSV'} exported — ${nodes.length} node(s)`);
     } catch (err) {
-      console.warn(err);
-      showToast('Unable to generate Excel file');
+      showToast(`${format === 'print' ? 'Print' : 'Export'} blocked: ${err.message}`);
+    } finally {
+      exportPending.current = false;
+      setExporting(false);
     }
   }
-
-  async function handlePrint() {
-    try { await operationsRequest('exports', { format: 'print' }); }
-    catch (error) { showToast(`Print blocked: ${error.message}`); return; }
-    // Real browser print — the print dialog's "Save as PDF" destination
-    // genuinely produces a PDF of the report card (see the @media print
-    // rules in styles.css that hide everything except #print-report-root).
-    window.print();
-  }
+  const handleExportCsv = () => exportReport('csv');
+  const handleExportExcel = () => exportReport('xlsx');
+  const handlePrint = () => exportReport('print');
 
   if (historical) return <HistoricalReports nodes={nodes} onBack={() => setHistorical(false)} />;
   return (
-    <div className="page active">
+    <div className="page active" aria-busy={exporting}>
       <div className="page-head">
         <div><h1>Reports</h1><p>Generate and export monitoring reports</p></div>
-        <button className="tb-btn no-print" onClick={() => setHistorical(true)}>Historical records</button>
+        <button className="tb-btn no-print" disabled={exporting} onClick={() => setHistorical(true)}>Historical records</button>
       </div>
       <div className="grid grid-3 no-print">
-        <button className="card report-card" type="button" onClick={handlePrint}>
+        <button className="card report-card" type="button" disabled={exporting} onClick={handlePrint}>
           <div className="report-ic"><Icon name="file" /></div>
           <div><div style={{ fontWeight: 500, fontSize: 13.5 }}>PDF report</div><div style={{ fontSize: 11.5, color: 'var(--text-faint)' }}>Print / save as PDF</div></div>
         </button>
-        <button className="card report-card" type="button" onClick={handleExportExcel}>
+        <button className="card report-card" type="button" disabled={exporting} onClick={handleExportExcel}>
           <div className="report-ic"><Icon name="table" /></div>
           <div><div style={{ fontWeight: 500, fontSize: 13.5 }}>Excel export</div><div style={{ fontSize: 11.5, color: 'var(--text-faint)' }}>Current node readings (.xlsx)</div></div>
         </button>
-        <button className="card report-card" type="button" onClick={handleExportCsv}>
+        <button className="card report-card" type="button" disabled={exporting} onClick={handleExportCsv}>
           <div className="report-ic"><Icon name="download" /></div>
           <div><div style={{ fontWeight: 500, fontSize: 13.5 }}>CSV export</div><div style={{ fontSize: 11.5, color: 'var(--text-faint)' }}>Current node readings (.csv)</div></div>
         </button>
@@ -95,8 +89,8 @@ export default function Reports() {
             <div style={{ fontSize: 11.5, color: 'var(--text-faint)' }}>Generated {new Date(generatedAt).toLocaleString('en-PH', { timeZone: 'Asia/Manila' })} PHT · {nodes.length} node(s) · latest recorded readings</div>
           </div>
           <div style={{ display: 'flex', gap: 8 }} className="no-print">
-            <button className="tb-btn ghost" onClick={handlePrint}><Icon name="print" />Print</button>
-            <button className="tb-btn" onClick={handleExportCsv}><Icon name="download" />Download CSV</button>
+            <button className="tb-btn ghost" disabled={exporting} onClick={handlePrint}><Icon name="print" />Print</button>
+            <button className="tb-btn" disabled={exporting} onClick={handleExportCsv}><Icon name="download" />Download CSV</button>
           </div>
         </div>
         <div className="table-region" role="region" aria-label="Report preview readings" tabIndex={0}><table>

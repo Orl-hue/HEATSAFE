@@ -18,6 +18,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    const expired = () => expireSession();
+    window.addEventListener('heatsafe:session-expired', expired);
+    return () => window.removeEventListener('heatsafe:session-expired', expired);
+  }, [expireSession]);
+
+  useEffect(() => {
     let cancelled = false;
     (async () => {
       const me = await fetchMe();

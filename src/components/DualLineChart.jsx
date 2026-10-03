@@ -3,6 +3,7 @@ import { Line } from 'react-chartjs-2';
 import '../lib/chartSetup.js';
 import { getCssVar } from '../lib/helpers.js';
 import { useReducedMotionPreference } from '../hooks/useSystemMotion.js';
+import ChartReadings from './ChartReadings.jsx';
 
 export default function DualLineChart({ labels, actual, predicted, timestamps = false }) {
   const reduced = useReducedMotionPreference();
@@ -11,7 +12,7 @@ export default function DualLineChart({ labels, actual, predicted, timestamps = 
   const legendColor = getCssVar('--text-dim') || '#475569';
 
   const points = (values) => timestamps ? values.map((y, i) => ({ x: labels[i], y })) : values;
-  const timeLabel = (time) => new Date(Number(time)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const timeLabel = (time) => new Date(Number(time)).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit' });
   const chartData = {
     labels,
     datasets: [
@@ -35,8 +36,12 @@ export default function DualLineChart({ labels, actual, predicted, timestamps = 
   };
 
   return (
-    <div style={{ position: 'relative', height: 220, width: '100%' }}>
-      <Line data={chartData} options={options} />
+    <div>
+      <div style={{ position: 'relative', height: 220, width: '100%' }}>
+        <Line data={chartData} options={options} role="img" aria-label="Actual and predicted heat index in degrees Celsius. Exact values available in View forecast readings. Times are in PHT." />
+      </div>
+      <ChartReadings title="Forecast" labels={labels} formatTime={timestamps ? timeLabel : undefined}
+        series={[{ label: 'Actual', data: actual, unit: '°C' }, { label: 'Predicted', data: predicted, unit: '°C' }]} />
     </div>
   );
 }

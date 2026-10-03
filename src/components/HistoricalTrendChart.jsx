@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Line } from 'react-chartjs-2';
 import '../lib/chartSetup.js';
 import { useReducedMotionPreference } from '../hooks/useSystemMotion.js';
+import ChartReadings from './ChartReadings.jsx';
 
 function finiteValues(values = []) {
   return values.filter(Number.isFinite);
@@ -269,6 +270,7 @@ export default function HistoricalTrendChart({
             data={chartData}
             options={options}
             plugins={[weatherBandsPlugin, latestLinePlugin]}
+            role="img" aria-label={`${primary?.label || 'Network trend'}, ${labels.length} points. Times are in PHT. Exact values available using View network trend readings.`}
           />
         ) : (
           <div className="hist-empty">
@@ -277,6 +279,7 @@ export default function HistoricalTrendChart({
         )}
       </div>
 
+      <ChartReadings title="Network trend" labels={labels} series={series.map(item => ({ ...item, unit }))} />
       <div className="details-grid">
         <div className="detail-box"><div className="label">High</div><div className="value">{details.high}</div></div>
         <div className="detail-box"><div className="label">Low</div><div className="value">{details.low}</div></div>
