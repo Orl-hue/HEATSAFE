@@ -231,6 +231,6 @@ export default function PublicDashboard() {
       </section>
       <footer className="hs-footer"><a href="#overview" onClick={event => navigate(event, 'overview')} className="hs-footer-brand">HEAT<span>SAFE</span><small>Feel informed. Stay safe.</small></a><p>Local sensor observations · For environmental awareness</p><span>Designed to keep you informed <span className="hs-footer-dot">●</span></span></footer>
     </main>
-    <nav className="hs-bottom-nav" aria-label="Quick navigation">{[['overview', 'dashboard', 'Dashboard'], ['history', 'chart', 'History'], ['status', 'wifi', 'Status'], ['about', 'nodes', 'About']].map(([id, icon, label]) => <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined} onClick={event => navigate(event, id)}><Icon name={icon} />{label}</a>)}</nav>
+    <nav className="hs-bottom-nav" aria-label="Quick navigation">{[['overview', 'dashboard', 'Dashboard'], ['status', 'wifi', 'Status'], ['history', 'chart', 'History'], ['about', 'nodes', 'About']].map(([id, icon, label]) => <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined} onClick={event => navigate(event, id)}><Icon name={icon} />{label}</a>)}</nav>
   </div>;
 }
