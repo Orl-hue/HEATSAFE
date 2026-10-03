@@ -179,7 +179,7 @@ export default function PublicDashboard() {
 
   return <div className="hs-public">
     <a className="skip-link" href="#public-content">Skip to main content</a>
-    <div className="hs-ambience" aria-hidden="true"><div className="hs-thermal-rings" /><i /><i /><i /><i /></div>
+    <div className="hs-ambience" aria-hidden="true"><div className="hs-thermal-rings" /></div>
     <header className="hs-header"><div className="hs-header-inner">
       <a className="hs-brand" href="#overview" onClick={event => navigate(event, 'overview')} aria-label="HEATSAFE home"><BrandLogo compact decorative /><span>HEAT<span>SAFE</span><small>ENVIRONMENTAL INTELLIGENCE</small></span></a>
       <nav className="hs-desktop-nav" aria-label="Primary navigation">{navItems.map(([id, , label]) => <a key={id} href={`#${id}`} onClick={event => navigate(event, id)} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined}>{label}</a>)}</nav>

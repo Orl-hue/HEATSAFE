@@ -15,10 +15,6 @@
 .hs-ambience { position: fixed; inset: 0; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse at 94% 30%, #ed72370a, transparent 45%), radial-gradient(ellipse at 2% 88%, #209db509, transparent 40%); }
 .hs-ambience::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(#ffffff02 1px, transparent 1px), linear-gradient(90deg,#ffffff02 1px,transparent 1px); background-size: 56px 56px; mask-image: linear-gradient(to right,#000,transparent 25%,transparent 75%,#000); }
 .hs-thermal-rings { width: 800px; height: 800px; position: absolute; right: -540px; top: -300px; border-radius: 45%; border: 1px solid #f9731610; box-shadow: 0 0 0 35px #f9731603, 0 0 0 70px #f9731603, 0 0 0 110px #f9731603, 0 0 0 155px #f9731603; animation: hs-drift 35s ease-in-out infinite alternate; }
-.hs-ambience > i { position: absolute; top: 28%; left: 3%; width: 3px; height: 3px; border-radius: 50%; background: #22d3ee66; animation: hs-drift 15s ease-in-out infinite alternate; }
-.hs-ambience > i:nth-of-type(2) { top: 72%; left: 97%; background: #f9731666; animation-delay: -6s; }
-.hs-ambience > i:nth-of-type(3) { top: 89%; left: 6%; animation-delay: -9s; }
-.hs-ambience > i:nth-of-type(4) { top: 15%; left: 96%; animation-delay: -3s; }
 .hs-header { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--hs-line); background: #0b101bef; backdrop-filter: blur(20px); }
 .hs-header-inner { max-width: 1380px; padding: 0 40px; height: 86px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 30px; }
 .hs-brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
@@ -245,7 +241,7 @@
  .hs-bottom-nav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 25; justify-content: space-around; padding: 9px 8px calc(9px + env(safe-area-inset-bottom)); background: #0d1421f5; backdrop-filter: blur(16px); border-top: 1px solid #ffffff10; }
  .hs-bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 60px; min-height: 42px; font-size: 8px; color: #8999b0; }
  .hs-bottom-nav a.active { color: #ff985c; } .hs-bottom-nav svg { width: 18px !important; height: 18px !important; }
- .hs-ambience > i:nth-of-type(n+2) { display: none; } .hs-thermal-rings { display: none; }
+ .hs-thermal-rings { display: none; }
 }
 @media (max-width: 359px) {
  .hs-main { padding-left: 14px; padding-right: 14px; } .hs-header-inner { padding: 0 14px; }
