@@ -14,7 +14,7 @@ does not write telemetry or contact the sensor API. Exit demo to return to actua
 monitoring; unavailable readings remain blank.
 
 The viewer checks for new readings every 10 seconds during development and every
-60 seconds in production. Requests pause in hidden tabs, time out after 10 seconds,
+30 seconds in production. Requests pause in hidden tabs, time out after 10 seconds,
 and retry automatically. Freshness is evaluated every second against the server's
 `observedAt` and `validUntil`; stale, future or disconnected readings are never
 presented as current. This is API polling, not a direct Supabase Realtime subscription.

@@ -43,7 +43,7 @@ export function usePublicMonitoring(demo, selected) {
         setHistory(past.value.readings); setHistoryError(false);
       } else setHistoryError(true);
       setLoading(false);
-      timer = setTimeout(refresh, import.meta.env.PROD ? 60000 : 10000);
+      timer = setTimeout(refresh, import.meta.env.PROD ? 30000 : 10000);
     }
     function visibility() { if (document.visibilityState === 'hidden') clearTimeout(timer); else refresh(); }
     refresh();

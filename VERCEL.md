@@ -148,7 +148,7 @@ from CLI uploads. No passwords or keys belong in Git or chat.
 
 ## Free-plan behavior
 
-Public pages refresh every 60 seconds, admin state every 30 seconds, and incident
+Public pages refresh every 30 seconds, admin state every 30 seconds, and incident
 lists every 60 seconds. Hidden pages pause polling. Public database reads exclude
 rolling histories and account documents to reduce egress.
 
