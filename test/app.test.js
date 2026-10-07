@@ -442,7 +442,7 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
   const publicEmpty = await fetch(`${baseUrl}/api/public/dashboard`);
   assert.equal(publicEmpty.status, 200);
   assert.equal(publicEmpty.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await publicEmpty.json(), { locations: [] });
+  assert.deepEqual(await publicEmpty.json(), { samplingIntervalSeconds: 30, locations: [] });
   const emptyPublicHistory = await fetch(`${baseUrl}/api/public/history?location=0`);
   assert.equal(emptyPublicHistory.status, 200);
   assert.equal(emptyPublicHistory.headers.get('cache-control'), 'no-store');
@@ -485,10 +485,11 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
   assert.equal(ingest.status, 200);
   const ingestBody = await ingest.json();
   assert.deepEqual(Object.keys(ingestBody).sort(), ['deviceConfig', 'node', 'ok']);
-  assert.deepEqual(ingestBody.deviceConfig, { protocolVersion: 1, samplingIntervalSeconds: 60 });
+  assert.deepEqual(ingestBody.deviceConfig, { protocolVersion: 1, samplingIntervalSeconds: 30 });
   assert.equal(ingestBody.node.id, 'TEST-01');
   const publicReadings = await fetch(`${baseUrl}/api/public/dashboard`).then(response => response.json());
-  assert.deepEqual(Object.keys(publicReadings), ['locations']);
+  assert.deepEqual(Object.keys(publicReadings), ['samplingIntervalSeconds', 'locations']);
+  assert.equal(publicReadings.samplingIntervalSeconds, 30);
   assert.equal(publicReadings.locations.length, 1);
   assert.equal(publicReadings.locations[0].temperature, 31);
   assert.equal(publicReadings.locations[0].status, 'current');
@@ -560,6 +561,25 @@ test('HTTP flow protects data and accepts authenticated telemetry', async (t) =>
     assert.equal(current.settings.dangerThreshold, dangerThreshold);
     assert.equal(current.nodes.find(node => node.id === 'TEST-02').led, led);
   }
+  const samplingSave = await fetch(`${baseUrl}/api/state`, {
+    method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({ settings: { samplingInterval: 30 } }),
+  });
+  assert.equal(samplingSave.status, 200);
+  assert.equal((await samplingSave.json()).settings.samplingInterval, 30);
+  const samplingSync = await fetch(`${baseUrl}/api/sensors`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': sensorKey },
+    body: JSON.stringify({ nodeId: 'TEST-02', temperature: 31.9, humidity: 63, samplingIntervalSeconds: 300 }),
+  });
+  assert.equal(samplingSync.status, 200);
+  assert.equal((await samplingSync.json()).deviceConfig.samplingIntervalSeconds, 30);
+  const samplingConfirmation = await fetch(`${baseUrl}/api/sensors`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': sensorKey },
+    body: JSON.stringify({ nodeId: 'TEST-02', temperature: 31.9, humidity: 63, samplingIntervalSeconds: 30 }),
+  });
+  assert.equal(samplingConfirmation.status, 200);
+  assert.equal((await samplingConfirmation.json()).deviceConfig.samplingIntervalSeconds, 30);
+  assert.equal((await fetch(`${baseUrl}/api/public/dashboard`).then(response => response.json())).samplingIntervalSeconds, 30);
   const invalidThresholds = await fetch(`${baseUrl}/api/state`, {
     method: 'POST', headers: { cookie, 'content-type': 'application/json' },
     body: JSON.stringify({ settings: { extremeThreshold: 60 } }),

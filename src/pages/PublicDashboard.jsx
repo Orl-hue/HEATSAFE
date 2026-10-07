@@ -11,6 +11,9 @@ const MonitoringChart = lazy(() => import('../components/PublicMonitoringChart.j
 const heatMetrics = ['heatIndex'];
 const environmentMetrics = ['temperature', 'humidity'];
 const pht = (date, options) => new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', ...options }).format(date);
+const formatInterval = seconds => seconds >= 60 && seconds % 60 === 0
+  ? `${seconds / 60} minute${seconds === 60 ? '' : 's'}`
+  : `${seconds} seconds`;
 const navItems = [['overview', 'dashboard', 'Dashboard'], ['monitoring', 'live', 'Live monitoring'], ['status', 'wifi', 'Status'], ['history', 'chart', 'History'], ['about', 'nodes', 'About HEATSAFE']];
 const sectionIds = ['overview', 'monitoring', 'status', 'history', 'about'];
 const sectionScrollTop = section => Math.max(0, Math.min(
@@ -211,7 +214,7 @@ export default function PublicDashboard() {
           <div><span className="hs-strip-icon"><Icon name="nodes" /></span><span>Monitoring station<strong>{demo ? 'Simulated ESP32' : current ? 'Reporting' : 'Awaiting sensor'}</strong></span><span className={`hs-mini-badge ${current ? 'connected' : ''}`}>{demo ? 'DEMO' : current ? 'ONLINE' : 'UNAVAILABLE'}</span></div>
           <div><span className="hs-strip-icon"><Icon name="clock" /></span><span>Last observation<strong>{updated}</strong></span></div>
           <div><span className="hs-strip-icon"><Icon name="wifi" /></span><span>Data connection<strong>{demo ? 'Local demonstration' : data.error || !data.connected ? 'Disconnected' : data.loading ? 'Connecting…' : 'Connected to monitoring API'}</strong></span><i className={`hs-connection-dot ${!demo && !data.error && data.connected && !data.loading ? 'connected' : ''}`} /></div>
-          <div className="hs-auto-update"><Icon name="refresh" /><span>Updates automatically<small>{demo ? 'Simulated every 10 seconds' : import.meta.env.PROD ? 'Checks every 30 seconds' : 'Checks every 10 seconds'}</small></span></div>
+          <div className="hs-auto-update"><Icon name="refresh" /><span>Updates automatically<small>{demo ? 'Simulated every 10 seconds' : `Checks every ${formatInterval(data.samplingIntervalSeconds)}`}</small></span></div>
         </div>
       </section>
 

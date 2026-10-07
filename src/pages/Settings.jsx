@@ -8,6 +8,7 @@ import { fetchSettings, saveSettings, sendTestEmail, changePassword, AuthError }
 import { MobileInstallPanel } from '../components/MobileFeatures.jsx';
 import { useUnsavedChanges } from '../hooks/useNavigationGuard.jsx';
 import { samplingStatus, formatPht } from '../lib/operationsUi.mjs';
+import { DEFAULT_SAMPLING_INTERVAL_SECONDS } from '../../shared/initialState.mjs';
 
 function monitoringDraft(dangerTh, extremeTh, predInterval, sampInterval) {
   const fields = [[dangerTh, 20, 70, 'Danger threshold'], [extremeTh, 20, 80, 'Extreme threshold'],
@@ -57,7 +58,7 @@ export default function Settings() {
   const [dangerTh, setDangerTh] = useState(settings.dangerThreshold ?? 42);
   const [extremeTh, setExtremeTh] = useState(settings.extremeThreshold ?? 52);
   const [predInterval, setPredInterval] = useState(settings.predictionInterval ?? 30);
-  const [sampInterval, setSampInterval] = useState(settings.samplingInterval ?? 60);
+  const [sampInterval, setSampInterval] = useState(settings.samplingInterval ?? DEFAULT_SAMPLING_INTERVAL_SECONDS);
   const [savingThresholds, setSavingThresholds] = useState(false);
   const [sendingTest, setSendingTest] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);

@@ -46,7 +46,7 @@ Maintenance notices are not heat-risk assessments, human acknowledgements, or au
 
 ### Sampling changes
 
-Settings requests are delivered through `deviceConfig: { protocolVersion: 1, samplingIntervalSeconds }` in successful `/api/sensors` responses. The updated firmware validates integer bounds (5–3600 seconds), applies the interval, and reports the applied value on its next POST. Sensor nodes distinguishes requested, confirmed and last-known/offline values. A malformed sampling configuration retains the previous interval without suppressing an otherwise valid alarm command. Older servers without this field retain the firmware boot/current interval. Reboots start at 60 seconds until resynchronization. Compile/flash and witness the exchange and actual timing before field use; a device self-report is not an independent timing measurement.
+Settings requests are delivered through `deviceConfig: { protocolVersion: 1, samplingIntervalSeconds }` in successful `/api/sensors` responses. The updated firmware validates integer bounds (5–3600 seconds), applies the interval, and reports the applied value on its next POST. Sensor nodes distinguishes requested, confirmed and last-known/offline values. The public dashboard polls at the saved interval. A malformed sampling configuration retains the previous interval without suppressing an otherwise valid alarm command. Older servers without this field retain the firmware boot/current interval. Reboots start at 30 seconds until resynchronization. Compile/flash and witness the exchange and actual timing before field use; a device self-report is not an independent timing measurement.
 
 ## Audit and reports
 

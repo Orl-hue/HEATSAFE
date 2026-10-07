@@ -49,7 +49,7 @@ test('anonymous projection exposes only current public measurements and never in
     nodes: [{ id: 'PRIVATE-ID', name: 'Public location', status: 'low-battery', lastSeen: new Date(now - 10000).toISOString(), temp: 32, hum: 60, hi: 38, batt: 5, lat: 7, lng: 125, apiKey: 'private', futurePrivateField: 'private' }],
   };
   const before = JSON.stringify(state);
-  assert.deepEqual(publicDashboard(state, now), { locations: [{
+  assert.deepEqual(publicDashboard(state, now), { samplingIntervalSeconds: 60, locations: [{
     name: 'Public location', status: 'current', observedAt: state.nodes[0].lastSeen,
     validUntil: new Date(now + 170000).toISOString(), temperature: 32, humidity: 60, heatIndex: 38,
   }] });
@@ -68,7 +68,8 @@ test('anonymous projection masks offline, stale, future and missing readings', (
     assert.equal(result.status, 'unavailable');
     for (const field of ['temperature', 'humidity', 'heatIndex', 'validUntil']) assert.equal(result[field], null);
   }
-  assert.deepEqual(publicDashboard({}, now), { locations: [] });
+  assert.deepEqual(publicDashboard({}, now), { samplingIntervalSeconds: 30, locations: [] });
+  assert.equal(publicDashboard({ settings: { samplingInterval: 30 }, nodes: [] }, now).samplingIntervalSeconds, 30);
   const result = publicDashboard({ nodes: [{ status: 'online', lastSeen: new Date(now - 300000).toISOString(), appliedSamplingIntervalSeconds: 300, temp: 32, hum: null, hi: null }] }, now).locations[0];
   assert.equal(result.status, 'current');
   assert.equal(result.temperature, 32);

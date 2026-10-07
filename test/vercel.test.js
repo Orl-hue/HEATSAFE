@@ -113,7 +113,7 @@ test('two cloud instances serialize updates; failed commits preserve data and su
     data.failCommit = false;
     const view = await second.publicState();
     assert.deepEqual(view.nodes, []);
-    assert.equal(view.settings.samplingInterval, 60);
+    assert.equal(view.settings.samplingInterval, 30);
     assert.match(data.calls.at(-1), /SELECT value->'nodes'/);
     assert.equal('history' in view, false);
     assert.equal('users' in view, false);
@@ -265,7 +265,8 @@ test('serverless HTTP connects admin, public and sensor routes to transactional 
       await Promise.all(background);
       const view = await fetch(second + '/api/public/dashboard').then(r => r.json());
       assert.equal(view.locations[0].temperature, 31);
-      assert.deepEqual(Object.keys(view), ['locations']);
+      assert.deepEqual(Object.keys(view), ['samplingIntervalSeconds', 'locations']);
+      assert.equal(view.samplingIntervalSeconds, 120);
       assert.equal((await post(first, '/api/public/dashboard', {})).status, 405);
       archiveFailed = true;
       assert.equal((await post(second, '/api/sensors', { ...sample, temperature: 40 }, { 'x-api-key': sensorKey })).status, 503);

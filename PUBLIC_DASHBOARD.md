@@ -13,9 +13,10 @@ separately with `npm start` to use real observations. **Explore demo** (or
 does not write telemetry or contact the sensor API. Exit demo to return to actual
 monitoring; unavailable readings remain blank.
 
-The viewer checks for new readings every 10 seconds during development and every
-30 seconds in production. Requests pause in hidden tabs, time out after 10 seconds,
-and retry automatically. Freshness is evaluated every second against the server's
+The viewer checks for new readings at the saved sampling interval (30 seconds by
+default). Sampling changes take effect after an updated device reports successfully.
+Requests pause in hidden tabs, time out after 10 seconds, and retry automatically.
+Freshness is evaluated every second against the server's
 `observedAt` and `validUntil`; stale, future or disconnected readings are never
 presented as current. This is API polling, not a direct Supabase Realtime subscription.
 

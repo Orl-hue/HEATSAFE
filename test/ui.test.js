@@ -19,8 +19,10 @@ test('current metric freshness requires a valid receipt, supported status and un
 });
 
 test('shared startup state has no demo observations, sites, alerts or invented device health', async () => {
-  const { createInitialState, hasServerSettings } = await import('../shared/initialState.mjs');
+  const { DEFAULT_SAMPLING_INTERVAL_SECONDS, createInitialState, hasServerSettings } = await import('../shared/initialState.mjs');
   const initial = createInitialState();
+  assert.equal(DEFAULT_SAMPLING_INTERVAL_SECONDS, 30);
+  assert.equal(initial.settings.samplingInterval, DEFAULT_SAMPLING_INTERVAL_SECONDS);
   assert.deepEqual(initial.nodes, []);
   assert.deepEqual(initial.alerts, []);
   assert.deepEqual(initial.notificationLog, []);

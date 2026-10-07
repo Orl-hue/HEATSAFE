@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DEFAULT_SAMPLING_INTERVAL_SECONDS } from '../../shared/initialState.mjs';
 
 export function usePublicMonitoring(demo, selected) {
   const [locations, setLocations] = useState([]);
@@ -8,6 +9,7 @@ export function usePublicMonitoring(demo, selected) {
   const [error, setError] = useState(false);
   const [connected, setConnected] = useState(navigator.onLine);
   const [now, setNow] = useState(Date.now());
+  const [samplingIntervalSeconds, setSamplingIntervalSeconds] = useState(DEFAULT_SAMPLING_INTERVAL_SECONDS);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const clock = setInterval(() => setNow(Date.now()), 1000);
@@ -20,6 +22,7 @@ export function usePublicMonitoring(demo, selected) {
   useEffect(() => {
     if (demo) return;
     let disposed = false, timer, controller;
+    let refreshIntervalSeconds = DEFAULT_SAMPLING_INTERVAL_SECONDS;
     setLoading(true);
     setHistory([]);
     async function refresh() {
@@ -37,18 +40,23 @@ export function usePublicMonitoring(demo, selected) {
       controller = null;
       if (disposed) return;
       if (live.status === 'fulfilled' && Array.isArray(live.value.locations)) {
+        const configuredInterval = live.value.samplingIntervalSeconds;
+        if (Number.isInteger(configuredInterval) && configuredInterval >= 5 && configuredInterval <= 3600) {
+          refreshIntervalSeconds = configuredInterval;
+          setSamplingIntervalSeconds(configuredInterval);
+        }
         setLocations(live.value.locations); setError(false); setNow(Date.now());
       } else setError(true);
       if (past.status === 'fulfilled' && Array.isArray(past.value.readings)) {
         setHistory(past.value.readings); setHistoryError(false);
       } else setHistoryError(true);
       setLoading(false);
-      timer = setTimeout(refresh, import.meta.env.PROD ? 30000 : 10000);
+      timer = setTimeout(refresh, refreshIntervalSeconds * 1000);
     }
     function visibility() { if (document.visibilityState === 'hidden') clearTimeout(timer); else refresh(); }
     refresh();
     document.addEventListener('visibilitychange', visibility);
     return () => { disposed = true; clearTimeout(timer); controller?.abort(); document.removeEventListener('visibilitychange', visibility); };
   }, [demo, selected, attempt]);
-  return { locations, history, historyError, loading, error, connected, now, refresh: () => setAttempt(n => n + 1) };
+  return { locations, history, historyError, loading, error, connected, now, samplingIntervalSeconds, refresh: () => setAttempt(n => n + 1) };
 }

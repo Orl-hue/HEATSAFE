@@ -1,3 +1,5 @@
+import { DEFAULT_SAMPLING_INTERVAL_SECONDS } from '../../shared/initialState.mjs';
+
 export function formatPht(value) {
   if (!value || !Number.isFinite(Date.parse(value))) return 'Not recorded';
   return `${new Date(value).toLocaleString('en-PH', { timeZone: 'Asia/Manila', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} PHT`;
@@ -31,7 +33,7 @@ export function latestObservation(nodes) {
 
 export function isFreshNode(node, settings = {}, now = Date.now()) {
   const received = node?.lastSeen ? Date.parse(node.lastSeen) : NaN;
-  const expiry = Math.max(180, 3 * (Number(settings.samplingInterval) || 60), 3 * (Number(node?.appliedSamplingIntervalSeconds) || 0)) * 1000;
+  const expiry = Math.max(180, 3 * (Number(settings.samplingInterval) || DEFAULT_SAMPLING_INTERVAL_SECONDS), 3 * (Number(node?.appliedSamplingIntervalSeconds) || 0)) * 1000;
   return ['online', 'low-battery'].includes(node?.status) && Number.isFinite(received) && received <= now && now - received <= expiry;
 }
 

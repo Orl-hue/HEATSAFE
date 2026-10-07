@@ -85,7 +85,7 @@ const float NODE_LNG = 0;
 
 // Boot fallback. Updated through a validated response to the next report.
 // Deliberately not persisted to flash: reconnect to synchronize after reboot.
-unsigned long sampleIntervalMs = 60UL * 1000UL;
+unsigned long sampleIntervalMs = 30UL * 1000UL;
 
 // ---------------------------------------------------------------
 // PIN ASSIGNMENTS
