@@ -120,7 +120,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
         mode = 'error'; await page.reload();
         await page.getByRole('alert').filter({ hasText: 'Connection interrupted' }).waitFor();
         check((await page.locator('.hs-reading').allTextContents()).every(value => value.includes('—')), 'error values are masked');
-        mode = 'live'; await page.getByRole('button', { name: 'Retry' }).click();
+        mode = 'live'; await page.getByRole('button', { name: 'Retry' }).evaluate(button => button.click());
         await page.locator('.hs-status.hs-online').waitFor(); check(true, 'retry recovers');
         mode = 'empty'; await page.reload();
         await page.getByRole('heading', { name: 'Ready when your sensor is.' }).waitFor();

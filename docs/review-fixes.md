@@ -70,7 +70,7 @@ report alone. The last database check received HS-01 telemetry on September 30,
    Settings should show the saved sampling interval and the device-reported
    interval together. Verify the second successful report after changing sampling;
    the first response delivers the setting and a later report acknowledges it.
-3. Test LED GPIO25 and active buzzer GPIO26 with the prepared local bench sketch
+3. Test RGB LED GPIO4/5/18 and active buzzer GPIO19 with the prepared local bench sketch
    only while an observer can confirm both outputs. Do not inject fabricated heat
    readings into production. Restore the normal firmware after the test.
 4. With power disconnected, inspect the battery divider and ground connections.

@@ -90,8 +90,10 @@ unsigned long sampleIntervalMs = 30UL * 1000UL;
 // ---------------------------------------------------------------
 // PIN ASSIGNMENTS
 // ---------------------------------------------------------------
-const int PIN_LED           = 25; // active LED, per BOM
-const int PIN_BUZZER         = 26; // active piezo buzzer, per BOM
+const int PIN_RGB_RED       = 4;
+const int PIN_RGB_GREEN     = 5;
+const int PIN_RGB_BLUE      = 18;
+const int PIN_BUZZER        = 19; // active piezo buzzer
 const int PIN_BATTERY_ADC    = 34; // ADC1_CH6 — voltage divider off the 18650
 const int PIN_CHARGE_STATUS  = 27; // CN3065 CHRG status pin (active-low charging)
 
@@ -105,7 +107,7 @@ const float BATTERY_MAX_V         = 4.2f; // ~100%
 Adafruit_BME280 bme; // I2C
 
 unsigned long lastSampleAt = 0;
-// Atomic command snapshot: bit 0 LED, bit 1 buzzer, bit 2 communication/sensor fault.
+// Atomic command snapshot: bit 0 red heat alarm, bit 1 buzzer, bit 2 communication/sensor fault.
 // On failure hold the last command; this is NOT autonomous offline heat detection.
 std::atomic<unsigned int> indicatorState{4};
 const unsigned long BUZZER_INTERMITTENT_MS = 400; // beep period for "extreme"
@@ -260,9 +262,12 @@ void indicatorTask(void*) {
     const unsigned int command = indicatorState.load();
     const unsigned long now = millis();
     const bool fault = (command & 4U) || WiFi.status() != WL_CONNECTED;
-    // Engineering fault indication: slow LED blink only when no heat LED command
-    // is active. City approval and physical timing tests are required before use.
-    digitalWrite(PIN_LED, ((command & 1U) || (fault && (now / 1000UL) % 2UL)) ? HIGH : LOW);
+    // Red indicates heat alarm; blue blinks for a fault when no heat alarm is active.
+    const bool heatAlarm = (command & 1U) != 0;
+    const bool faultBlink = fault && !heatAlarm && (now / 1000UL) % 2UL;
+    digitalWrite(PIN_RGB_RED, heatAlarm ? HIGH : LOW);
+    digitalWrite(PIN_RGB_GREEN, LOW);
+    digitalWrite(PIN_RGB_BLUE, faultBlink ? HIGH : LOW);
     digitalWrite(PIN_BUZZER, ((command & 2U) && (now / BUZZER_INTERMITTENT_MS) % 2UL) ? HIGH : LOW);
     vTaskDelay(pdMS_TO_TICKS(20));
   }
@@ -402,16 +407,20 @@ void setup() {
     lastWiFiDisconnectReason.store(info.wifi_sta_disconnected.reason);
   }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
 
-  pinMode(PIN_LED, OUTPUT);
+  pinMode(PIN_RGB_RED, OUTPUT);
+  pinMode(PIN_RGB_GREEN, OUTPUT);
+  pinMode(PIN_RGB_BLUE, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
   pinMode(PIN_CHARGE_STATUS, INPUT_PULLUP);
-  digitalWrite(PIN_LED, LOW);
+  digitalWrite(PIN_RGB_RED, LOW);
+  digitalWrite(PIN_RGB_GREEN, LOW);
+  digitalWrite(PIN_RGB_BLUE, LOW);
   digitalWrite(PIN_BUZZER, LOW);
 
   // Independent task preserves alarm cadence during blocking HTTP/TLS calls.
   if (xTaskCreate(indicatorTask, "indicators", 2048, nullptr, 2, nullptr) != pdPASS) {
-    Serial.println("Cannot start indicator task; halting with fault LED.");
-    digitalWrite(PIN_LED, HIGH);
+    Serial.println("Cannot start indicator task; halting with blue fault indicator.");
+    digitalWrite(PIN_RGB_BLUE, HIGH);
     while (true) delay(1000);
   }
 
