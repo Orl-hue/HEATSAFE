@@ -91,7 +91,7 @@ unsigned long sampleIntervalMs = 30UL * 1000UL;
 // PIN ASSIGNMENTS
 // ---------------------------------------------------------------
 const int PIN_RGB_RED       = 4;
-const int PIN_RGB_GREEN     = 5;
+const int PIN_RGB_GREEN     = 25;
 const int PIN_RGB_BLUE      = 18;
 const int PIN_BUZZER        = 19; // active piezo buzzer
 const int PIN_BATTERY_ADC    = 34; // ADC1_CH6 — voltage divider off the 18650
