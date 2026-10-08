@@ -1,9 +1,9 @@
 # ESP32 firmware credentials
 
-Before uploading, copy `credentials.example.h` to `credentials.h` in this
-folder, then enter the device's Wi-Fi name, Wi-Fi password, and node-specific
-sensor API key in the local copy. `credentials.h` is ignored by Git and must
-never be committed or shared.
+Before uploading, run `.\setup-credentials.ps1` in PowerShell from this folder.
+It prompts for the hotspot name, hidden password and hidden existing device API
+key, writes the Git-ignored `credentials.h`, and prints only the hash registry
+value needed for the server. Do not commit or share `credentials.h`.
 
 The device API key is the original 32-byte key (64 hexadecimal characters), not
 its SHA-256 hash. Configure the matching lowercase SHA-256 hash on the server
@@ -13,6 +13,7 @@ The firmware still compiles if `credentials.h` is absent, but it will report
 that Wi-Fi is not configured and will not connect. A sensor API key is required
 before sending telemetry.
 
-If credentials were previously exposed, revoke or rotate the Wi-Fi password and
-sensor API key before using the device, then enter only their replacements in
-the ignored local file.
+If credentials were previously exposed, rotate the hotspot password and revoke
+the old device key on the server before running the setup script. Add its printed
+`SENSOR_KEY_HASHES` value to Vercel for `HS-01` and redeploy Production before
+uploading.
