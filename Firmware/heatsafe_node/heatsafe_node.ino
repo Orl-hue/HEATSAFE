@@ -12,11 +12,19 @@
 #include <freertos/task.h>
 #include <math.h>
 
+#if __has_include("credentials.h")
+#include "credentials.h"
+#else
+#define HEATSAFE_WIFI_SSID ""
+#define HEATSAFE_WIFI_PASSWORD ""
+#define HEATSAFE_SENSOR_API_KEY ""
+#endif
+
 // ---------------------------------------------------------------
 // CONFIGURATION — edit these per deployment
 // ---------------------------------------------------------------
-const char* WIFI_SSID       = "Honor X9D";
-const char* WIFI_PASSWORD   = "earl12345";
+const char* WIFI_SSID       = HEATSAFE_WIFI_SSID;
+const char* WIFI_PASSWORD   = HEATSAFE_WIFI_PASSWORD;
 
 // Base URL of the HEATSAFE backend (server.js). No trailing slash.
 // Use the deployed HTTPS host. HTTP requires the explicit bench-test flag below.
@@ -27,7 +35,7 @@ const bool ALLOW_INSECURE_HTTP_FOR_BENCH_TEST = false;
 // Unique random key for this NODE_ID. Production stores its SHA-256 hash in
 // SENSOR_KEY_HASHES; never place the hash here. Shared server keys are dev-only.
 // Use a unique random value of at least 32 characters in production.
-const char* SENSOR_API_KEY = "09af5c20d7ee279354267546c2b1465ca70b369c96a302c8d300f252e2073e13";
+const char* SENSOR_API_KEY = HEATSAFE_SENSOR_API_KEY;
 
 // Required only when SERVER_BASE_URL starts with https://. Paste the PEM
 // root CA that validates the deployed host. Never use setInsecure() in a
@@ -148,9 +156,10 @@ void connectWiFi() {
     return;
   }
 
-  if (strcmp(WIFI_SSID, "YOUR_WIFI_SSID") == 0 || WIFI_SSID[0] == '\0' ||
+  if (WIFI_SSID[0] == '\0' || WIFI_PASSWORD[0] == '\0' ||
+      strcmp(WIFI_SSID, "YOUR_WIFI_SSID") == 0 ||
       strcmp(WIFI_PASSWORD, "YOUR_WIFI_PASSWORD") == 0) {
-    Serial.println("Wi-Fi is not configured. Set WIFI_SSID and WIFI_PASSWORD at the top of this sketch.");
+    Serial.println("Wi-Fi is not configured. Copy credentials.example.h to credentials.h and enter local values.");
     return;
   }
 
@@ -319,9 +328,10 @@ void sampleAndReport() {
   while (serverBaseUrl.endsWith("/")) serverBaseUrl.remove(serverBaseUrl.length() - 1);
   String url = serverBaseUrl + "/api/sensors";
   if (strstr(SERVER_BASE_URL, "REPLACE_WITH") != nullptr ||
+      SENSOR_API_KEY[0] == '\0' ||
       strstr(SENSOR_API_KEY, "REPLACE_WITH") != nullptr) {
     indicatorState.fetch_or(4);
-    Serial.println("Server is not configured. Set SERVER_BASE_URL and SENSOR_API_KEY at the top of this sketch.");
+    Serial.println("Sensor API key is not configured. Set HEATSAFE_SENSOR_API_KEY in credentials.h.");
     return;
   }
 

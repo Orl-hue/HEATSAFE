@@ -16,6 +16,7 @@ dist/
 # Service account credentials (never commit secrets)
 *serviceAccount*.json
 *firebase-adminsdk*.json
+Firmware/heatsafe_node/credentials.h
 
 # Local persisted state/config
 data/state.json
