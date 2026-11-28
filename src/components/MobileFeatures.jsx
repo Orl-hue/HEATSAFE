@@ -16,7 +16,7 @@ export function MobileNavigation({ page, onNavigate, allPagesOpen, onToggleAllPa
       data-nav-icon={item.icon} onClick={() => onNavigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
     <button id="all-pages-toggle" type="button" aria-label={allPagesOpen ? 'Hide all pages' : 'Show all pages'}
       aria-expanded={allPagesOpen} aria-controls="primary-navigation" onClick={onToggleAllPages}>
-      <Icon name="nodes" /><span>{allPagesOpen ? 'Hide pages' : 'All pages'}</span></button>
+      <Icon name="nodes" /><span>{allPagesOpen ? 'Hide' : 'All pages'}</span></button>
   </nav>;
 }
 

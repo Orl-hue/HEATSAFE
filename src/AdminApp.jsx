@@ -132,8 +132,17 @@ function Shell() {
   useEffect(() => {
     if (!allPagesOpen) return;
     const nav = document.getElementById('primary-navigation');
-    nav?.scrollIntoView({ block: 'start' });
     nav?.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
+  }, [allPagesOpen]);
+  useEffect(() => {
+    if (!allPagesOpen) return undefined;
+    const closeOnOutsidePointer = event => {
+      const nav = document.getElementById('primary-navigation');
+      const toggle = document.getElementById('all-pages-toggle');
+      if (!nav?.contains(event.target) && !toggle?.contains(event.target)) setAllPagesOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOnOutsidePointer);
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer);
   }, [allPagesOpen]);
 
   return (

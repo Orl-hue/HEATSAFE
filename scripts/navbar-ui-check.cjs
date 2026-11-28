@@ -128,8 +128,18 @@ const pages = [
       }
       for (const [label, heading] of pages) {
         if (width <= 720) {
+          const scrollYBeforeOpen = await page.evaluate(() => window.scrollY);
           await toggle.click();
           assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+          assert.equal(await primary.evaluate(nav => getComputedStyle(nav).position), 'fixed', `All pages opens as an overlay at ${width}px`);
+          assert.equal(await page.evaluate(() => window.scrollY), scrollYBeforeOpen, `All pages does not shift the page at ${width}px`);
+          const allPagesBounds = await primary.boundingBox();
+          const quickNavBounds = await quick.boundingBox();
+          assert.ok(quickNavBounds.height <= 68, `mobile quick navigation stays compact at ${width}px`);
+          assert.ok(
+            allPagesBounds.y + allPagesBounds.height <= quickNavBounds.y,
+            `All pages panel sits above bottom navigation at ${width}px`
+          );
           const boxes = await primary.getByRole('button').evaluateAll(buttons => buttons.map(button => {
             const r = button.getBoundingClientRect();
             return { left: r.left, right: r.right, height: r.height };
@@ -137,6 +147,13 @@ const pages = [
           assert.equal(boxes.length, 10);
           assert.ok(boxes.every(r => r.left >= 0 && r.right <= width && r.height >= 44), `All pages fit at ${width}`);
           assert.equal(await primary.evaluate(nav => nav.scrollWidth <= nav.clientWidth), true);
+          if (width <= 359) {
+            assert.equal(
+              await primary.evaluate(nav => getComputedStyle(nav).gridTemplateColumns.split(' ').length),
+              1,
+              `All pages uses one column on narrow screens at ${width}px`
+            );
+          }
         }
         await primary.getByRole('button', { name: label, exact: true }).click();
         await page.getByRole('heading', { name: heading, exact: true }).waitFor();

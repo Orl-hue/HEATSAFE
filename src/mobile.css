@@ -13,7 +13,24 @@
   .mobile-navigation svg { width: 21px; height: 21px; }
   .mobile-navigation button[aria-expanded="true"] { color: var(--accent); background: var(--card-2); }
   .app .navgroup:not(.all-pages-open) { display: none; }
-  .app .navgroup.all-pages-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .app .navgroup.all-pages-open {
+    position: fixed;
+    z-index: 1101;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    max-height: calc(100dvh - 160px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: 0 16px 40px var(--shadow-color);
+  }
   .app .navgroup.all-pages-open .navitem { width: 100%; min-width: 0; min-height: 44px; white-space: normal; text-align: left; }
   .app .navgroup.all-pages-open .navlabel { overflow-wrap: anywhere; }
   .mobile-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
@@ -23,3 +40,7 @@
   .toast { z-index: 1200; bottom: calc(86px + env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); width: max-content; border-radius: 12px; }
 }
 @media print { .mobile-navigation, .mobile-refresh, .mobile-install, .network-notice { display: none !important; } }
+@media (max-width: 359px) {
+  .app .navgroup.all-pages-open { grid-template-columns: minmax(0, 1fr); }
+  .app .navgroup.all-pages-open .navlabel { overflow-wrap: normal; }
+}

@@ -200,11 +200,12 @@
 @keyframes nav-theme-arrive { from { opacity: 0; transform: rotate(-35deg) scale(.75); } to { opacity: 1; transform: rotate(0) scale(1); } }
 @keyframes nav-bell { 25% { transform: rotate(12deg); } 50% { transform: rotate(-10deg); } 75% { transform: rotate(5deg); } }
 @keyframes nav-results-arrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes nav-all-pages-arrive { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes nav-menu-arrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes nav-spin { to { transform: rotate(360deg); } }
 @media (max-width: 720px) {
   .search-shortcut { display: none; }
-  .app .navgroup.all-pages-open { animation: nav-results-arrive 180ms var(--nav-ease); }
+  .app .navgroup.all-pages-open { animation: nav-all-pages-arrive 180ms var(--nav-ease); }
   .app .navbar .nav-actions-menu { position: relative; }
   .app .navbar .nav-actions-dropdown {
     top: calc(100% + 8px);
