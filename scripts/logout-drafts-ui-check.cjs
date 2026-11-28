@@ -57,7 +57,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5179';
       await notification.waitFor();
       await page.waitForFunction(() => [...document.querySelectorAll('button')].some(button => button.textContent === 'Save notification settings' && !button.closest('fieldset')?.disabled));
     }
-    async function openLogout() { await logout.click(); await dialog.waitFor(); }
+    async function openLogout() { await page.locator('#navbar-actions-toggle').click(); await logout.click(); await dialog.waitFor(); }
     async function cancel() { await dialog.getByRole('button', { name: 'Cancel', exact: true }).click(); await dialog.waitFor({ state: 'hidden' }); }
     await openSettings();
     await openLogout();
@@ -144,7 +144,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5179';
     await notification.click(); failLogout = true;
     await openLogout();
     await dialog.getByRole('button', { name: 'Save and log out', exact: true }).click();
-    await page.getByRole('status').filter({ hasText: 'Logout failed' }).waitFor();
+    await page.getByRole('status').filter({ hasText: 'Logout unavailable' }).waitFor();
     assert.equal(authenticated, true);
     assert.equal(config.notifications.dangerAlerts, true);
     await openLogout();

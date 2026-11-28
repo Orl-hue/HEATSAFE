@@ -162,7 +162,18 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     assert.equal(incidents[0].status, 'acknowledged');
     await approveAction(resolve, 'Resolve incident?', 'Resolve incident', '/api/incidents');
     assert.equal(incidents[0].status, 'resolved');
-    const logout = page.getByRole('button', { name: 'Log out', exact: true });
+    const logoutItem = page.getByRole('button', { name: 'Log out', exact: true });
+    const actionsToggle = page.locator('#navbar-actions-toggle');
+    const logout = {
+      click: async () => {
+        if (!await logoutItem.isVisible()) await actionsToggle.click();
+        await logoutItem.click();
+      },
+      isEnabled: async () => {
+        if (!await logoutItem.isVisible()) await actionsToggle.click();
+        return logoutItem.isEnabled();
+      }
+    };
     await cancelAction(logout, 'Log out?', true);
     await logout.click();
     await dialog.waitFor();

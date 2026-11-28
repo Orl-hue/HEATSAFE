@@ -38,6 +38,7 @@ export const ICON_PATHS = {
   sliders: <><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" /><path d="M2 14h4M10 8h4M18 16h4" /></>,
   arrowright: <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
+  more: <><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></>,
   x: <path d="M18 6 6 18M6 6l12 12" />
 };
 

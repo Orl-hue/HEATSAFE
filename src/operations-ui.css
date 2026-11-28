@@ -72,6 +72,7 @@ button:disabled { cursor: not-allowed; }
 .feedback.success { border-left: 4px solid #168343; color: var(--text); }
 .empty-state { padding: 32px 18px; text-align: center; border: 1px dashed var(--border-strong); border-radius: 10px; margin-top: 16px; }
 .empty-state h3 { margin-bottom: 8px; }
+.telemetry-empty-state { padding: 32px; text-align: center; }
 .incident-card { border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-top: 14px; }
 .incident-card.is-overdue { border-left: 4px solid #B45309; }
 .badge-group, .button-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -116,23 +117,20 @@ summary { cursor: pointer; padding: 8px 0; }
 }
 @media (max-width: 720px) {
   .app { display: block; }
-  .app .sidebar, .app .sidebar.collapsed { position: static; width: 100%; height: auto; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--border); overflow: visible; }
-  .app .brand { padding: 2px 4px 10px; }
+  .app .sidebar, .app .sidebar.collapsed { position: static; width: 100%; height: auto; padding: 0; border: 0; overflow: visible; }
   .app .sidebar.collapsed .brand-text { display: block; }
   .app .navgroup { flex-direction: row; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; gap: 6px; padding: 3px 3px 9px; }
   .app .navgroup::-webkit-scrollbar { display: none; }
   .app .navgroup .navitem { width: auto; flex-shrink: 0; padding: 9px 12px; }
   .app .sidebar.collapsed .navlabel { display: inline; }
   .app .sidebar-footer { display: none; }
-  .app .navbar { position: static; gap: 10px; padding: 12px; }
-  .nav-clock { flex-basis: 100%; display: flex; justify-content: space-between; gap: 8px; }
-  .navbar .nav-right { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; width: 100%; gap: 6px; }
-  .navbar .nav-right > .tb-btn { grid-column: 1; justify-self: start; min-height: 44px; padding-inline: 12px; white-space: normal; }
-  .navbar .nav-right > .icon-btn[aria-label="Open incident queue"] { grid-column: 2; }
-  .navbar .nav-right > .icon-btn[aria-label^="Switch to"] { grid-column: 3; }
-  .navbar .nav-right > .staff-identity { grid-column: 1 / -1; grid-row: 2; width: 100%; max-width: none; min-width: 0; min-height: 44px; }
-  .navbar .nav-right > .icon-btn[aria-label="Log out"] { grid-column: 4; justify-self: end; }
-  .staff-identity strong { white-space: nowrap; }
+  .app .navbar { position: static; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 12px; }
+  .nav-clock { grid-column: 1 / -1; grid-row: 2; display: flex; justify-content: space-between; gap: 8px; width: 100%; }
+  .navbar .search { grid-column: 1 / -1; grid-row: 3; order: 0; flex-basis: auto; width: 100%; max-width: none; }
+  .navbar .nav-right { grid-column: 2; grid-row: 1; display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; width: auto; min-width: 0; gap: 4px; }
+  .navbar .nav-right > .tb-btn { flex: 0 0 auto; min-height: 44px; padding-inline: 8px; white-space: nowrap; }
+  .navbar .nav-right > .nav-actions-menu { flex: 0 0 auto; }
+  .navbar .nav-right > .staff-identity { display: none; }
   .weather-trend-card .hist-tabs { flex-wrap: wrap; }
   .weather-trend-card .hist-tab { flex: 1 1 90px; padding: 9px 8px; }
   .app .content { padding: 16px 12px 32px; }
@@ -147,6 +145,14 @@ summary { cursor: pointer; padding: 8px 0; }
   .app .hero-body { flex-basis: 100%; }
   .metric-tile { padding: 12px; }
   .metric-tile span { overflow-wrap: anywhere; }
+}
+@media (max-width: 359px) {
+  .app .navbar { column-gap: 4px; }
+  .navbar .nav-right { gap: 3px; }
+  .navbar .nav-right > .tb-btn { width: 38px; min-width: 38px; justify-content: center; padding: 0; }
+  .navbar .nav-right > .tb-btn > span { display: none; }
+  .navbar .nav-right > .nav-public-link .nav-public-icon { display: block; }
+  .navbar .nav-right > .nav-actions-menu .icon-btn { width: 38px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

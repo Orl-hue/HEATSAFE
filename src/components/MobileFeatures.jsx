@@ -25,15 +25,15 @@ export function MobileRefresh() {
   const { online } = useMobileApp();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
-  return <div className="mobile-refresh">
-    <button type="button" className="tb-btn ghost" disabled={pending || !online} onClick={async () => {
+  return <div className={`mobile-refresh${message ? ' has-message' : ''}`}>
+    <button type="button" className="tb-btn ghost" aria-label="Refresh monitoring data" title="Refresh monitoring data" disabled={pending || !online} onClick={async () => {
       if (pending) return;
       setPending(true); setMessage('');
       try { setMessage(await refresh() ? 'Dashboard refreshed. Check each sensor’s status for freshness.' : 'Unable to refresh. Check your server connection.'); }
       catch { setMessage('Unable to refresh. Check your server connection.'); }
       finally { setPending(false); }
-    }}>{pending ? 'Refreshing…' : 'Refresh monitoring data'}</button>
-    <span role="status">{message}</span>
+    }}><Icon name="refresh" /><span className="mobile-refresh-label">{pending ? 'Refreshing…' : 'Refresh monitoring data'}</span></button>
+    {message && <span className="mobile-refresh-message" role="status">{message}</span>}
   </div>;
 }
 

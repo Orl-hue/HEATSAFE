@@ -3,6 +3,11 @@ import { Line } from 'react-chartjs-2';
 import '../lib/chartSetup.js';
 
 const styles = { heatIndex: { label: 'Heat index', color: '#F4C542', unit: '°C' }, temperature: { label: 'Temperature', color: '#4D7FE7', unit: '°C' }, humidity: { label: 'Humidity', color: '#53cced', unit: '%' } };
+const formatTick = value => {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toFixed(1).replace(/\.0$/, '') : String(value);
+};
+
 function PublicMonitoringChart({ rows, metrics, reduced, period, error }) {
   const dual = metrics.includes('humidity');
   const data = useMemo(() => ({ datasets: metrics.map(key => ({
@@ -17,8 +22,8 @@ function PublicMonitoringChart({ rows, metrics, reduced, period, error }) {
     plugins: { legend: { display: false }, tooltip: { backgroundColor: '#17202f', titleColor: '#f9fafb', bodyColor: '#cbd5e1', borderColor: '#344053', borderWidth: 1, padding: 12, callbacks: { title: items => time(items[0].parsed.x, true) + ' PHT', label: item => `${item.dataset.label}: ${item.parsed.y?.toFixed(1) ?? '—'}${styles[metrics[item.datasetIndex]].unit}` } } },
     scales: {
       x: { type: 'linear', ...(rows.length > 1 ? { min: Date.parse(rows[0].observedAt), max: Date.parse(rows.at(-1).observedAt) } : {}), grid: { display: false }, border: { display: false }, ticks: { ...ticks, maxRotation: 0, callback: value => time(value) } },
-      y: { grid: { color: '#ffffff08', tickLength: 0 }, border: { display: false }, ticks: { ...ticks, callback: value => `${value}°` }, grace: '15%' },
-      ...(dual ? { humidity: { position: 'right', grid: { display: false }, border: { display: false }, ticks: { ...ticks, color: '#6bafbf', callback: value => `${value}%` }, grace: '15%' } } : {}),
+      y: { grid: { color: '#ffffff08', tickLength: 0 }, border: { display: false }, ticks: { ...ticks, callback: value => `${formatTick(value)}°` }, grace: '15%' },
+      ...(dual ? { humidity: { position: 'right', grid: { display: false }, border: { display: false }, ticks: { ...ticks, color: '#6bafbf', callback: value => `${formatTick(value)}%` }, grace: '15%' } } : {}),
     },
   };
   const hasData = rows.some(row => metrics.some(key => Number.isFinite(row[key])));

@@ -48,6 +48,10 @@
 .workspace-brand { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; }
 .app .sidebar .workspace-brand .brand-logo-compact { display: block; width: 46px; height: 46px; background: transparent; }
 .workspace-wordmark { color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 1.1px; }
+.app .navbar .navbar-brand-mobile { display: none; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text); text-align: left; }
+.app .navbar .navbar-brand-mobile .brand-logo { width: 38px; height: 38px; flex: 0 0 38px; }
+.navbar-brand-wordmark { overflow: hidden; color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1px; white-space: nowrap; }
+.nav-public-icon { display: none; }
 .app .sidebar.collapsed .workspace-brand { justify-content: center; }
 .app .sidebar.collapsed .workspace-wordmark { display: none; }
 .app .navitem { border: 1px solid transparent; font-size: 13px; }
@@ -96,14 +100,59 @@
   .app .sidebar .workspace-brand .brand-logo-compact { width: 42px; height: 42px; }
 }
 @media (max-width: 720px) {
-  .app .sidebar .brand { margin-bottom: 6px; padding: 4px 0; }
-  .app .sidebar.collapsed .workspace-brand { justify-content: center; }
+  .app .sidebar .brand { display: none; }
+  .app .navbar { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  .app .navbar .navbar-brand-mobile { display: flex; grid-column: 1; grid-row: 1; }
+  .app .navbar .nav-clock { display: none; }
+  .app .navbar .search { grid-row: 2; }
   .app .navbar .nav-right > .status-tag { font-size: 10px; padding: 5px 6px; }
   .app .navbar .nav-right > .tb-btn { font-size: 12px; padding-inline: 8px; }
-  .app .operational-strip { padding: 12px; margin-bottom: 16px; }
+  .app .content { padding-top: 10px; }
+  .app .operational-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 8px;
+    margin-bottom: 12px;
+    padding: 8px 10px;
+  }
+  .app .operational-strip > .data-status { grid-column: 1 / -1; gap: 4px 8px; }
+  .app .operational-strip > .operational-guidance { grid-column: 1; grid-row: 2; min-width: 0; }
+  .app .operational-strip > .operational-guidance summary { min-height: 44px; padding: 0; align-content: center; }
+  .app .operational-strip > .mobile-refresh {
+    display: flex;
+    grid-column: 2;
+    grid-row: 2;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0;
+    margin: 0;
+  }
+  .app .operational-strip > .mobile-refresh button { width: 44px; min-width: 44px; height: 44px; padding: 0; }
+  .app .operational-strip > .mobile-refresh button svg { width: 18px; height: 18px; }
+  .app .operational-strip > .mobile-refresh .mobile-refresh-label { display: none; }
+  .app .operational-strip > .mobile-refresh.has-message {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+  }
+  .app .operational-strip > .mobile-refresh.has-message .mobile-refresh-message { font-size: 12px; line-height: 1.4; color: var(--text-dim); }
+  .app .page .page-head { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 14px; }
+  .app .page .page-head h1 { font-size: clamp(20px, 5.8vw, 24px); }
+  .app .page .page-head p { font-size: 12px; line-height: 1.45; }
+  .app .telemetry-empty-state { padding: 16px; text-align: left; }
+  .app .telemetry-empty-state h2 { font-size: 18px; line-height: 1.3; }
+  .app .telemetry-empty-state p { font-size: 13px; line-height: 1.5; }
   .app .data-status { font-size: 12px; }
   .app .data-status .text-button { padding: 5px 0; min-height: 44px; }
-  .operational-guidance summary { min-height: 44px; display: list-item; align-content: center; }
+}
+@media (max-width: 359px) {
+  .app .navbar .navbar-brand-mobile { gap: 6px; }
+  .app .navbar .navbar-brand-mobile .brand-logo { width: 34px; height: 34px; flex-basis: 34px; }
+  .navbar-brand-wordmark { font-size: 12px; letter-spacing: .6px; }
   .app .weather-trend-card .details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .app .weather-trend-card.is-empty .chart-wrap { height: 150px; }
 }

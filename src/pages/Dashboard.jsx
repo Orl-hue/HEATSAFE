@@ -72,7 +72,7 @@ export default function Dashboard() {
           <div><h1>Dashboard overview</h1><p>Live telemetry from the sensor ingest pipeline</p></div>
           <div className="badge b-danger"><Icon name="wifioff" />Telemetry offline</div>
         </div>
-        <div className="card" style={{ padding: 32, textAlign: 'center' }}>
+        <div className="card telemetry-empty-state">
           <h2 style={{ marginBottom: 8 }}>Waiting for sensor telemetry</h2>
           <p style={{ color: 'var(--text-faint)', margin: 0 }}>
             No sensor nodes have reported yet. Verify the device URL and sensor API key.

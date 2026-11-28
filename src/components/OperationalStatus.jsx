@@ -2,7 +2,7 @@ import React from 'react';
 import { useHeatsafe } from '../hooks/useHeatsafeState.jsx';
 import { formatPht } from '../lib/operationsUi.mjs';
 
-export default function OperationalStatus({ onNavigate }) {
+export default function OperationalStatus({ onNavigate, children }) {
   const { connection, nodes, startupError } = useHeatsafe();
   const online = connection.status === 'online';
   const apiUnavailable = startupError || connection.lastSync === 'offline';
@@ -15,5 +15,6 @@ export default function OperationalStatus({ onNavigate }) {
       <button className="text-button" onClick={() => onNavigate('nodes')}>Review nodes</button>
     </div>
     <details className="operational-guidance"><summary>Monitoring details</summary><p>St. Mary's College of Tagum Inc. monitoring. {nodes.filter(node => node.status !== 'offline').length} / {nodes.length} school sensors reporting. Local sensor estimates are not an official PAGASA bulletin. Follow the school's approved campus safety procedure; prediction alerts remain disabled.</p></details>
+    {children}
   </section>;
 }

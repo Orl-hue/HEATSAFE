@@ -57,9 +57,30 @@
 .hs-date div > span { display: block; color: #a1abbb; font-size: 11px; margin-top: 6px; }
 .hs-date small { font-size: 7px; letter-spacing: .7px; margin-left: 8px; color: #8895a8; }
 .hs-toolbar { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--hs-line); border-bottom: 1px solid var(--hs-line); padding: 13px 0; gap: 15px; margin-bottom: 27px; }
-.hs-location { display: flex; gap: 9px; align-items: center; min-width: 0; }
+.hs-location { display: flex; flex: 1 1 auto; gap: 9px; align-items: center; min-width: 0; }
 .hs-location > svg { color: #4D7FE7; }
-.hs-location select { border: 0; background: transparent; color: #d8dee7; max-width: 340px; padding: 8px 4px; font-size: 11px; }
+.hs-location select {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  max-width: 340px;
+  min-height: 44px;
+  padding: 0 34px 0 12px;
+  border: 1px solid #ffffff24;
+  border-radius: 8px;
+  color: #d8dee7;
+  background-color: #111925;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a6b0c1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 14px;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.hs-location select:hover { border-color: #4D7FE755; }
 .hs-location option { color: #edf2f9; background: #111925; }
 .hs-location-tag { font-size: 7px; letter-spacing: 1px; border: 1px solid #ffffff12; border-radius: 4px; color: #99a4b7; padding: 3px 6px; white-space: nowrap; }
 .hs-demo-button { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid #ffffff12; border-radius: 7px; background: #ffffff03; font-size: 10px !important; white-space: nowrap; }
@@ -213,7 +234,7 @@
  .hs-eyebrow { font-size: 6px; letter-spacing: 1.15px; } .hs-intro h1 { font-size: 30px; letter-spacing: -1.3px; margin: 12px 0; }
  .hs-subtitle { font-size: 11px; line-height: 1.8; max-width: 300px; }
  .hs-toolbar { flex-wrap: wrap; gap: 5px; padding: 9px 0; margin-bottom: 23px; }
- .hs-location { width: 100%; gap: 7px; } .hs-location select { max-width: calc(100% - 85px); font-size: 11px; min-height: 40px; }
+ .hs-location { width: 100%; gap: 7px; } .hs-location select { max-width: none; }
  .hs-demo-button { margin-left: auto; border: 0; padding: 8px 0; min-height: 40px; }
  .hs-notice { font-size: 10px; padding: 12px; align-items: flex-start; } .hs-notice button { flex-shrink: 0; }
  .hs-section-heading { align-items: flex-start; gap: 10px; margin-bottom: 14px; }
@@ -257,7 +278,7 @@
  .hs-header-actions { gap: 8px; }
  .hs-status { max-width: 70px; white-space: normal; } .hs-intro h1 { font-size: 27px; }
  .hs-reading { font-size: 38px; } .hs-risk-value { font-size: 21px; } .hs-metric,.hs-risk { padding-left: 12px; padding-right: 12px; }
- .hs-updated { max-width: 110px; } .hs-location-tag { display: none; } .hs-location select { max-width: calc(100% - 30px); }
+ .hs-updated { max-width: 110px; } .hs-location-tag { display: none; }
  .hs-condition { gap: 9px; padding-left: 12px; padding-right: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {

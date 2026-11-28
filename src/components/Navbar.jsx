@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import { useToast } from '../hooks/useToast.jsx';
 import { useConfirm } from '../hooks/useConfirm.jsx';
 import { useNavigationGuard } from '../hooks/useNavigationGuard.jsx';
+import BrandLogo from './BrandLogo.jsx';
 
 export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }) {
   const { date, time } = useClock();
@@ -17,8 +18,11 @@ export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const searchRef = useRef(null);
   const inputRef = useRef(null);
+  const actionsRef = useRef(null);
+  const actionsToggleRef = useRef(null);
   const results = nodes.filter(node => `${node.id} ${node.name} ${node.status}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 6);
   useEffect(() => {
     const close = event => { if (!searchRef.current?.contains(event.target)) setOpen(false); };
@@ -38,8 +42,40 @@ export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }
       document.removeEventListener('keydown', shortcut);
     };
   }, []);
+  useEffect(() => {
+    if (!actionsOpen) return undefined;
+    const close = event => { if (!actionsRef.current?.contains(event.target)) setActionsOpen(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [actionsOpen]);
   const selectNode = id => { setOpen(false); setQuery(''); onNavigate('nodes', { nodeSearch: id }); };
+  const handleLogout = async () => {
+    setActionsOpen(false);
+    if (loggingOut) return;
+    const drafts = getDrafts();
+    const review = drafts.find(draft => draft.reviewReason || !draft.save);
+    const pendingSave = drafts.some(draft => draft.busy);
+    const choice = await confirm(drafts.length ? {
+      title: pendingSave ? 'An operation is still in progress' : 'Save changes before logging out?', variant: 'logout',
+      message: pendingSave ? 'Wait for the current operation to finish before logging out.' : `You have unsaved changes: ${drafts.map(draft => draft.label || 'Settings').join(', ')}.`,
+      detail: review?.reviewReason || 'Save your changes before signing out, or choose to log out without saving.',
+      actions: pendingSave ? [{ label: 'Cancel', value: false, ghost: true }] : [
+        { label: 'Cancel', value: false, ghost: true },
+        { label: 'Log out without saving', value: 'discard', ghost: true },
+        review ? { label: 'Review changes', value: 'review', icon: 'arrowright' }
+          : { label: 'Save and log out', value: 'saved', onSelect: saveDrafts, busyLabel: 'Saving changes…', icon: 'logout' }
+      ]
+    } : { title: 'Log out?', message: 'This will sign you out of all your HEATSAFE sessions.', confirmLabel: 'Log out', variant: 'logout' });
+    if (!choice) return;
+    if (choice === 'review') { onNavigate(currentPage); return; }
+    setLoggingOut(true);
+    try { await logout(); showToast(choice === 'saved' ? 'Changes saved. Signed out of all HEATSAFE sessions.' : 'Signed out of all HEATSAFE sessions.'); } catch (error) { showToast(error.message); }
+    finally { setLoggingOut(false); }
+  };
   return <header className="navbar">
+    <button type="button" className="navbar-brand-mobile" aria-label="HEATSAFE dashboard" onClick={() => onNavigate('dashboard')}>
+      <BrandLogo compact decorative /><span className="navbar-brand-wordmark">HEATSAFE</span>
+    </button>
     <div className="nav-clock"><span>{date}</span><strong className="mono">{time}</strong></div>
     <div className="search" ref={searchRef} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
       <Icon name="search" />
@@ -76,32 +112,25 @@ export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }
       </div>
     </div>
     <div className="nav-right">
-      <a className="tb-btn ghost" href="/">Public view</a>
-      <button className="icon-btn nav-action" data-nav-icon="bell" data-tooltip="Incident queue" aria-current={currentPage === 'alerts' ? 'page' : undefined} aria-label="Open incident queue" title="Open incident queue" onClick={() => onNavigate('alerts')}><Icon name="bell" /></button>
-      <button className="icon-btn nav-action theme-toggle" data-tooltip={`${theme === 'light' ? 'Dark' : 'Light'} theme`} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title="Change theme" onClick={onToggleTheme}><Icon key={theme} className="theme-toggle-icon" name={theme === 'light' ? 'moon' : 'sun'} /></button>
+      <a className="tb-btn ghost nav-public-link" href="/" aria-label="Public view"><Icon className="nav-public-icon" name="eye" /><span>Public view</span></a>
+      <div className="nav-actions-menu" ref={actionsRef} onKeyDown={event => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          setActionsOpen(false);
+          actionsToggleRef.current?.focus();
+        }
+      }}>
+        <button ref={actionsToggleRef} id="navbar-actions-toggle" type="button" className="icon-btn nav-action" data-tooltip="Quick actions" aria-label="Quick actions" aria-expanded={actionsOpen} aria-controls="navbar-actions" title="Quick actions" onClick={() => setActionsOpen(value => !value)}>
+          <Icon className="nav-action-more" name="more" />
+          <span className="nav-menu-icon" aria-hidden="true"><i /><i /><i /></span>
+        </button>
+        <div id="navbar-actions" className="nav-actions-dropdown" hidden={!actionsOpen}>
+          <button type="button" className="nav-actions-item" data-nav-icon="bell" aria-current={currentPage === 'alerts' ? 'page' : undefined} aria-label="Open incident queue" onClick={() => { setActionsOpen(false); onNavigate('alerts'); }}><Icon name="bell" /><span>Incident queue</span></button>
+          <button type="button" className="nav-actions-item" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title="Change theme" onClick={() => { setActionsOpen(false); onToggleTheme(); actionsToggleRef.current?.focus(); }}><Icon key={theme} className="theme-toggle-icon" name={theme === 'light' ? 'moon' : 'sun'} /><span>Switch to {theme === 'light' ? 'dark' : 'light'} theme</span></button>
+          <button type="button" className="nav-actions-item danger" data-nav-icon="logout" aria-label={loggingOut ? 'Signing out' : 'Log out'} title="Log out of all your sessions" aria-busy={loggingOut} disabled={loggingOut} onClick={handleLogout}>{loggingOut ? <span className="nav-spinner" aria-hidden="true" /> : <Icon name="logout" />}<span>{loggingOut ? 'Signing out…' : 'Log out'}</span></button>
+        </div>
+      </div>
       <button className="staff-identity" aria-current={currentPage === 'settings' ? 'page' : undefined} onClick={() => onNavigate('settings')} aria-label={`Account settings for ${username}, ${role}`}><strong>{username}</strong><span>{role}</span></button>
-      <button className="icon-btn nav-action" data-nav-icon="logout" data-tooltip={loggingOut ? 'Signing out…' : 'Log out'} title="Log out of all your sessions" aria-label="Log out" aria-busy={loggingOut} disabled={loggingOut} onClick={async () => {
-        if (loggingOut) return;
-        const drafts = getDrafts();
-        const review = drafts.find(draft => draft.reviewReason || !draft.save);
-        const pendingSave = drafts.some(draft => draft.busy);
-        const choice = await confirm(drafts.length ? {
-          title: pendingSave ? 'An operation is still in progress' : 'Save changes before logging out?', variant: 'logout',
-          message: pendingSave ? 'Wait for the current operation to finish before logging out.' : `You have unsaved changes: ${drafts.map(draft => draft.label || 'Settings').join(', ')}.`,
-          detail: review?.reviewReason || 'Save your changes before signing out, or choose to log out without saving.',
-          actions: pendingSave ? [{ label: 'Cancel', value: false, ghost: true }] : [
-            { label: 'Cancel', value: false, ghost: true },
-            { label: 'Log out without saving', value: 'discard', ghost: true },
-            review ? { label: 'Review changes', value: 'review', icon: 'arrowright' }
-              : { label: 'Save and log out', value: 'saved', onSelect: saveDrafts, busyLabel: 'Saving changes…', icon: 'logout' }
-          ]
-        } : { title: 'Log out?', message: 'This will sign you out of all your HEATSAFE sessions.', confirmLabel: 'Log out', variant: 'logout' });
-        if (!choice) return;
-        if (choice === 'review') { onNavigate(currentPage); return; }
-        setLoggingOut(true);
-        try { await logout(); showToast(choice === 'saved' ? 'Changes saved. Signed out of all HEATSAFE sessions.' : 'Signed out of all HEATSAFE sessions.'); } catch (error) { showToast(error.message); }
-        finally { setLoggingOut(false); }
-      }}>{loggingOut ? <span className="nav-spinner" aria-hidden="true" /> : <Icon name="logout" />}</button>
     </div>
     {Number.isFinite(idleExpiresAt) && idleExpiresAt - Date.now() <= 120000 && <p className="session-warning status-tag warning" role="status">Session ending soon. Interact to stay signed in.</p>}
   </header>;

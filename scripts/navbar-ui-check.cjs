@@ -41,6 +41,12 @@ const pages = [
     const primary = page.locator('#primary-navigation');
     const quick = page.getByRole('navigation', { name: 'Mobile quick navigation', exact: true });
     const toggle = page.locator('#all-pages-toggle');
+    const actionMenu = page.locator('#navbar-actions-toggle');
+    const accountControl = page.locator('.navbar .staff-identity');
+    const chooseAction = async name => {
+      await actionMenu.click();
+      await page.getByRole('button', { name, exact: true }).click();
+    };
     await primary.waitFor({ state: 'attached' });
     // Arrow keys move focus only; activating a destination retains the normal guard.
     const dashboardButton = primary.getByRole('button', { name: 'Dashboard', exact: true });
@@ -95,6 +101,32 @@ const pages = [
     await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
     for (const width of [320, 390, 480, 720, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
+      assert.equal(await accountControl.isVisible(), width > 720, `admin identity visibility at ${width}px`);
+      assert.equal(await actionMenu.locator('.nav-action-more').isVisible(), width > 720, `desktop quick-actions icon visibility at ${width}px`);
+      assert.equal(await actionMenu.locator('.nav-menu-icon').isVisible(), width <= 720, `mobile hamburger visibility at ${width}px`);
+      if (width <= 720) {
+        const mobileBrand = await page.locator('.navbar-brand-mobile').boundingBox();
+        const layout = await page.locator('.nav-right').evaluate(el => ({
+          right: el.getBoundingClientRect().right,
+          left: el.getBoundingClientRect().left,
+          controls: ['.nav-public-link', '.nav-actions-menu'].map(selector => {
+            const box = el.querySelector(selector).getBoundingClientRect();
+            return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+          })
+        }));
+        const controls = layout.controls;
+        const mobileHeader = await page.locator('.navbar').boundingBox();
+        const refreshButton = await page.locator('.operational-strip .mobile-refresh button').boundingBox();
+        assert.ok(mobileHeader.height <= 125, `mobile header stays compact at ${width}px`);
+        assert.equal(await page.locator('.navbar .nav-clock').isVisible(), false, `desktop clock is hidden on mobile at ${width}px`);
+        assert.ok(refreshButton && refreshButton.height >= 44 && refreshButton.width >= 44, `refresh remains a touch-sized control at ${width}px`);
+        assert.ok(controls[0].left < controls[1].left, `header actions stay in order at ${width}px`);
+        assert.ok(controls.every(box => box.left >= 0 && box.right <= width && Math.abs(box.top - controls[0].top) < 3), `Public view and quick actions share the right-aligned header row at ${width}px: ${JSON.stringify(controls)}`);
+        assert.ok(Math.abs(controls[1].right - layout.right) < 2, `header actions are aligned to the right at ${width}px`);
+        const brandCenter = mobileBrand.y + mobileBrand.height / 2;
+        const actionsCenter = (controls[0].top + controls[0].bottom) / 2;
+        assert.ok(Math.abs(brandCenter - actionsCenter) < 2 && mobileBrand.x + mobileBrand.width < layout.left, `mobile brand and header actions share one row without overlap at ${width}px: ${JSON.stringify({ mobileBrand, layout, brandCenter, actionsCenter })}`);
+      }
       for (const [label, heading] of pages) {
         if (width <= 720) {
           await toggle.click();
@@ -132,13 +164,58 @@ const pages = [
         assert.equal(await toggle.evaluate(el => el === document.activeElement), true);
       } else assert.equal(await quick.isVisible(), false);
     }
+    await page.setViewportSize({ width: 320, height: 900 });
+    await actionMenu.click();
+    const compactActionBounds = await page.locator('#navbar-actions').boundingBox();
+    assert.ok(compactActionBounds.x >= 0 && compactActionBounds.x + compactActionBounds.width <= 320 && compactActionBounds.width >= 240 && compactActionBounds.width <= 280);
+    await page.keyboard.press('Escape');
+    assert.equal(await actionMenu.getAttribute('aria-expanded'), 'false');
     await page.setViewportSize({ width: 390, height: 900 });
-    await page.getByRole('button', { name: 'Open incident queue', exact: true }).click();
+    const refreshButton = page.getByRole('button', { name: 'Refresh monitoring data', exact: true });
+    assert.equal(await refreshButton.evaluate(el => el.parentElement.parentElement.classList.contains('operational-strip')), true);
+    await refreshButton.click();
+    await page.getByRole('status').filter({ hasText: 'Dashboard refreshed.' }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const closedActionStyle = await actionMenu.evaluate(el => {
+      const style = getComputedStyle(el);
+      return { color: style.color, background: style.backgroundColor };
+    });
+    await actionMenu.hover();
+    await page.waitForTimeout(220);
+    assert.notEqual(await actionMenu.evaluate(el => getComputedStyle(el).transform), 'none', 'mobile quick actions button animates on hover');
+    await actionMenu.click();
+    assert.equal(await actionMenu.getAttribute('aria-expanded'), 'true');
+    await page.waitForTimeout(220);
+    const openActionStyle = await actionMenu.evaluate(el => {
+      const style = getComputedStyle(el);
+      return {
+        color: style.color,
+        background: style.backgroundColor,
+        transforms: [...el.querySelectorAll('.nav-menu-icon i')].map(bar => getComputedStyle(bar).transform),
+        middleOpacity: getComputedStyle(el.querySelector('.nav-menu-icon i:nth-child(2)')).opacity
+      };
+    });
+    assert.notEqual(openActionStyle.color, closedActionStyle.color, 'expanded hamburger uses the accent color');
+    assert.notEqual(openActionStyle.background, closedActionStyle.background, 'expanded hamburger uses the accent background');
+    assert.notEqual(openActionStyle.transforms[0], 'none');
+    assert.equal(openActionStyle.middleOpacity, '0');
+    assert.notEqual(openActionStyle.transforms[2], 'none');
+    assert.equal(await page.locator('#navbar-actions').evaluate(el => getComputedStyle(el).animationName), 'nav-menu-arrive');
+    assert.ok(await page.locator('#navbar-actions').isVisible());
+    const actionBounds = await page.locator('#navbar-actions').boundingBox();
+    assert.ok(actionBounds.x >= 0 && actionBounds.x + actionBounds.width <= 390);
+    assert.ok(actionBounds.width >= 240 && actionBounds.width <= 280, 'mobile quick actions open as a compact menu');
+    assert.ok(Math.abs(actionBounds.x + actionBounds.width - 378) < 2, 'mobile quick actions align beneath the navbar trigger');
+    await page.keyboard.press('Escape');
+    assert.equal(await actionMenu.getAttribute('aria-expanded'), 'false');
+    assert.equal(await actionMenu.evaluate(el => el === document.activeElement), true);
+    await chooseAction('Open incident queue');
     await page.getByRole('heading', { name: 'Alert center', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Account settings for nav-test, administrator', exact: true }).click();
+    await quick.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor();
     for (const theme of ['light', 'dark']) {
-      await page.getByRole('button', { name: `Switch to ${theme} theme`, exact: true }).click();
+      await chooseAction(`Switch to ${theme} theme`);
       assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
     }
     const search = page.getByRole('textbox', { name: 'Search sensor nodes', exact: true });
@@ -190,17 +267,17 @@ const pages = [
     await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor();
     await page.goForward();
     await page.getByRole('heading', { name: 'Live monitoring', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Switch to light theme', exact: true }).click();
+    await chooseAction('Switch to light theme');
     await page.reload();
     await page.getByRole('heading', { name: 'Live monitoring', exact: true }).waitFor();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-    await page.getByRole('button', { name: 'Log out', exact: true }).click();
+    await chooseAction('Log out');
     await page.getByRole('dialog').waitFor();
     await page.keyboard.press('Control+k');
     assert.equal(await page.getByRole('dialog').evaluate(el => el.contains(document.activeElement)), true);
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(logoutCalls, 0);
-    await page.getByRole('button', { name: 'Log out', exact: true }).click();
+    await chooseAction('Log out');
     await page.getByRole('dialog').getByRole('button', { name: 'Log out', exact: true }).click();
     await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
     assert.equal(logoutCalls, 1);

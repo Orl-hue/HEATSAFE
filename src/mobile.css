@@ -4,6 +4,7 @@
 .mobile-install h2 { font-size: 18px; margin-bottom: 8px; }
 .mobile-install p { font-size: 14px; line-height: 1.6; color: var(--text-dim); margin: 10px 0; }
 @media (max-width: 720px) {
+  .app { min-height: 100dvh; }
   html { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
   .app .content { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
   .mobile-navigation { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; z-index: 1100; bottom: 0; left: 0; right: 0; border-top: 1px solid var(--border-strong); background: var(--card); padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); box-shadow: 0 -4px 16px var(--shadow-color); }

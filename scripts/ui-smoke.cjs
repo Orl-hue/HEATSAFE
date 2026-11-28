@@ -121,6 +121,7 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
       await page.keyboard.press('Enter');
       await page.getByRole('heading', { name: 'Monitoring overview' }).waitFor();
       checks++;
+      await page.locator('#navbar-actions-toggle').click();
       await page.getByRole('button', { name: 'Switch to light theme' }).click();
       assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
       checks++;

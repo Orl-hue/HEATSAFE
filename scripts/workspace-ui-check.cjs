@@ -93,6 +93,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     await page.reload();
     await page.locator('.app[data-heat-band="unavailable"]').waitFor();
     assert.equal(await page.locator('.app').evaluate(el => getComputedStyle(el).getPropertyValue('--heat-scene-glow').trim()), 'transparent');
+    await page.locator('#navbar-actions-toggle').click();
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Log out?', exact: true });
     await dialog.waitFor();

@@ -41,6 +41,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       await page.screenshot({ path: `.tmp-ui-results/branding-login-${theme}.png`, fullPage: true });
     }
     authenticated = true;
+    await page.setViewportSize({ width: 1440, height: 950 });
     await page.reload();
     await page.getByRole('heading', { name: 'Waiting for sensor telemetry', exact: true }).waitFor();
     const logo = page.locator('.workspace-brand .brand-logo-compact');
@@ -71,11 +72,15 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     assert.equal(alpha.outsideShield, 0);
     assert.equal(alpha.insideShield, 255);
     for (const theme of ['dark', 'light']) {
-      if (theme === 'light') await page.getByRole('button', { name: 'Switch to light theme' }).click();
+      if (theme === 'light') {
+        await page.locator('#navbar-actions-toggle').click();
+        await page.getByRole('button', { name: 'Switch to light theme' }).click();
+      }
       await page.setViewportSize({ width: 1440, height: 950 });
       await page.waitForFunction(() => Math.abs(document.querySelector('.sidebar').getBoundingClientRect().width - 240) < 1);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       const brand = page.getByRole('button', { name: 'HEATSAFE dashboard', exact: true });
+      const sidebarBrand = page.locator('.sidebar .workspace-brand');
       assert.equal(await brand.locator('.workspace-wordmark').innerText(), 'HEATSAFE');
       assert.equal(await brand.locator('.workspace-wordmark').isVisible(), true);
       assert.equal(await brand.locator('.brand-logo-compact').isVisible(), true);
@@ -87,8 +92,11 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       await page.screenshot({ path: `.tmp-ui-results/branding-collapsed-${theme}.png`, fullPage: true });
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 950 });
-        assert.equal(await brand.locator('.workspace-wordmark').isVisible(), false);
-        assert.equal(await brand.locator('.brand-logo-compact').isVisible(), true);
+        const mobileBrand = page.locator('.navbar-brand-mobile');
+        assert.equal(await sidebarBrand.isVisible(), false);
+        assert.equal(await mobileBrand.isVisible(), true);
+        assert.equal(await mobileBrand.locator('.navbar-brand-wordmark').innerText(), 'HEATSAFE');
+        assert.equal(await mobileBrand.locator('.brand-logo-compact').isVisible(), true);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
       await page.screenshot({ path: `.tmp-ui-results/branding-mobile-${theme}.png`, fullPage: true });

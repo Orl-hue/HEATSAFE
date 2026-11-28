@@ -10,7 +10,7 @@
 .login-brand .brand-artwork { padding: 16px 12px; }
 .login-brand-sub { text-align: center; }
 @media (max-width: 720px) {
-  .app .sidebar .brand { padding: 0; margin-bottom: 10px; width: min(220px, 100%); }
+  .app .sidebar .brand { padding: 0; margin-bottom: 10px; width: 100%; }
   .sidebar.collapsed .brand-logo-full { display: none; }
   .sidebar.collapsed .brand-logo-compact { display: block; }
   .sidebar.collapsed .brand-artwork { padding: 10px 8px; }
