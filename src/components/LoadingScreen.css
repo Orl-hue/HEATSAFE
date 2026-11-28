@@ -160,7 +160,9 @@
 }
 .loading-mark::after {
   z-index: 2;
-  background: linear-gradient(180deg, transparent 35%, #F4C542a8 50%, transparent 65%);
+  background: linear-gradient(180deg, transparent 44%, #F4C542a8 50%, transparent 56%);
+  background-size: 100% 280%;
+  background-position: center 100%;
   clip-path: polygon(50% 0%, 96% 18%, 94% 54%, 86% 70%, 50% 100%, 14% 70%, 6% 54%, 4% 18%);
   mix-blend-mode: screen;
   animation: loading-sunrise 3.6s ease-in-out infinite;
@@ -203,9 +205,9 @@
   50% { opacity: 1; transform: scale(1.12); }
 }
 @keyframes loading-sunrise {
-  0%, 14% { opacity: 0; transform: translateY(-85%); }
-  28%, 72% { opacity: .85; }
-  94%, 100% { opacity: 0; transform: translateY(410%); }
+  0%, 14% { opacity: 0; background-position: center 100%; }
+  28%, 72% { opacity: .85; background-position: center 50%; }
+  94%, 100% { opacity: 0; background-position: center 0%; }
 }
 @keyframes loading-rings {
   0%, 100% { opacity: .55; transform: translate(-50%, -50%) scale(.94); }
