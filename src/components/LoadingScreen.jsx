@@ -4,7 +4,7 @@ import './LoadingScreen.css';
 
 const stages = {
   workspace: { title: 'Opening your workspace…', description: 'Preparing the administrator workspace.' },
-  session: { title: 'Checking your session…', description: 'Please wait while we check your sign-in.' },
+  session: { title: 'Signing you in…', description: 'Preparing your administrator workspace.' },
   dashboard: { title: 'Opening your dashboard…', description: 'Loading saved settings and monitoring data.' },
 };
 

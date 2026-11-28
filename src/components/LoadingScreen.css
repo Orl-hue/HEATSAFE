@@ -3,6 +3,8 @@
   --loading-text: #17243A;
   --loading-accent: #0033A0;
   --loading-gold: #F4C542;
+  --loading-panel: color-mix(in srgb, #FFFFFF 74%, transparent);
+  --loading-panel-border: #FFFFFFB8;
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
@@ -52,6 +54,12 @@
   --loading-text: #f0f3f8;
   --loading-accent: #4D7FE7;
   --loading-gold: #F4C542;
+  --loading-panel: color-mix(in srgb, #111925 78%, transparent);
+  --loading-panel-border: #ffffff20;
+  background:
+    linear-gradient(180deg, #090e1738, #090e1740),
+    radial-gradient(ellipse at 50% 50%, #4D7FE714, transparent 34%),
+    url('/heatsafe-dashboard-bg.svg') center / cover fixed;
 }
 [data-theme="dark"] .loading-screen::before {
   background-image:
@@ -65,18 +73,26 @@
 [data-theme="dark"] .loading-orbit { border-color: #4D7FE738; border-top-color: var(--loading-gold); border-right-color: transparent; }
 
 .loading-panel {
+  width: min(100%, 430px);
   margin: 0;
+  padding: 22px clamp(18px, 5vw, 30px) 25px;
   text-align: center;
   position: relative;
   z-index: 1;
+  border: 1px solid var(--loading-panel-border);
+  border-radius: 24px;
+  background: var(--loading-panel);
+  box-shadow: 0 18px 55px #07152b16, inset 0 1px #ffffff50;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 .loading-lockup {
   position: relative;
   display: grid;
   place-items: center;
-  width: min(78vw, 340px);
+  width: min(66vw, 280px);
   aspect-ratio: 1;
-  margin: 0 auto;
+  margin: -12px auto 5px;
 }
 .loading-orbit {
   position: absolute;
@@ -105,13 +121,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: clamp(12px, 4vw, 20px);
   max-width: 100%;
 }
 .loading-mark {
   display: block;
   position: relative;
-  width: clamp(72px, 20vw, 96px);
+  width: clamp(68px, 18vw, 88px);
   aspect-ratio: 1;
   flex: 0 0 auto;
   isolation: isolate;
@@ -148,10 +164,40 @@
 }
 .loading-wordmark {
   color: var(--loading-text);
-  font: 600 clamp(17px, 5vw, 23px) 'Space Grotesk', sans-serif;
+  font: 600 clamp(17px, 5vw, 22px) 'Space Grotesk', sans-serif;
   letter-spacing: 1.5px;
   text-shadow: 0 0 28px #4D7FE71a;
   animation: loading-wordmark-glow 2.8s ease-in-out infinite;
+}
+.loading-title {
+  margin: 0;
+  color: var(--loading-text);
+  font: 600 clamp(17px, 4.5vw, 21px) 'Space Grotesk', sans-serif;
+  letter-spacing: -.25px;
+}
+.loading-description {
+  max-width: 330px;
+  min-height: 24px;
+  margin: 7px auto 0;
+  color: color-mix(in srgb, var(--loading-text) 72%, transparent);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.loading-progress {
+  height: 4px;
+  overflow: hidden;
+  margin: 20px auto 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--loading-accent) 14%, transparent);
+}
+.loading-progress span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--loading-accent), var(--loading-gold));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--loading-accent) 45%, transparent);
+  animation: loading-progress 1.7s ease-in-out infinite;
 }
 .loading-sr-only {
   position: absolute;
@@ -193,15 +239,20 @@
   50% { opacity: 1; transform: translate(-50%, -50%) scale(1.035); }
 }
 @keyframes loading-orbit-spin {
-  0%, 100% { opacity: .58; transform: rotate(0deg) scale(.93); }
+  0% { opacity: .58; transform: rotate(0deg) scale(.93); }
   50% { opacity: 1; transform: rotate(180deg) scale(1.06); }
-  100% { transform: rotate(360deg) scale(.93); }
+  100% { opacity: .58; transform: rotate(360deg) scale(.93); }
 }
 @keyframes loading-wordmark-glow {
   0%, 100% { opacity: .78; }
   50% { opacity: 1; }
 }
 @keyframes loading-grid-drift { to { background-position: 48px 48px, 48px 48px; } }
+@keyframes loading-progress {
+  0% { transform: translateX(-115%); }
+  50% { transform: translateX(90%); }
+  100% { transform: translateX(285%); }
+}
 @media (prefers-reduced-motion: reduce) {
   .loading-screen::after,
   .loading-mark::before,
@@ -210,4 +261,5 @@
   .loading-orbit,
   .loading-wordmark { animation: none; }
   .loading-screen::before { animation: none; }
+  .loading-progress span { animation: none; width: 100%; }
 }
