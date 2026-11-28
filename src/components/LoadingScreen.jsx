@@ -21,7 +21,7 @@ export default function LoadingScreen({ checkingSession = false, stage = checkin
     return () => clearTimeout(timer);
   }, [stage]);
 
-  return <div className={`loading-screen ${stage === 'public' ? 'loading-screen-public' : ''}`}>
+  return <div className={`loading-screen ${stage === 'public' ? 'loading-screen-public' : 'loading-screen-admin'}`}>
     <main className="loading-panel" aria-busy="true" aria-labelledby="loading-title" aria-describedby="loading-description">
       <div className="loading-lockup">
         <span className="loading-orbit" aria-hidden="true" />
