@@ -63,6 +63,25 @@
   box-shadow: 0 0 0 26px #4D7FE709, 0 0 0 54px #4D7FE705;
 }
 [data-theme="dark"] .loading-orbit { border-color: #4D7FE738; border-top-color: var(--loading-gold); border-right-color: transparent; }
+.loading-screen-public {
+  --loading-bg: #090e17;
+  --loading-text: #f0f3f8;
+  --loading-accent: #4D7FE7;
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse at 50% 50%, #4D7FE714, transparent 34%),
+    url('/heatsafe-dashboard-bg.svg') center / cover fixed;
+}
+.loading-screen-public::before {
+  background-image:
+    linear-gradient(#4D7FE70a 1px, transparent 1px),
+    linear-gradient(90deg, #4D7FE70a 1px, transparent 1px);
+}
+.loading-screen-public::after {
+  border-color: #4D7FE71a;
+  box-shadow: 0 0 0 26px #4D7FE709, 0 0 0 54px #4D7FE705;
+}
+.loading-screen-public .loading-orbit { border-color: #4D7FE738; border-top-color: var(--loading-gold); border-right-color: transparent; }
 
 .loading-panel {
   margin: 0;
