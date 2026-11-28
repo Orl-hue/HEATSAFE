@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import BrandLogo from '../components/BrandLogo.jsx';
+import LoadingScreen from '../components/LoadingScreen.jsx';
 import { Icon } from '../lib/icons.jsx';
 import { heatCategory } from '../lib/helpers.js';
 import { heatSceneBand } from '../../shared/heatRisk.mjs';
@@ -64,6 +65,7 @@ function MetricCard({ title, icon, value, unit, metric, rows, color, index, feat
 
 export default function PublicDashboard() {
   const [demo, setDemo] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
+  const [publicReady, setPublicReady] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
   const [selected, setSelected] = useState(0);
   const [period, setPeriod] = useState('Live');
   const [active, setActive] = useState('overview');
@@ -73,6 +75,9 @@ export default function PublicDashboard() {
   const navigationFrame = useRef(null);
   const reduced = useReducedMotion();
   const data = usePublicMonitoring(demo, selected);
+  useEffect(() => {
+    if (demo || !data.loading) setPublicReady(true);
+  }, [demo, data.loading]);
   const demoEpoch = Math.floor(data.now / 10000) * 10000;
   const simulated = useMemo(() => demo ? demoReadings(demoEpoch) : [], [demo, demoEpoch]);
   const locations = demo ? [{ name: "St. Mary's College of Tagum", status: 'current', ...simulated.at(-1), validUntil: new Date(data.now + 30000).toISOString() }] : data.locations;
@@ -181,6 +186,8 @@ export default function PublicDashboard() {
   }
   const heatValues = rows.map(row => row.heatIndex).filter(Number.isFinite);
   const summary = fn => heatValues.length ? `${fn(heatValues).toFixed(1)}°` : '—';
+
+  if (!publicReady) return <LoadingScreen stage="public" />;
 
   return <div className="hs-public" data-heat-band={heatBand}>
     <a className="skip-link" href="#public-content">Skip to main content</a>

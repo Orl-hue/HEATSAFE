@@ -3,6 +3,7 @@ import BrandLogo from './BrandLogo.jsx';
 import './LoadingScreen.css';
 
 const stages = {
+  public: { title: 'Opening the public dashboard…', description: 'Loading the latest monitoring data.' },
   workspace: { title: 'Opening your workspace…', description: 'Preparing the administrator workspace.' },
   session: { title: 'Checking your session…', description: 'Please wait while we check your sign-in.' },
   dashboard: { title: 'Opening your dashboard…', description: 'Loading saved settings and monitoring data.' },
@@ -20,7 +21,7 @@ export default function LoadingScreen({ checkingSession = false, stage = checkin
     return () => clearTimeout(timer);
   }, [stage]);
 
-  return <div className="loading-screen">
+  return <div className={`loading-screen ${stage === 'public' ? 'loading-screen-public' : ''}`}>
     <main className="loading-panel" aria-busy="true" aria-labelledby="loading-title" aria-describedby="loading-description">
       <div className="loading-lockup">
         <span className="loading-orbit" aria-hidden="true" />
