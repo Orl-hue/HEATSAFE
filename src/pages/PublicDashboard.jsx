@@ -75,7 +75,7 @@ export default function PublicDashboard() {
   const data = usePublicMonitoring(demo, selected);
   const demoEpoch = Math.floor(data.now / 10000) * 10000;
   const simulated = useMemo(() => demo ? demoReadings(demoEpoch) : [], [demo, demoEpoch]);
-  const locations = demo ? [{ name: "St. Mary's campus station", status: 'current', ...simulated.at(-1), validUntil: new Date(data.now + 30000).toISOString() }] : data.locations;
+  const locations = demo ? [{ name: "St. Mary's College of Tagum", status: 'current', ...simulated.at(-1), validUntil: new Date(data.now + 30000).toISOString() }] : data.locations;
   const location = locations[selected] || locations[0];
   const current = isCurrentReading(location, data.now, !demo && (data.error || !data.connected));
   const reading = key => current && Number.isFinite(location?.[key]) ? location[key] : null;
