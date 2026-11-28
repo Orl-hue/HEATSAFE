@@ -3,6 +3,7 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
+#include <LiquidCrystal.h>
 #include <Wire.h>
 #include <Adafruit_Sensor.h>
 #include <Adafruit_BME280.h>
@@ -104,6 +105,12 @@ const int PIN_RGB_BLUE      = 18;
 const int PIN_BUZZER        = 19; // active piezo buzzer
 const int PIN_BATTERY_ADC    = 34; // ADC1_CH6 — voltage divider off the 18650
 const int PIN_CHARGE_STATUS  = 27; // CN3065 CHRG status pin (active-low charging)
+const int PIN_LCD_RS         = 13;
+const int PIN_LCD_ENABLE     = 14;
+const int PIN_LCD_D4         = 26;
+const int PIN_LCD_D5         = 32;
+const int PIN_LCD_D6         = 33;
+const int PIN_LCD_D7         = 23;
 
 // 18650 voltage divider ratio: if using two equal resistors (e.g. 100k/100k)
 // the ADC reads half the battery voltage. Adjust to match your divider.
@@ -113,14 +120,51 @@ const float BATTERY_MIN_V         = 3.3f; // ~0%
 const float BATTERY_MAX_V         = 4.2f; // ~100%
 
 Adafruit_BME280 bme; // I2C
+LiquidCrystal lcd(PIN_LCD_RS, PIN_LCD_ENABLE, PIN_LCD_D4, PIN_LCD_D5, PIN_LCD_D6, PIN_LCD_D7);
 
 unsigned long lastSampleAt = 0;
+float lastValidTemperature = NAN;
+float lastValidHumidity = NAN;
+bool haveValidReading = false;
+bool sensorReadingFault = true;
 // Atomic command snapshot: bit 0 red heat alarm, bit 1 buzzer, bit 2 communication/sensor fault.
 // On failure hold the last command; this is NOT autonomous offline heat detection.
 std::atomic<unsigned int> indicatorState{4};
 const unsigned long BUZZER_INTERMITTENT_MS = 400; // beep period for "extreme"
 
 std::atomic<unsigned int> lastWiFiDisconnectReason{0};
+
+void writeLcdLine(uint8_t row, const char* text) {
+  lcd.setCursor(0, row);
+  uint8_t column = 0;
+  while (column < 16 && text[column] != '\0') {
+    lcd.print(text[column++]);
+  }
+  while (column++ < 16) lcd.print(' ');
+}
+
+void updateLcd() {
+  static unsigned long lastUpdateAt = 0;
+  if (millis() - lastUpdateAt < 500) return;
+  lastUpdateAt = millis();
+
+  char line[17] = {};
+  if (haveValidReading) {
+    snprintf(line, sizeof(line), "T:%4.1fC RH:%2.0f%%",
+             lastValidTemperature, lastValidHumidity);
+  } else {
+    snprintf(line, sizeof(line), "Sensor starting");
+  }
+  writeLcdLine(0, line);
+
+  const unsigned int command = indicatorState.load();
+  const bool heatAlarm = (command & 1U) != 0;
+  const bool fault = (command & 4U) != 0 || WiFi.status() != WL_CONNECTED;
+  const char* status = heatAlarm ? "HEAT ALARM" :
+                       !haveValidReading || sensorReadingFault ? "SENSOR CHECK" :
+                       fault ? "SYSTEM FAULT" : "SYSTEM READY";
+  writeLcdLine(1, status);
+}
 
 void diagnoseHotspot() {
   Serial.printf("Looking for hotspot \"%s\" on 2.4 GHz...\n", WIFI_SSID);
@@ -135,8 +179,10 @@ void diagnoseHotspot() {
     String ssid = WiFi.SSID(i);
     if (ssid == WIFI_SSID) {
       found = true;
-      Serial.printf("Hotspot found: signal %d dBm, channel %d, security type %d.\n",
-                    WiFi.RSSI(i), WiFi.channel(i), WiFi.encryptionType(i));
+      Serial.printf("Hotspot found: signal %ld dBm, channel %ld, security type %d.\n",
+                    static_cast<long>(WiFi.RSSI(i)),
+                    static_cast<long>(WiFi.channel(i)),
+                    static_cast<int>(WiFi.encryptionType(i)));
     } else if (ssid.equalsIgnoreCase(WIFI_SSID)) {
       Serial.printf("Hotspot name capitalization differs: found \"%s\". Match WIFI_SSID exactly.\n", ssid.c_str());
     }
@@ -290,10 +336,15 @@ void sampleAndReport() {
   // Thesis scope: only temperature and humidity are required for heat index.
   if (!isfinite(temperature) || temperature < -50 || temperature > 80 ||
       !isfinite(humidity) || humidity < 0 || humidity > 100) {
+    sensorReadingFault = true;
     indicatorState.fetch_or(4);
     Serial.println("Invalid sensor reading; retaining last alarm command.");
     return;
   }
+  lastValidTemperature = temperature;
+  lastValidHumidity = humidity;
+  haveValidReading = true;
+  sensorReadingFault = false;
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("Wi-Fi not connected — attempting reconnect before this cycle.");
     connectWiFi();
@@ -422,6 +473,9 @@ void setup() {
   pinMode(PIN_RGB_BLUE, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
   pinMode(PIN_CHARGE_STATUS, INPUT_PULLUP);
+  lcd.begin(16, 2);
+  writeLcdLine(0, "HEATSAFE");
+  writeLcdLine(1, "Starting...");
   digitalWrite(PIN_RGB_RED, LOW);
   digitalWrite(PIN_RGB_GREEN, LOW);
   digitalWrite(PIN_RGB_BLUE, LOW);
@@ -451,6 +505,7 @@ void setup() {
 }
 
 void loop() {
+  updateLcd();
   if (millis() - lastSampleAt >= sampleIntervalMs) {
     sampleAndReport();
     lastSampleAt = millis();

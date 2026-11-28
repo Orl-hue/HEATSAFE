@@ -44,11 +44,11 @@ if ($key -notmatch '^[a-fA-F0-9]{64}$') {
 }
 
 $keyBytes = [Text.Encoding]::UTF8.GetBytes($key)
+$sha256 = [Security.Cryptography.SHA256]::Create()
 try {
-    $keyHash = [Convert]::ToHexString(
-        [Security.Cryptography.SHA256]::HashData($keyBytes)
-    ).ToLowerInvariant()
+    $keyHash = [BitConverter]::ToString($sha256.ComputeHash($keyBytes)).Replace('-', '').ToLowerInvariant()
 } finally {
+    $sha256.Dispose()
     [Array]::Clear($keyBytes, 0, $keyBytes.Length)
 }
 

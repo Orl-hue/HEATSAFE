@@ -69,7 +69,7 @@
   .login-page .login-back:hover > svg { transform: translateX(2px); }
   .app .stat-card:hover .stat-icon, .hs-public .hs-card:hover .hs-icon-tile { transform: translateY(-2px) rotate(-4deg); }
   .app tbody tr:hover { background-color: var(--card-2); }
-  .hs-public .hs-card:hover { border-color: #ff995d30; box-shadow: 0 8px 24px #00000018; }
+  .hs-public .hs-card:hover { border-color: #4D7FE730; box-shadow: 0 8px 24px #00000018; }
 }
 
 @keyframes system-panel-enter { from { opacity: .45; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
