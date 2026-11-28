@@ -1,7 +1,12 @@
-.brand-logo { display: block; width: 100%; max-width: 100%; height: auto; flex-shrink: 0; background: #0B1220; }
+.brand-logo { display: block; width: 100%; max-width: 100%; height: auto; flex-shrink: 0; color: #0033A0; background: transparent; }
+.brand-logo-full tspan { fill: #8A6500; }
+.workspace-wordmark { color: var(--accent); }
+.workspace-wordmark > span { color: #8A6500; }
+[data-theme="dark"] .workspace-wordmark > span,
+[data-theme="dark"] .loading-panel .brand-logo-full tspan { fill: #F4C542; color: #F4C542; }
 .app .sidebar { min-width: 0; }
 .sidebar .brand { display: block; padding: 0; margin-bottom: 20px; }
-.brand-artwork { display: block; min-width: 0; width: 100%; overflow: hidden; padding: 10px 8px; border-radius: 10px; background: #0B1220; }
+.brand-artwork { display: block; min-width: 0; width: 100%; overflow: hidden; padding: 10px 8px; border-radius: 10px; background: transparent; }
 .sidebar .brand-logo-compact { display: none; }
 .sidebar.collapsed .brand-logo-full { display: none; }
 .sidebar.collapsed .brand-logo-compact { display: block; }

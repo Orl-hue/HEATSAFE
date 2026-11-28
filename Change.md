@@ -1,5 +1,11 @@
 # HEATSAFE — changes in this drop
 
+## School-color UI branding — 28 November 2026
+
+- Replaced the opaque embedded logo in the UI with a transparent HEATSAFE shield mark and matching wordmark, using the requested Royal Blue, White and Gold palette. This is a HEATSAFE brand adaptation, not the school's official logo.
+- Applied coordinated light/dark workspace colors, public and sign-in accents, charts, offline controls, browser theme color and regenerated PWA icons. Heat-risk and device-status colors remain semantic.
+- Verified the production build and mocked branding/public-dashboard browser checks across desktop and mobile layouts.
+
 ## Supabase/PostgreSQL stage 1 — 22 September 2026
 
 - Added opt-in `HISTORY_STORAGE=postgres` for paired observations and forecasts, preserving MySQL and disabled modes. PostgreSQL queries use bound parameters, verified remote TLS, bounded connection/query limits, exact bigint identifiers, UTC timestamps and rollback on failed writes.

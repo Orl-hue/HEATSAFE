@@ -62,11 +62,11 @@ export default function LoginHeatWave() {
 
   return <div className="login-visual" aria-hidden="true">
     <svg viewBox="0 0 480 230" fill="none" onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}>
-      <defs><linearGradient id="login-wave" x1="0" y1="0" x2="480" y2="0" gradientUnits="userSpaceOnUse"><stop stopColor="#f97316" stopOpacity="0" /><stop offset=".5" stopColor="#fb995d" /><stop offset="1" stopColor="#f97316" stopOpacity="0" /></linearGradient></defs>
+      <defs><linearGradient id="login-wave" x1="0" y1="0" x2="480" y2="0" gradientUnits="userSpaceOnUse"><stop stopColor="#0033A0" stopOpacity="0" /><stop offset=".5" stopColor="#4D7FE7" /><stop offset="1" stopColor="#0033A0" stopOpacity="0" /></linearGradient></defs>
       <rect width="480" height="230" fill="transparent" />
       {Array.from({ length: 9 }, (_, index) => <Contour key={index} index={index} x={x} y={y} hovering={hovering} />)}
-      <motion.circle className="login-wave-dot" cx={x} cy={y} r="5" fill="#ff995d" />
-      <motion.circle cx={x} cy={y} r="12" stroke="#ff995d" strokeOpacity=".2" />
+      <motion.circle className="login-wave-dot" cx={x} cy={y} r="5" fill="#F4C542" />
+      <motion.circle cx={x} cy={y} r="12" stroke="#F4C542" strokeOpacity=".2" />
     </svg>
     <span>CONNECTED ENVIRONMENT. INFORMED DECISIONS.</span>
   </div>;

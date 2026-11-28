@@ -6,24 +6,24 @@
       <stop offset="1" stop-color="#050810"/>
     </linearGradient>
     <radialGradient id="heat-nw" cx="0" cy="0" r="1" gradientTransform="matrix(1050 720 -760 1110 70 0)" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#F97316" stop-opacity=".22"/>
-      <stop offset=".38" stop-color="#EF4444" stop-opacity=".09"/>
-      <stop offset="1" stop-color="#EF4444" stop-opacity="0"/>
+      <stop stop-color="#F4C542" stop-opacity=".16"/>
+      <stop offset=".38" stop-color="#0033A0" stop-opacity=".09"/>
+      <stop offset="1" stop-color="#0033A0" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="sensor-ne" cx="0" cy="0" r="1" gradientTransform="matrix(-930 580 -610 -980 3840 60)" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#22D3EE" stop-opacity=".16"/>
-      <stop offset=".48" stop-color="#2563EB" stop-opacity=".06"/>
-      <stop offset="1" stop-color="#2563EB" stop-opacity="0"/>
+      <stop stop-color="#4D7FE7" stop-opacity=".16"/>
+      <stop offset=".48" stop-color="#0033A0" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#0033A0" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="heat-sw" cx="0" cy="0" r="1" gradientTransform="matrix(880 -610 700 1010 0 2160)" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FACC15" stop-opacity=".13"/>
-      <stop offset=".45" stop-color="#F97316" stop-opacity=".07"/>
-      <stop offset="1" stop-color="#F97316" stop-opacity="0"/>
+      <stop stop-color="#F4C542" stop-opacity=".13"/>
+      <stop offset=".45" stop-color="#F4C542" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#F4C542" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="heat-se" cx="0" cy="0" r="1" gradientTransform="matrix(-1050 -720 760 -1110 3840 2160)" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#EF4444" stop-opacity=".18"/>
-      <stop offset=".42" stop-color="#F97316" stop-opacity=".07"/>
-      <stop offset="1" stop-color="#F97316" stop-opacity="0"/>
+      <stop stop-color="#0033A0" stop-opacity=".12"/>
+      <stop offset=".42" stop-color="#F4C542" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#F4C542" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="center-shade" cx="0" cy="0" r="1" gradientTransform="matrix(1650 0 0 900 1920 1080)" gradientUnits="userSpaceOnUse">
       <stop stop-color="#050810" stop-opacity=".55"/>
@@ -31,21 +31,21 @@
       <stop offset="1" stop-color="#050810" stop-opacity="0"/>
     </radialGradient>
     <pattern id="grid" width="96" height="96" patternUnits="userSpaceOnUse">
-      <path d="M96 0H0V96" stroke="#68A8C7" stroke-opacity=".045" stroke-width="1"/>
-      <circle cx="1" cy="1" r="2" fill="#22D3EE" fill-opacity=".14"/>
+      <path d="M96 0H0V96" stroke="#4D7FE7" stroke-opacity=".045" stroke-width="1"/>
+      <circle cx="1" cy="1" r="2" fill="#4D7FE7" fill-opacity=".14"/>
     </pattern>
     <pattern id="micro-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-      <circle cx="1" cy="1" r=".8" fill="#A8D5E8" fill-opacity=".055"/>
+      <circle cx="1" cy="1" r=".8" fill="#DCE5F3" fill-opacity=".055"/>
     </pattern>
-    <linearGradient id="wave-orange" x1="160" y1="1750" x2="1500" y2="1320" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#F97316" stop-opacity="0"/>
-      <stop offset=".5" stop-color="#F97316" stop-opacity=".16"/>
-      <stop offset="1" stop-color="#FACC15" stop-opacity="0"/>
+    <linearGradient id="wave-gold" x1="160" y1="1750" x2="1500" y2="1320" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F4C542" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#F4C542" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#F4C542" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="wave-cyan" x1="3700" y1="530" x2="2580" y2="930" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#22D3EE" stop-opacity="0"/>
-      <stop offset=".52" stop-color="#22D3EE" stop-opacity=".14"/>
-      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    <linearGradient id="wave-blue" x1="3700" y1="530" x2="2580" y2="930" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4D7FE7" stop-opacity="0"/>
+      <stop offset=".52" stop-color="#4D7FE7" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#4D7FE7" stop-opacity="0"/>
     </linearGradient>
     <filter id="soft-glow" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB">
       <feGaussianBlur stdDeviation="14"/>
@@ -60,7 +60,7 @@
   <path fill="url(#grid)" d="M0 0h3840v2160H0z"/>
   <path fill="url(#micro-grid)" opacity=".32" d="M0 0h3840v2160H0z"/>
 
-  <g stroke="#5FA4C2" stroke-opacity=".075" stroke-width="2">
+  <g stroke="#4D7FE7" stroke-opacity=".075" stroke-width="2">
     <path d="M0 330h210l54 54h188l42 42h144"/>
     <path d="M0 390h154l46 46h126"/>
     <path d="M3840 280h-208l-58 58h-164l-48 48h-132"/>
@@ -69,22 +69,22 @@
     <path d="M3840 1820h-194l-60-60h-176l-44-44h-146"/>
     <path d="M3840 1900h-122l-42-42h-104"/>
   </g>
-  <g fill="#22D3EE" fill-opacity=".22">
+  <g fill="#4D7FE7" fill-opacity=".22">
     <circle cx="596" cy="468" r="4"/><circle cx="3180" cy="434" r="4"/>
     <circle cx="590" cy="1754" r="4"/><circle cx="3218" cy="1714" r="4"/>
   </g>
-  <g fill="#F97316" fill-opacity=".22">
+  <g fill="#F4C542" fill-opacity=".22">
     <circle cx="264" cy="330" r="4"/><circle cx="3490" cy="1820" r="4"/>
   </g>
   <g opacity=".68" filter="url(#soft-glow)">
-    <path d="M0 1640c390-280 640-190 1030-430 260-160 390-210 690-220" stroke="url(#wave-orange)" stroke-width="54"/>
-    <path d="M3840 600c-380 250-670 180-1020 410-240 156-382 208-660 230" stroke="url(#wave-cyan)" stroke-width="46"/>
-    <path d="M3840 1500c-320-170-560-130-820 20-220 128-340 196-560 210" stroke="#EF4444" stroke-opacity=".055" stroke-width="36"/>
+    <path d="M0 1640c390-280 640-190 1030-430 260-160 390-210 690-220" stroke="url(#wave-gold)" stroke-width="54"/>
+    <path d="M3840 600c-380 250-670 180-1020 410-240 156-382 208-660 230" stroke="url(#wave-blue)" stroke-width="46"/>
+    <path d="M3840 1500c-320-170-560-130-820 20-220 128-340 196-560 210" stroke="#0033A0" stroke-opacity=".055" stroke-width="36"/>
   </g>
-  <g fill="#FACC15" fill-opacity=".24">
+  <g fill="#F4C542" fill-opacity=".24">
     <circle cx="174" cy="684" r="3"/><circle cx="332" cy="558" r="2"/><circle cx="284" cy="1500" r="2.5"/>
   </g>
-  <g fill="#22D3EE" fill-opacity=".24">
+  <g fill="#4D7FE7" fill-opacity=".24">
     <circle cx="3628" cy="812" r="3"/><circle cx="3454" cy="660" r="2"/><circle cx="3566" cy="1460" r="2.5"/>
   </g>
 </svg>

@@ -42,14 +42,18 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     authenticated = true;
     await page.reload();
     await page.getByRole('heading', { name: 'Waiting for sensor telemetry', exact: true }).waitFor();
-    // Decode the actual bundled PNG rather than merely checking an SVG exists.
     const href = await page.locator('.workspace-brand image').getAttribute('href');
-    assert.match(href, /heatsafe-logo/);
-    const dimensions = await page.evaluate(async src => {
-      const img = new Image(); img.src = src; await img.decode();
-      return [img.naturalWidth, img.naturalHeight];
-    }, href);
-    assert.deepEqual(dimensions, [992, 397]);
+    assert.equal(href, '/heatsafe-icon.svg');
+    const logo = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'heatsafe-icon.svg'), 'utf8');
+    assert.match(logo, /#0033A0/);
+    assert.match(logo, /#F4C542/);
+    const manifest = JSON.parse(fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'manifest.json'), 'utf8'));
+    assert.equal(manifest.theme_color, '#0033A0');
+    for (const size of [192, 512]) {
+      const icon = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', `app-icon-${size}.png`));
+      assert.equal(icon.readUInt32BE(16), size, `PWA icon width is ${size}px`);
+      assert.equal(icon.readUInt32BE(20), size, `PWA icon height is ${size}px`);
+    }
     for (const theme of ['dark', 'light']) {
       if (theme === 'light') await page.getByRole('button', { name: 'Switch to light theme' }).click();
       await page.setViewportSize({ width: 1440, height: 950 });
@@ -80,7 +84,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     }
     assert.equal(writes, 0);
     assert.deepEqual(errors, []);
-    console.log('Branding checks passed: actual logo asset, login, sidebar, collapse, keyboard navigation, two themes and 1440/390/320px layouts. No live API writes.');
+    console.log('Branding checks passed: school-color vector/PWA logos, login, sidebar, collapse, keyboard navigation, two themes and 1440/390/320px layouts. No live API writes.');
     await context.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

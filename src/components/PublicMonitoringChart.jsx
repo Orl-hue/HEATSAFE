@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Line } from 'react-chartjs-2';
 import '../lib/chartSetup.js';
 
-const styles = { heatIndex: { label: 'Heat index', color: '#ff8a45', unit: '°C' }, temperature: { label: 'Temperature', color: '#fb995d', unit: '°C' }, humidity: { label: 'Humidity', color: '#53cced', unit: '%' } };
+const styles = { heatIndex: { label: 'Heat index', color: '#F4C542', unit: '°C' }, temperature: { label: 'Temperature', color: '#4D7FE7', unit: '°C' }, humidity: { label: 'Humidity', color: '#53cced', unit: '%' } };
 function PublicMonitoringChart({ rows, metrics, reduced, period, error }) {
   const dual = metrics.includes('humidity');
   const data = useMemo(() => ({ datasets: metrics.map(key => ({

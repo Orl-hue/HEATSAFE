@@ -1,6 +1,6 @@
 # HEATSAFE logo text-color variant v2
 
-Created using built-in image generation. Source: heatsafe-logo-concept-v1.png. Output: heatsafe-logo-concept-v2.png. Opaque navy-background PNG; original retained. Applied to the sign-in page and sidebar using the shared BrandLogo component. Its SVG viewport frames the original raster artwork without editing it; the collapsed sidebar shows the shield only.
+Created using built-in image generation. Source: heatsafe-logo-concept-v1.png. Output: heatsafe-logo-concept-v2.png. Opaque navy-background PNG; original retained. This is an archived logo concept; the active UI now uses a transparent HEATSAFE vector mark in the requested Royal Blue, White and Gold palette. The older raster remains available as a source asset but is no longer embedded by BrandLogo.
 
 ## Final prompt
 

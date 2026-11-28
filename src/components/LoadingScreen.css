@@ -1,9 +1,9 @@
 .loading-screen {
-  --loading-bg: #f8f7f5;
+  --loading-bg: #F5F8FF;
   --loading-card: #ffffff;
-  --loading-border: #e5e0da;
-  --loading-text: #202630;
-  --loading-muted: #59616e;
+  --loading-border: #DCE5F3;
+  --loading-text: #17243A;
+  --loading-muted: #4B5D78;
   --loading-accent: #0033A0;
   min-height: 100vh;
   min-height: 100dvh;
@@ -46,6 +46,7 @@
   padding: 14px 12px;
   border-radius: 12px;
 }
+[data-theme="dark"] .loading-panel .brand-logo { color: var(--loading-text); }
 .loading-panel p { font-size: 13px; line-height: 1.7; color: var(--loading-muted); }
 .loading-panel .loading-eyebrow {
   margin-bottom: 28px;

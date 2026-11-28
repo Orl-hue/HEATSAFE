@@ -1,19 +1,19 @@
 /* Match the public and sign-in surfaces while keeping monitoring risk colors. */
 .app, .confirmation-dialog {
-  --bg: #f8f7f5;
+  --bg: #F5F8FF;
   --card: #ffffff;
-  --card-2: #f2efeb;
-  --border: #e5e0da;
-  --border-strong: #cec5bb;
-  --text: #202630;
-  --text-dim: #59616e;
-  --text-faint: #646b76;
+  --card-2: #EDF2FB;
+  --border: #DCE5F3;
+  --border-strong: #B9C9E3;
+  --text: #17243A;
+  --text-dim: #4B5D78;
+  --text-faint: #64748B;
   --accent: #0033A0;
   --accent-fill: #0033A0;
   --accent-ink: #FFFFFF;
   --accent-soft: #0033A014;
-  --chart-grid: #e5e0da;
-  --chart-tick: #646b76;
+  --chart-grid: #E1E9F5;
+  --chart-tick: #64748B;
   background: var(--bg);
   color: var(--text);
 }
@@ -32,20 +32,20 @@
   --shadow-color: #00000014;
   background: radial-gradient(ellipse at 100% 0%, #4D7FE707, transparent 45%), var(--bg);
 }
+[data-theme="dark"] .brand-logo-full { color: var(--text); }
 .app :focus-visible, .confirmation-dialog :focus-visible { outline-color: var(--accent) !important; }
 .confirmation-dialog .tb-btn:not(.ghost):not(.confirmation-danger) { background: var(--accent-fill); color: var(--accent-ink); }
-.app .sidebar { background: var(--bg); }
+.app .sidebar { background: var(--card); }
 .app .sidebar .brand { margin-bottom: 24px; padding: 5px 4px 12px; }
 .workspace-brand { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .app .sidebar .workspace-brand .brand-logo-compact { display: block; width: 34px; height: 42px; background: transparent; }
 .workspace-wordmark { font: 700 22px/1.1 'Space Grotesk', sans-serif; letter-spacing: -.8px; white-space: nowrap; }
-.workspace-wordmark > span { color: var(--accent); }
 .workspace-wordmark small { display: block; margin-top: 7px; font: 500 6px/1.4 'Inter', sans-serif; letter-spacing: 1.2px; color: var(--text-faint); }
 .app .sidebar.collapsed .workspace-wordmark { display: none; }
 .app .sidebar.collapsed .workspace-brand { justify-content: center; }
 .app .navitem { border: 1px solid transparent; font-size: 13px; }
 .app .navitem.active { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--accent); }
-.app .navbar { background: var(--bg); }
+.app .navbar { background: var(--card); }
 .app .navbar .search { border-radius: 10px; background: var(--card); }
 .app .navbar .icon-btn { border-radius: 12px; }
 .app .status-tag { background: var(--card-2); }
