@@ -105,7 +105,7 @@
   border-top-color: var(--loading-gold);
   border-right-color: transparent;
   border-radius: 50%;
-  animation: loading-orbit-spin 3.2s ease-in-out infinite;
+  animation: loading-orbit-spin 5s linear infinite, loading-orbit-pulse 2.8s ease-in-out infinite;
 }
 .loading-orbit::before {
   content: '';
@@ -212,9 +212,12 @@
   50% { opacity: 1; transform: translate(-50%, -50%) scale(1.035); }
 }
 @keyframes loading-orbit-spin {
-  0%, 100% { opacity: .58; transform: rotate(0deg) scale(.93); }
-  50% { opacity: 1; transform: rotate(180deg) scale(1.06); }
-  100% { transform: rotate(360deg) scale(.93); }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes loading-orbit-pulse {
+  0%, 100% { opacity: .58; }
+  50% { opacity: 1; }
 }
 @keyframes loading-wordmark-glow {
   0%, 100% { opacity: .78; }
