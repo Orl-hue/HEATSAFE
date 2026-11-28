@@ -80,7 +80,7 @@
 .app .nav-action:focus-visible::after { opacity: 1; visibility: visible; transform: translateY(0); }
 .app .nav-right > button:disabled { opacity: .6; }
 .nav-actions-menu { position: relative; flex-shrink: 0; }
-.nav-menu-icon { display: none; position: relative; width: 18px; height: 14px; }
+.nav-menu-icon { display: block; position: relative; width: 18px; height: 14px; }
 .nav-menu-icon i { position: absolute; left: 0; right: 0; height: 2px; border-radius: 2px; background: currentColor; transition: transform 220ms var(--nav-ease), opacity 150ms ease; }
 .nav-menu-icon i:nth-child(1) { top: 0; }
 .nav-menu-icon i:nth-child(2) { top: 6px; }
@@ -205,8 +205,6 @@
 @media (max-width: 720px) {
   .search-shortcut { display: none; }
   .app .navgroup.all-pages-open { animation: nav-results-arrive 180ms var(--nav-ease); }
-  .app .navbar .nav-action-more { display: none; }
-  .app .navbar .nav-menu-icon { display: block; }
   .app .navbar .nav-actions-menu { position: relative; }
   .app .navbar .nav-actions-dropdown {
     top: calc(100% + 8px);

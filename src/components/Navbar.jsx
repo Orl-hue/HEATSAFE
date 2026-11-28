@@ -113,6 +113,7 @@ export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }
     </div>
     <div className="nav-right">
       <a className="tb-btn ghost nav-public-link" href="/" aria-label="Public view"><Icon className="nav-public-icon" name="eye" /><span>Public view</span></a>
+      <button className="staff-identity" aria-current={currentPage === 'settings' ? 'page' : undefined} onClick={() => onNavigate('settings')} aria-label={`Account settings for ${username}, ${role}`}><strong>{username}</strong><span>{role}</span></button>
       <div className="nav-actions-menu" ref={actionsRef} onKeyDown={event => {
         if (event.key === 'Escape') {
           event.preventDefault();
@@ -121,7 +122,6 @@ export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }
         }
       }}>
         <button ref={actionsToggleRef} id="navbar-actions-toggle" type="button" className="icon-btn nav-action" data-tooltip="Quick actions" aria-label="Quick actions" aria-expanded={actionsOpen} aria-controls="navbar-actions" title="Quick actions" onClick={() => setActionsOpen(value => !value)}>
-          <Icon className="nav-action-more" name="more" />
           <span className="nav-menu-icon" aria-hidden="true"><i /><i /><i /></span>
         </button>
         <div id="navbar-actions" className="nav-actions-dropdown" hidden={!actionsOpen}>
@@ -130,7 +130,6 @@ export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }
           <button type="button" className="nav-actions-item danger" data-nav-icon="logout" aria-label={loggingOut ? 'Signing out' : 'Log out'} title="Log out of all your sessions" aria-busy={loggingOut} disabled={loggingOut} onClick={handleLogout}>{loggingOut ? <span className="nav-spinner" aria-hidden="true" /> : <Icon name="logout" />}<span>{loggingOut ? 'Signing out…' : 'Log out'}</span></button>
         </div>
       </div>
-      <button className="staff-identity" aria-current={currentPage === 'settings' ? 'page' : undefined} onClick={() => onNavigate('settings')} aria-label={`Account settings for ${username}, ${role}`}><strong>{username}</strong><span>{role}</span></button>
     </div>
     {Number.isFinite(idleExpiresAt) && idleExpiresAt - Date.now() <= 120000 && <p className="session-warning status-tag warning" role="status">Session ending soon. Interact to stay signed in.</p>}
   </header>;

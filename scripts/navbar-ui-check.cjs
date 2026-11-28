@@ -102,8 +102,7 @@ const pages = [
     for (const width of [320, 390, 480, 720, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       assert.equal(await accountControl.isVisible(), width > 720, `admin identity visibility at ${width}px`);
-      assert.equal(await actionMenu.locator('.nav-action-more').isVisible(), width > 720, `desktop quick-actions icon visibility at ${width}px`);
-      assert.equal(await actionMenu.locator('.nav-menu-icon').isVisible(), width <= 720, `mobile hamburger visibility at ${width}px`);
+      assert.equal(await actionMenu.locator('.nav-menu-icon').isVisible(), true, `hamburger visibility at ${width}px`);
       if (width <= 720) {
         const mobileBrand = await page.locator('.navbar-brand-mobile').boundingBox();
         const layout = await page.locator('.nav-right').evaluate(el => ({
@@ -164,6 +163,20 @@ const pages = [
         assert.equal(await toggle.evaluate(el => el === document.activeElement), true);
       } else assert.equal(await quick.isVisible(), false);
     }
+    const desktopControlPositions = await page.locator('.nav-right').evaluate(el =>
+      ['.nav-public-link', '.staff-identity', '.nav-actions-menu']
+        .map(selector => el.querySelector(selector).getBoundingClientRect().left)
+    );
+    assert.ok(
+      desktopControlPositions[0] < desktopControlPositions[1] && desktopControlPositions[1] < desktopControlPositions[2],
+      `desktop header order is Public view, account, quick actions: ${desktopControlPositions}`
+    );
+    await actionMenu.click();
+    assert.equal(await actionMenu.getAttribute('aria-expanded'), 'true');
+    assert.equal(await actionMenu.locator('.nav-menu-icon').isVisible(), true, 'desktop quick actions use the hamburger button');
+    await page.keyboard.press('Escape');
+    assert.equal(await actionMenu.getAttribute('aria-expanded'), 'false');
+    assert.equal(await actionMenu.evaluate(el => el === document.activeElement), true);
     await page.setViewportSize({ width: 320, height: 900 });
     await actionMenu.click();
     const compactActionBounds = await page.locator('#navbar-actions').boundingBox();
