@@ -14,6 +14,6 @@ export default function OperationalStatus({ onNavigate }) {
       {connection.lastTelemetryAt && <span>Last received: {formatPht(connection.lastTelemetryAt)}</span>}
       <button className="text-button" onClick={() => onNavigate('nodes')}>Review nodes</button>
     </div>
-    <details className="operational-guidance"><summary>Monitoring details</summary><p>Tagum City monitoring. {nodes.filter(node => node.status !== 'offline').length} / {nodes.length} nodes reporting. Local sensor estimates are not an official PAGASA bulletin. Follow the approved duty procedure; prediction alerts remain disabled.</p></details>
+    <details className="operational-guidance"><summary>Monitoring details</summary><p>St. Mary's College of Tagum Inc. monitoring. {nodes.filter(node => node.status !== 'offline').length} / {nodes.length} school sensors reporting. Local sensor estimates are not an official PAGASA bulletin. Follow the school's approved campus safety procedure; prediction alerts remain disabled.</p></details>
   </section>;
 }

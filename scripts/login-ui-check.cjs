@@ -134,7 +134,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     await page.getByRole('heading', { name: 'Checking your session' }).waitFor();
     await heading.waitFor({ timeout: 15000 });
     release();
-    assert.equal(await page.title(), 'Administrator sign in | HEATSAFE');
+    assert.equal(await page.title(), "Administrator sign in | HEATSAFE · St. Mary's College of Tagum Inc.");
     assert.deepEqual(errors, []);
     await context.close();
     console.log('Login checks passed: responsive themes, validation/focus, password toggle, duplicate prevention, API errors, timeouts/retry and successful dashboard transition. All APIs mocked.');

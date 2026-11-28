@@ -12,7 +12,7 @@ export default function Live() {
   return (
     <div className="page active">
       <div className="page-head">
-        <div><h1>Live monitoring</h1><p>Real-time telemetry from configured monitoring sites in Tagum City</p></div>
+        <div><h1>Live monitoring</h1><p>Real-time telemetry from the school's configured monitoring stations</p></div>
         <div className="status-chip">{nodes.some(fresh) ? 'Telemetry connected' : 'Telemetry offline'}</div>
       </div>
       <div className="grid grid-3">

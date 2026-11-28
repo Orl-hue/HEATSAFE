@@ -5,6 +5,9 @@
 - Restored the original shield, rising sun and wave artwork as the HEATSAFE icon in the sidebar, sign-in, public header, loading screen and app icons. The HEATSAFE wordmark is displayed as separate text beside the icon, and the app icon background is transparent outside the shield.
 - Made the loading view a centered, animated logo lockup with a sunrise scan, rotating and pulsing gold orbit around the icon and wordmark, and radiating rings; reduced-motion preferences disable the effects.
 - Added subtle heat-index background tints across the public dashboard and administrator workspace. Only current readings set a heat band; stale, offline or missing readings keep the neutral background.
+- Added softly translucent, blurred glass surfaces to the main public and administrator cards so the adaptive backgrounds show through; alerts and data tables remain clear.
+- Reframed public, sign-in, monitoring and offline copy for St. Mary's College of Tagum Inc.; removed city- and CDRRMO-focused operational wording from the UI.
+- Centered the real OpenStreetMap heat map on the user-provided campus coordinates (7.4537528, 125.8174286) and added a distinct school reference marker.
 - Kept the requested Royal Blue, White and Gold interface palette. This is the original HEATSAFE logo artwork, not the school's official logo. Heat-risk and device-status colors remain semantic.
 - Verified the production build and mocked branding/public-dashboard browser checks across desktop and mobile layouts.
 

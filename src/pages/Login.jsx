@@ -16,7 +16,7 @@ export default function Login() {
   const usernameInput = useRef(null);
   const passwordInput = useRef(null);
 
-  useEffect(() => { document.title = 'Administrator sign in | HEATSAFE'; }, []);
+  useEffect(() => { document.title = "Administrator sign in | HEATSAFE · St. Mary's College of Tagum Inc."; }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -49,9 +49,9 @@ export default function Login() {
       </header>
       <main className="login-layout" aria-labelledby="login-heading">
         <section className="login-intro" aria-labelledby="login-intro-heading">
-          <p className="login-eyebrow"><i />THE HEATSAFE WORKSPACE</p>
-          <h2 id="login-intro-heading">A safer community.<br /><span>Starts with awareness.</span></h2>
-          <p className="login-intro-copy">Your workspace for monitoring local heat conditions, managing sensors, and keeping your community informed.</p>
+          <p className="login-eyebrow"><i />ST. MARY'S COLLEGE OF TAGUM INC.</p>
+          <h2 id="login-intro-heading">A safer school community.<br /><span>Starts with awareness.</span></h2>
+          <p className="login-intro-copy">Your workspace for monitoring school heat conditions, managing sensors, and keeping the school community informed.</p>
           <LoginHeatWave />
           <div className="login-features"><span><Icon name="live" />Live monitoring</span><span><Icon name="nodes" />Sensor management</span><span><Icon name="bell" />Heat alerts</span></div>
         </section>

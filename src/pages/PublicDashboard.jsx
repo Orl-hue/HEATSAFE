@@ -75,7 +75,7 @@ export default function PublicDashboard() {
   const data = usePublicMonitoring(demo, selected);
   const demoEpoch = Math.floor(data.now / 10000) * 10000;
   const simulated = useMemo(() => demo ? demoReadings(demoEpoch) : [], [demo, demoEpoch]);
-  const locations = demo ? [{ name: 'Campus monitoring station', status: 'current', ...simulated.at(-1), validUntil: new Date(data.now + 30000).toISOString() }] : data.locations;
+  const locations = demo ? [{ name: "St. Mary's campus station", status: 'current', ...simulated.at(-1), validUntil: new Date(data.now + 30000).toISOString() }] : data.locations;
   const location = locations[selected] || locations[0];
   const current = isCurrentReading(location, data.now, !demo && (data.error || !data.connected));
   const reading = key => current && Number.isFinite(location?.[key]) ? location[key] : null;
@@ -89,7 +89,7 @@ export default function PublicDashboard() {
   const age = location?.observedAt ? Math.max(0, Math.floor((data.now - Date.parse(location.observedAt)) / 1000)) : null;
   const updated = age === null || !Number.isFinite(age) ? 'No reading yet' : age < 60 ? `${age}s ago` : age < 3600 ? `${Math.floor(age / 60)}m ago` : `${Math.floor(age / 3600)}h ago`;
 
-  useEffect(() => { document.title = 'HEATSAFE · Environmental monitoring'; }, []);
+  useEffect(() => { document.title = "HEATSAFE · St. Mary's College of Tagum Inc."; }, []);
   useEffect(() => { if (selected && selected >= locations.length) setSelected(0); }, [locations.length, selected]);
   useEffect(() => {
     let frame;
@@ -193,10 +193,10 @@ export default function PublicDashboard() {
 
     <main id="public-content" className="hs-main" tabIndex={-1}>
       <section id="overview" className="hs-intro">
-        <motion.div initial={reduced ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }}><p className="hs-eyebrow"><span />CONNECTED ENVIRONMENT. INFORMED DECISIONS.</p><h1>A clearer view of <span>the heat.</span></h1><p className="hs-subtitle">Real-time insights. Safer surroundings. Stay one step ahead of the heat.</p></motion.div>
+        <motion.div initial={reduced ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }}><p className="hs-eyebrow"><span />ST. MARY'S COLLEGE OF TAGUM INC.</p><h1>A clearer view of <span>the heat.</span></h1><p className="hs-subtitle">Real-time heat insights for our school. Stay informed and help protect the school community.</p></motion.div>
         <div className="hs-date"><Icon name="clock" /><div>{pht(data.now, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}<span>{pht(data.now, { hour: '2-digit', minute: '2-digit', hour12: true })} <small>PHILIPPINE STANDARD TIME</small></span></div></div>
       </section>
-      <div className="hs-toolbar"><div className="hs-location"><Icon name="map" /><label className="hs-sr-only" htmlFor="hs-location">Monitoring location</label><select id="hs-location" value={selected < locations.length ? selected : 0} onChange={e => setSelected(Number(e.target.value))}>{locations.length ? locations.map((item, i) => <option value={i} key={`${item.name}-${i}`}>{item.name}</option>) : <option value={0}>No monitoring station available</option>}</select><span className="hs-location-tag">{demo ? 'SIMULATED' : 'TAGUM CITY'}</span></div><button className={`hs-demo-button ${demo ? 'active' : ''}`} onClick={toggleDemo} aria-pressed={demo}><Icon name="eye" />{demo ? 'Exit demo' : 'Explore demo'}<Icon name="arrowright" /></button></div>
+      <div className="hs-toolbar"><div className="hs-location"><Icon name="map" /><label className="hs-sr-only" htmlFor="hs-location">Monitoring location</label><select id="hs-location" value={selected < locations.length ? selected : 0} onChange={e => setSelected(Number(e.target.value))}>{locations.length ? locations.map((item, i) => <option value={i} key={`${item.name}-${i}`}>{item.name}</option>) : <option value={0}>No monitoring station available</option>}</select><span className="hs-location-tag">{demo ? 'SIMULATED' : 'SCHOOL CAMPUS'}</span></div><button className={`hs-demo-button ${demo ? 'active' : ''}`} onClick={toggleDemo} aria-pressed={demo}><Icon name="eye" />{demo ? 'Exit demo' : 'Explore demo'}<Icon name="arrowright" /></button></div>
       {demo && <div className="hs-notice hs-demo-notice" role="status"><Icon name="eye" /><span><strong>Demonstration mode</strong> · Simulated readings for exploring HEATSAFE. These are not live sensor observations.</span></div>}
       {!demo && (data.error || !data.connected) && <div className="hs-notice" role="alert"><Icon name="wifioff" /><span><strong>{!data.connected ? 'You’re offline.' : 'Connection interrupted.'}</strong> Current conditions are unavailable. We’ll reconnect automatically.</span><button onClick={data.refresh}>Retry <Icon name="refresh" /></button></div>}
 
@@ -236,9 +236,9 @@ export default function PublicDashboard() {
 
       <section className="hs-bottom-grid">
         <article className="hs-condition" style={{ '--risk-color': category.color }} aria-labelledby="hs-condition-title"><div className="hs-condition-icon"><Icon name={current ? 'sun' : 'wifi'} /></div><div><p className="hs-eyebrow">YOUR ENVIRONMENT, AT A GLANCE</p><h2 id="hs-condition-title">{current ? `${category.label}. Stay aware.` : 'Ready when your sensor is.'}</h2><p>{current ? category.desc : 'Your dashboard is ready. Current conditions will appear as soon as a monitoring station sends a fresh reading.'}</p><div className="hs-condition-note"><Icon name={current ? 'droplet' : 'live'} /><span>{current ? category.action : 'Explore demo mode to preview the complete experience.'}</span></div></div></article>
-        <article id="about" className="hs-card hs-about"><div className="hs-about-title"><span className="hs-icon-tile"><Icon name="nodes" /></span><h2>Small sensors. Meaningful insights.</h2></div><p>HEATSAFE brings local environmental conditions into focus, helping our community make more informed decisions.</p><div className="hs-architecture"><span>BME280</span><Icon name="arrowright" /><span>ESP32</span><Icon name="arrowright" /><span>Supabase</span><Icon name="arrowright" /><span>You</span></div><div className="hs-about-footer"><span><i />Built for a more aware community</span><a href="/admin">Manage system <Icon name="arrowright" /></a></div></article>
+        <article id="about" className="hs-card hs-about"><div className="hs-about-title"><span className="hs-icon-tile"><Icon name="nodes" /></span><h2>Small sensors. Meaningful insights.</h2></div><p>HEATSAFE brings campus environmental conditions into focus, helping the St. Mary's College community make more informed decisions.</p><div className="hs-architecture"><span>BME280</span><Icon name="arrowright" /><span>ESP32</span><Icon name="arrowright" /><span>Supabase</span><Icon name="arrowright" /><span>You</span></div><div className="hs-about-footer"><span><i />Built for a more aware school community</span><a href="/admin">Manage system <Icon name="arrowright" /></a></div></article>
       </section>
-      <footer className="hs-footer"><a href="#overview" onClick={event => navigate(event, 'overview')} className="hs-footer-brand" aria-label="HEATSAFE home"><BrandLogo compact decorative /><span className="hs-footer-brand-name">HEATSAFE</span><small>Feel informed. Stay safe.</small></a><p>Local sensor observations · For environmental awareness</p><span>Designed to keep you informed <span className="hs-footer-dot">●</span></span></footer>
+      <footer className="hs-footer"><a href="#overview" onClick={event => navigate(event, 'overview')} className="hs-footer-brand" aria-label="HEATSAFE home"><BrandLogo compact decorative /><span className="hs-footer-brand-name">HEATSAFE</span><small>Feel informed. Stay safe.</small></a><p>St. Mary's College of Tagum Inc. campus sensor observations</p><span>Designed to keep the school community informed <span className="hs-footer-dot">●</span></span></footer>
     </main>
     <nav className="hs-bottom-nav" aria-label="Quick navigation">{[['overview', 'dashboard', 'Dashboard'], ['status', 'wifi', 'Status'], ['history', 'chart', 'History'], ['about', 'nodes', 'About']].map(([id, icon, label]) => <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined} onClick={event => navigate(event, id)}><Icon name={icon} />{label}</a>)}</nav>
   </div>;

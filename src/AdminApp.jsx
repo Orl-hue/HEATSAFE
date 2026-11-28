@@ -82,7 +82,7 @@ function Shell() {
   const contentRef = useRef(null);
   const firstPage = useRef(true);
   useEffect(() => {
-    document.title = `${NAV.find(item => item.id === page)?.label || 'Dashboard'} | HEATSAFE`;
+    document.title = `${NAV.find(item => item.id === page)?.label || 'Dashboard'} | HEATSAFE · St. Mary's College of Tagum Inc.`;
     if (firstPage.current) firstPage.current = false;
     else { contentRef.current?.focus(); window.scrollTo({ top: 0 }); }
   }, [page]);
