@@ -12,10 +12,12 @@ export const useReducedMotionPreference = () => useSyncExternalStore(subscribe, 
 // Queued content remains visible even before the observer runs.
 const panels = [
   '.app .page-head', '.app .page .card', '.app .map-wrap', '.app .incident-card',
-  '.app .feedback', '.app .inline-notice', '.app .action-record',
+  '.app .metric-tile', '.app .ops-panel', '.app .report-card',
+  '.app .operational-strip', '.app .feedback', '.app .inline-notice', '.app .action-record',
   '.login-intro', '.login-card', '.login-error', '.login-session-notice',
   '.hs-toolbar', '.hs-date', '.hs-device-strip', '.hs-condition', '.hs-notice',
-  '.hs-card:not(.hs-metric):not(.hs-risk)',
+  '.hs-section-heading', '.hs-card:not(.hs-metric):not(.hs-risk)', '.hs-table-wrap',
+  '.hs-footer',
 ].join(', ');
 
 export function useSystemMotion() {

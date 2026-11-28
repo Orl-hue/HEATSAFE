@@ -1,9 +1,18 @@
-/* Shared motion: brief feedback, stable layouts and the existing warm accent. */
+/* Shared motion: restrained feedback across public, login, and workspace views. */
 :root {
   --motion-fast: 160ms;
   --motion-normal: 240ms;
   --motion-enter: 360ms;
   --motion-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+.app :is(button, a, select, input, textarea),
+.hs-public :is(button, a, select),
+.login-page :is(button, a, input) {
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease, box-shadow var(--motion-fast) ease,
+    transform var(--motion-fast) var(--motion-ease);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .app .content :is(.tb-btn, .hist-tab, .text-button, .recipient-remove-btn),
@@ -29,6 +38,12 @@
 .app .card, .hs-public .hs-card {
   transition: border-color var(--motion-normal) ease, box-shadow var(--motion-normal) ease,
     transform var(--motion-normal) var(--motion-ease);
+}
+.app .metric-tile, .app .status-tag, .app .feedback, .app .inline-notice,
+.hs-public .hs-section-heading, .hs-public .hs-device-strip, .hs-public .hs-table-wrap,
+.hs-public .hs-footer {
+  transition: border-color var(--motion-normal) ease, background-color var(--motion-normal) ease,
+    box-shadow var(--motion-normal) ease, transform var(--motion-normal) var(--motion-ease);
 }
 .toast { transition: opacity var(--motion-normal) ease, transform var(--motion-normal) var(--motion-ease); }
 
@@ -64,6 +79,16 @@
   .app .content :is(.tb-btn, .hist-tab, .recipient-remove-btn):active:not(:disabled),
   .login-page .login-btn:active:not(:disabled) { transform: scale(.97); }
   .app button.report-card:hover:not(:disabled) { transform: translateY(-3px); }
+  .app .metric-tile:hover, .app .ops-panel:hover, .app .incident-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 25%, var(--border));
+    box-shadow: 0 6px 20px var(--shadow-color);
+  }
+  .hs-public .hs-chart-card:hover, .hs-public .hs-table-wrap:hover {
+    border-color: color-mix(in srgb, var(--hs-accent) 32%, transparent);
+    box-shadow: 0 8px 24px #00000018;
+  }
+  .hs-public :is(button, a):hover:not(:disabled) { transform: translateY(-1px); }
+  .hs-public :is(button, a):active:not(:disabled) { transform: scale(.98); }
   .app .content :is(.tb-btn, .text-button):hover:not(:disabled) > svg,
   .login-page :is(.login-btn, .login-public-link a):hover:not(:disabled) > svg { transform: translateX(2px); }
   .login-page .login-back:hover > svg { transform: translateX(2px); }
