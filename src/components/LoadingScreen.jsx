@@ -4,7 +4,7 @@ import './LoadingScreen.css';
 
 const stages = {
   workspace: { title: 'Opening your workspace…', description: 'Preparing the administrator workspace.' },
-  session: { title: 'Signing you in…', description: 'Preparing your administrator workspace.' },
+  session: { title: 'Checking your session…', description: 'Please wait while we check your sign-in.' },
   dashboard: { title: 'Opening your dashboard…', description: 'Loading saved settings and monitoring data.' },
 };
 
@@ -29,9 +29,8 @@ export default function LoadingScreen({ checkingSession = false, stage = checkin
           <span className="loading-wordmark">HEATSAFE</span>
         </div>
       </div>
-      <h1 className="loading-title" id="loading-title">{title}</h1>
-      <p className="loading-description" id="loading-description">{slow ? hint : description}</p>
-      <div className="loading-progress" aria-hidden="true"><span /></div>
+      <h1 className="loading-sr-only" id="loading-title">{title}</h1>
+      <p className="loading-sr-only" id="loading-description">{description}</p>
     </main>
     {/* Keep live announcements outside the busy region so they can be read while loading. */}
     <div className="loading-announcement" role="status" aria-live="polite" aria-atomic="true">{title} {slow ? hint : description}</div>
