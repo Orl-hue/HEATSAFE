@@ -22,13 +22,15 @@ export default function LoadingScreen({ checkingSession = false, stage = checkin
 
   return <div className="loading-screen">
     <main className="loading-panel" aria-busy="true" aria-labelledby="loading-title" aria-describedby="loading-description">
-      <div className="brand-artwork"><BrandLogo /></div>
-      <p className="loading-eyebrow">Administrator workspace</p>
-      <div className="loading-spinner" aria-hidden="true" />
-      <h1 id="loading-title">{title}</h1>
-      <p id="loading-description">{description}</p>
-      <p className="loading-hint">{hint}</p>
-      <p className="loading-note">Heat monitoring &amp; early warning</p>
+      <div className="loading-lockup">
+        <span className="loading-orbit" aria-hidden="true" />
+        <div className="loading-brand" aria-hidden="true">
+          <span className="loading-mark"><BrandLogo compact decorative /></span>
+          <span className="loading-wordmark">HEATSAFE</span>
+        </div>
+      </div>
+      <h1 className="loading-sr-only" id="loading-title">{title}</h1>
+      <p className="loading-sr-only" id="loading-description">{description}</p>
     </main>
     {/* Keep live announcements outside the busy region so they can be read while loading. */}
     <div className="loading-announcement" role="status" aria-live="polite" aria-atomic="true">{title} {slow ? hint : description}</div>

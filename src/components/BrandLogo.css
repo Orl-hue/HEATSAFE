@@ -1,9 +1,4 @@
-.brand-logo { display: block; width: 100%; max-width: 100%; height: auto; flex-shrink: 0; color: #0033A0; background: transparent; }
-.brand-logo-full tspan { fill: #8A6500; }
-.workspace-wordmark { color: var(--accent); }
-.workspace-wordmark > span { color: #8A6500; }
-[data-theme="dark"] .workspace-wordmark > span,
-[data-theme="dark"] .loading-panel .brand-logo-full tspan { fill: #F4C542; color: #F4C542; }
+.brand-logo { display: block; width: 100%; max-width: 100%; height: auto; object-fit: contain; flex-shrink: 0; background: transparent; }
 .app .sidebar { min-width: 0; }
 .sidebar .brand { display: block; padding: 0; margin-bottom: 20px; }
 .brand-artwork { display: block; min-width: 0; width: 100%; overflow: hidden; padding: 10px 8px; border-radius: 10px; background: transparent; }
@@ -16,7 +11,7 @@
 .login-brand-sub { text-align: center; }
 @media (max-width: 720px) {
   .app .sidebar .brand { padding: 0; margin-bottom: 10px; width: min(220px, 100%); }
-  .sidebar.collapsed .brand-logo-full { display: block; }
-  .sidebar.collapsed .brand-logo-compact { display: none; }
+  .sidebar.collapsed .brand-logo-full { display: none; }
+  .sidebar.collapsed .brand-logo-compact { display: block; }
   .sidebar.collapsed .brand-artwork { padding: 10px 8px; }
 }

@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import BrandLogo from '../components/BrandLogo.jsx';
 import { Icon } from '../lib/icons.jsx';
 import { heatCategory } from '../lib/helpers.js';
+import { heatSceneBand } from '../../shared/heatRisk.mjs';
 import { demoReadings, isCurrentReading, PERIODS, windowReadings, historyCoverage } from '../lib/publicMonitoring.mjs';
 import { usePublicMonitoring } from '../hooks/usePublicMonitoring.js';
 import './PublicDashboard.css';
@@ -79,6 +80,7 @@ export default function PublicDashboard() {
   const current = isCurrentReading(location, data.now, !demo && (data.error || !data.connected));
   const reading = key => current && Number.isFinite(location?.[key]) ? location[key] : null;
   const category = heatCategory(reading('heatIndex'));
+  const heatBand = heatSceneBand(reading('heatIndex'), current);
   const availableHistory = demo ? simulated : data.history;
   const rows = useMemo(() => windowReadings(availableHistory, period, demoEpoch + 9999), [availableHistory, period, demoEpoch]);
   const coverage = historyCoverage(availableHistory, period, data.now);
@@ -180,11 +182,11 @@ export default function PublicDashboard() {
   const heatValues = rows.map(row => row.heatIndex).filter(Number.isFinite);
   const summary = fn => heatValues.length ? `${fn(heatValues).toFixed(1)}°` : '—';
 
-  return <div className="hs-public">
+  return <div className="hs-public" data-heat-band={heatBand}>
     <a className="skip-link" href="#public-content">Skip to main content</a>
     <div className="hs-ambience" aria-hidden="true"><div className="hs-thermal-rings" /></div>
     <header className="hs-header"><div className="hs-header-inner">
-      <a className="hs-brand" href="#overview" onClick={event => navigate(event, 'overview')} aria-label="HEATSAFE home"><BrandLogo compact decorative /><span>HEAT<span>SAFE</span><small>ENVIRONMENTAL INTELLIGENCE</small></span></a>
+      <a className="hs-brand" href="#overview" onClick={event => navigate(event, 'overview')} aria-label="HEATSAFE home"><BrandLogo compact decorative /><span className="hs-brand-name">HEATSAFE</span></a>
       <nav className="hs-desktop-nav" aria-label="Primary navigation">{navItems.map(([id, , label]) => <a key={id} href={`#${id}`} onClick={event => navigate(event, id)} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined}>{label}</a>)}</nav>
       <div className="hs-header-actions"><span className={`hs-status hs-${statusTone}`} role="status"><i />{status}</span><a className="hs-admin" href="/admin" aria-label="Administrator sign in"><Icon name="user" /></a><button className="hs-menu-toggle" id="hs-menu-toggle" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="hs-mobile-menu" onClick={() => setMenu(!menu)}><span className="hs-menu-icon" aria-hidden="true"><i /><i /><i /></span></button></div>
     </div>{menu && <nav id="hs-mobile-menu" className="hs-mobile-menu" aria-label="Mobile navigation">{navItems.map(([id, icon, label]) => <a key={id} href={`#${id}`} onClick={event => navigate(event, id)} aria-current={active === id ? 'location' : undefined}><Icon name={icon} />{label}</a>)}<a href="/admin"><Icon name="user" />Administrator sign in</a></nav>}</header>
@@ -236,7 +238,7 @@ export default function PublicDashboard() {
         <article className="hs-condition" style={{ '--risk-color': category.color }} aria-labelledby="hs-condition-title"><div className="hs-condition-icon"><Icon name={current ? 'sun' : 'wifi'} /></div><div><p className="hs-eyebrow">YOUR ENVIRONMENT, AT A GLANCE</p><h2 id="hs-condition-title">{current ? `${category.label}. Stay aware.` : 'Ready when your sensor is.'}</h2><p>{current ? category.desc : 'Your dashboard is ready. Current conditions will appear as soon as a monitoring station sends a fresh reading.'}</p><div className="hs-condition-note"><Icon name={current ? 'droplet' : 'live'} /><span>{current ? category.action : 'Explore demo mode to preview the complete experience.'}</span></div></div></article>
         <article id="about" className="hs-card hs-about"><div className="hs-about-title"><span className="hs-icon-tile"><Icon name="nodes" /></span><h2>Small sensors. Meaningful insights.</h2></div><p>HEATSAFE brings local environmental conditions into focus, helping our community make more informed decisions.</p><div className="hs-architecture"><span>BME280</span><Icon name="arrowright" /><span>ESP32</span><Icon name="arrowright" /><span>Supabase</span><Icon name="arrowright" /><span>You</span></div><div className="hs-about-footer"><span><i />Built for a more aware community</span><a href="/admin">Manage system <Icon name="arrowright" /></a></div></article>
       </section>
-      <footer className="hs-footer"><a href="#overview" onClick={event => navigate(event, 'overview')} className="hs-footer-brand">HEAT<span>SAFE</span><small>Feel informed. Stay safe.</small></a><p>Local sensor observations · For environmental awareness</p><span>Designed to keep you informed <span className="hs-footer-dot">●</span></span></footer>
+      <footer className="hs-footer"><a href="#overview" onClick={event => navigate(event, 'overview')} className="hs-footer-brand" aria-label="HEATSAFE home"><BrandLogo compact decorative /><span className="hs-footer-brand-name">HEATSAFE</span><small>Feel informed. Stay safe.</small></a><p>Local sensor observations · For environmental awareness</p><span>Designed to keep you informed <span className="hs-footer-dot">●</span></span></footer>
     </main>
     <nav className="hs-bottom-nav" aria-label="Quick navigation">{[['overview', 'dashboard', 'Dashboard'], ['status', 'wifi', 'Status'], ['history', 'chart', 'History'], ['about', 'nodes', 'About']].map(([id, icon, label]) => <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined} onClick={event => navigate(event, id)}><Icon name={icon} />{label}</a>)}</nav>
   </div>;

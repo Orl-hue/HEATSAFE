@@ -41,7 +41,13 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     await heading.waitFor();
     const user = page.getByLabel('Username', { exact: true });
     const password = page.getByLabel('Password', { exact: true });
-    const submit = page.getByRole('button', { name: 'Sign in', exact: true });
+    const submit = page.getByRole('button', { name: 'Sign In', exact: true });
+    const publicDashboard = page.getByRole('link', { name: 'View public dashboard', exact: true });
+    assert.equal(await heading.evaluate(el => getComputedStyle(el).textAlign), 'center');
+    assert.equal(await submit.evaluate(el => getComputedStyle(el).justifyContent), 'center');
+    assert.equal(await submit.locator('svg').count(), 0);
+    assert.equal(await publicDashboard.evaluate(el => getComputedStyle(el).textAlign), 'center');
+    assert.equal(await publicDashboard.locator('svg').count(), 0);
     for (const field of [user, password]) {
       await field.focus();
       assert.equal(await field.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
@@ -55,10 +61,23 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     assert.equal(attempts, 0);
     assert.equal(await password.evaluate(el => el === document.activeElement), true);
     await password.fill(' mock-only-password ');
-    await page.getByRole('button', { name: 'Show password' }).click();
+    const showPassword = page.getByRole('button', { name: 'Show password' });
+    const eyeIcons = page.locator('.login-password-icon');
+    assert.equal(await eyeIcons.count(), 2);
+    const iconCenters = await Promise.all([0, 1].map(async index => {
+      const bounds = await eyeIcons.nth(index).boundingBox();
+      return bounds.x + bounds.width / 2;
+    }));
+    assert.ok(Math.abs(iconCenters[0] - iconCenters[1]) < 0.1);
+    await showPassword.click();
     assert.equal(await password.getAttribute('type'), 'text');
     assert.equal(await page.getByRole('button', { name: 'Hide password' }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await eyeIcons.nth(0).evaluate(el => el.classList.contains('is-active')), false);
+    assert.equal(await eyeIcons.nth(1).evaluate(el => el.classList.contains('is-active')), true);
+    assert.match(await eyeIcons.nth(1).evaluate(el => getComputedStyle(el).transitionProperty), /opacity/);
     await page.getByRole('button', { name: 'Hide password' }).click();
+    assert.equal(await eyeIcons.nth(0).evaluate(el => el.classList.contains('is-active')), true);
+    assert.equal(await eyeIcons.nth(1).evaluate(el => el.classList.contains('is-active')), false);
     for (const theme of ['light', 'dark']) {
       await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
       for (const [width, height] of [[1440, 950], [768, 1024], [390, 844], [320, 568], [740, 360]]) {
@@ -66,6 +85,15 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.ok(await page.locator('.login-card').evaluate(el => el.getBoundingClientRect().top + scrollY >= 0));
         assert.ok(await password.evaluate(el => parseFloat(getComputedStyle(el).paddingRight) >= 50));
+        const cardBounds = await page.locator('.login-card').boundingBox();
+        for (const element of [heading, submit]) {
+          const bounds = await element.boundingBox();
+          assert.ok(Math.abs(bounds.x + bounds.width / 2 - cardBounds.x - cardBounds.width / 2) < 1, `${await element.innerText()} stays centered at ${width}px`);
+        }
+        if (await publicDashboard.isVisible()) {
+          const bounds = await publicDashboard.boundingBox();
+          assert.ok(Math.abs(bounds.x + bounds.width / 2 - cardBounds.x - cardBounds.width / 2) < 1, `public dashboard link stays centered at ${width}px`);
+        }
         assert.ok((await page.getByRole('button', { name: 'Show password' }).boundingBox()).height >= 44);
         await submit.scrollIntoViewIfNeeded();
         assert.equal(await submit.isVisible(), true);
@@ -90,6 +118,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
         assert.equal(await user.getAttribute('readonly'), '');
         await page.emulateMedia({ reducedMotion: 'reduce' });
         assert.equal(await page.locator('.login-spinner').evaluate(el => getComputedStyle(el).animationName), 'none');
+        assert.equal(await page.locator('.login-password-icon').first().evaluate(el => getComputedStyle(el).transitionDuration), '0s');
       }
       await page.getByRole('alert').filter({ hasText: message }).waitFor({ timeout: 15000 });
       assert.equal(attempts, before + 1);

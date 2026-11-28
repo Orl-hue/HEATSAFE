@@ -24,7 +24,7 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
       <button type="button" className="brand" aria-label="HEATSAFE dashboard" onClick={() => onNavigate('dashboard')}>
         <span className="workspace-brand">
           <BrandLogo compact decorative />
-          <span className="workspace-wordmark">HEAT<span>SAFE</span><small>ENVIRONMENTAL INTELLIGENCE</small></span>
+          <span className="workspace-wordmark">HEATSAFE</span>
         </span>
       </button>
       <nav id="primary-navigation" className={`navgroup${allPagesOpen ? ' all-pages-open' : ''}`} aria-label="Primary navigation"

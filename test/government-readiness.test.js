@@ -31,6 +31,17 @@ test('default displayed categories distinguish PAGASA bands and missing readings
   assert.equal(getNodeSeverity({ status: 'offline', hi: 52 }).label, 'Offline');
 });
 
+test('heat backgrounds follow current heat bands and stay neutral for stale or missing readings', async () => {
+  const { heatSceneBand } = await import('../shared/heatRisk.mjs');
+  assert.equal(heatSceneBand(26, true), 'below-caution');
+  assert.equal(heatSceneBand(27, true), 'caution');
+  assert.equal(heatSceneBand(33, true), 'extreme-caution');
+  assert.equal(heatSceneBand(42, true), 'danger');
+  assert.equal(heatSceneBand(52, true), 'extreme-danger');
+  assert.equal(heatSceneBand(45, false), 'unavailable');
+  assert.equal(heatSceneBand(null, true), 'unavailable');
+});
+
 test('exported reports retain observation time, stale status, provenance, and resist CSV formula injection', async () => {
   const { buildReportRows, reportCsv, escapeCsvCell } = await import('../src/lib/reporting.mjs');
   const nodes = [{ id: 'TAGUM-01', name: '=1+1', status: 'offline', lastSeen: '2026-09-01T01:00:00Z', temp: 31, hum: 65, hi: 37, batt: 80, cat: 'offline' }];

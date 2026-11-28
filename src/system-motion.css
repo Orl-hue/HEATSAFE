@@ -64,7 +64,7 @@
     animation: system-panel-fade var(--motion-normal) ease;
   }
   .app .content :is(.tb-btn, .hist-tab, .text-button, .recipient-remove-btn):active:not(:disabled),
-  .login-page :is(.login-btn, .login-password-toggle):active:not(:disabled),
+  .login-page .login-btn:active:not(:disabled),
   .hs-public button:active:not(:disabled), .app button.report-card:active:not(:disabled) {
     transform: scale(.97);
   }

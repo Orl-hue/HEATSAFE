@@ -27,6 +27,8 @@ import './mobile.css';
 import './workspace-theme.css';
 import './navigation.css';
 import { NavigationGuardProvider, useNavigationGuard } from './hooks/useNavigationGuard.jsx';
+import { heatSceneBand } from '../shared/heatRisk.mjs';
+import { isFreshNode, latestObservation } from './lib/operationsUi.mjs';
 
 const readPage = () => {
   const id = window.location.pathname.split('/')[2] || 'dashboard';
@@ -61,7 +63,9 @@ function PageSwitch({ page, params }) {
 }
 
 function Shell() {
-  const { startupError } = useHeatsafe();
+  const { startupError, live, connection, nodes, settings } = useHeatsafe();
+  const sourceFresh = connection.status === 'online' && isFreshNode(latestObservation(nodes), settings);
+  const heatBand = heatSceneBand(live.heatIndex, sourceFresh);
   const [page, setPage] = useState(readPage);
   const { allowLeave } = useNavigationGuard();
   const historyPosition = useRef(0);
@@ -133,7 +137,7 @@ function Shell() {
   }, [allPagesOpen]);
 
   return (
-    <div className="app">
+    <div className="app" data-heat-band={heatBand}>
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <Sidebar currentPage={page} onNavigate={navigate} collapsed={collapsed} onToggleCollapse={() => setCollapsed(c => !c)} allPagesOpen={allPagesOpen} onCloseAllPages={closeAllPages} />
       <div className="main">

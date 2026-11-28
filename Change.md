@@ -2,8 +2,10 @@
 
 ## School-color UI branding — 28 November 2026
 
-- Replaced the opaque embedded logo in the UI with a transparent HEATSAFE shield mark and matching wordmark, using the requested Royal Blue, White and Gold palette. This is a HEATSAFE brand adaptation, not the school's official logo.
-- Applied coordinated light/dark workspace colors, public and sign-in accents, charts, offline controls, browser theme color and regenerated PWA icons. Heat-risk and device-status colors remain semantic.
+- Restored the original shield, rising sun and wave artwork as the HEATSAFE icon in the sidebar, sign-in, public header, loading screen and app icons. The HEATSAFE wordmark is displayed as separate text beside the icon, and the app icon background is transparent outside the shield.
+- Made the loading view a centered, animated logo lockup with a sunrise scan, rotating and pulsing gold orbit around the icon and wordmark, and radiating rings; reduced-motion preferences disable the effects.
+- Added subtle heat-index background tints across the public dashboard and administrator workspace. Only current readings set a heat band; stale, offline or missing readings keep the neutral background.
+- Kept the requested Royal Blue, White and Gold interface palette. This is the original HEATSAFE logo artwork, not the school's official logo. Heat-risk and device-status colors remain semantic.
 - Verified the production build and mocked branding/public-dashboard browser checks across desktop and mobile layouts.
 
 ## Supabase/PostgreSQL stage 1 — 22 September 2026

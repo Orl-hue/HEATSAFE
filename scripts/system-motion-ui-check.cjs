@@ -139,7 +139,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5179';
       await page.setViewportSize({ width, height: 844 });
       await noOverflow();
     }
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
     await page.locator('.login-error').waitFor();
     await settled('.login-error');
     assert.deepEqual(errors, []);

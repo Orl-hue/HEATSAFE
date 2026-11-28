@@ -1,6 +1,6 @@
 # HEATSAFE logo text-color variant v2
 
-Created using built-in image generation. Source: heatsafe-logo-concept-v1.png. Output: heatsafe-logo-concept-v2.png. Opaque navy-background PNG; original retained. This is an archived logo concept; the active UI now uses a transparent HEATSAFE vector mark in the requested Royal Blue, White and Gold palette. The older raster remains available as a source asset but is no longer embedded by BrandLogo.
+Created using built-in image generation. Source: heatsafe-logo-concept-v1.png. Output: heatsafe-logo-concept-v2.png. Opaque navy-background PNG; original retained. This is an archived horizontal logo concept. The active UI displays the shield, rising sun and wave mark cropped from the original HEATSAFE logo asset, with the HEATSAFE wordmark as separate text beside it.
 
 ## Final prompt
 

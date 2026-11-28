@@ -22,6 +22,12 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
       if (url.pathname === '/api/state') {
         if (mode === 'error') return route.fulfill({ status: 503, json: {} });
         const state = createInitialState();
+        if (mode === 'heat-danger' || mode === 'heat-stale') {
+          const lastSeen = new Date(Date.now() - (mode === 'heat-stale' ? 3600000 : 5000)).toISOString();
+          state.connection = { ...state.connection, status: 'online' };
+          state.live = { ...state.live, heatIndex: mode === 'heat-danger' ? 43 : 55 };
+          state.nodes = [{ id: 'HS-UI', name: 'Fixture sensor', status: 'online', lastSeen }];
+        }
         if (mode === 'history') {
           state.history.sampledAt = [new Date(Date.now() - 120000).toISOString(), new Date(Date.now() - 60000).toISOString()];
           state.history.heatIndex = [45, 47]; state.history.temperature = [30, 32]; state.history.humidity = [80, 90];
@@ -37,6 +43,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
       await page.getByRole('navigation', { name: 'Primary navigation', exact: true }).getByRole('button', { name, exact: true }).click();
     };
     await page.goto(`${base}/admin`);
+    await page.locator('.app[data-heat-band="unavailable"]').waitFor();
     await navigate('Historical analytics');
     await page.getByRole('heading', { name: 'Historical analytics', exact: true }).waitFor();
     await page.getByText('Waiting for the first sensor reading', { exact: true }).waitFor();
@@ -56,14 +63,27 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
       }
     }
     await page.setViewportSize({ width: 1440, height: 900 });
+    assert.equal(await page.locator('.workspace-wordmark').innerText(), 'HEATSAFE');
+    assert.equal(await page.locator('.workspace-wordmark').isVisible(), true);
+    assert.equal(await page.locator('.workspace-brand .brand-logo-compact').isVisible(), true);
     await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
     assert.equal(await page.locator('.workspace-wordmark').isVisible(), false);
+    assert.equal(await page.locator('.workspace-brand .brand-logo-compact').isVisible(), true);
     await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
     assert.equal(await page.locator('.workspace-wordmark').isVisible(), true);
+    assert.equal(await page.locator('.workspace-brand .brand-logo-compact').isVisible(), true);
+    mode = 'heat-danger';
+    await page.reload();
+    await page.locator('.app[data-heat-band="danger"]').waitFor();
+    assert.equal(await page.locator('.app').evaluate(el => getComputedStyle(el).getPropertyValue('--heat-scene-glow').trim()), '#EF44441c');
+    mode = 'heat-stale';
+    await page.reload();
+    await page.locator('.app[data-heat-band="unavailable"]').waitFor();
+    assert.equal(await page.locator('.app').evaluate(el => getComputedStyle(el).getPropertyValue('--heat-scene-glow').trim()), 'transparent');
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Log out?', exact: true });
     await dialog.waitFor();
-    assert.equal(await dialog.getByRole('button', { name: 'Log out', exact: true }).evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 153, 93)');
+    assert.equal(await dialog.getByRole('button', { name: 'Log out', exact: true }).evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 51, 160)');
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.emulateMedia({ media: 'print' });
     assert.equal(await page.locator('.app').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
