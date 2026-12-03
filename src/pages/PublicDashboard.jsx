@@ -116,6 +116,12 @@ export default function PublicDashboard() {
         return;
       }
       navigationTarget.current = null;
+      // At the top of the page, the dashboard overview is always the active section.
+      // This also avoids the end-of-document fallback winning on short viewports.
+      if (window.scrollY <= 2) {
+        setActive('overview');
+        return;
+      }
       // Select the last section above the reading line, including Station status.
       // Looking at every section avoids competing updates from overlapping regions.
       const line = (document.querySelector('.hs-header')?.getBoundingClientRect().bottom || 0) + 40;
