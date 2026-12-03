@@ -43,5 +43,5 @@ export function usePublicWeather() {
     };
   }, []);
 
-  return { current, loading, error };
+  return { current, loading };
 }
