@@ -19,18 +19,3 @@ export function historyCoverage(readings, period, now) {
   return { status: first > now - PERIODS[period] + 60000 || last < now - 60000 ? 'partial' : 'available',
     count: rows.length, from: rows[0].observedAt, to: rows.at(-1).observedAt };
 }
-
-export function demoReadings(now) {
-  const drift = Math.sin(now / 120000) * .25;
-  const rows = Array.from({ length: 673 }, (_, i) => {
-    const offset = 672 - i;
-    const wave = Math.sin(offset * .13) * 1.5 + Math.sin(offset * .67) * .3 + drift;
-    return { observedAt: new Date(now - offset * 15 * 60000).toISOString(), temperature: +(32.6 + wave * .65).toFixed(1), humidity: +(71 - wave * 2).toFixed(1), heatIndex: +(39.4 + wave).toFixed(1) };
-  });
-  const recent = Array.from({ length: 14 }, (_, i) => {
-    const fraction = (i + 1) / 15;
-    const from = rows.at(-2), to = rows.at(-1);
-    return { observedAt: new Date(now - (14 - i) * 60000).toISOString(), ...Object.fromEntries(['temperature', 'humidity', 'heatIndex'].map(key => [key, +(from[key] + (to[key] - from[key]) * fraction).toFixed(1)])) };
-  });
-  return [...rows.slice(0, -1), ...recent, rows.at(-1)];
-}

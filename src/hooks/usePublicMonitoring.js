@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_SAMPLING_INTERVAL_SECONDS } from '../../shared/initialState.mjs';
 
-export function usePublicMonitoring(demo, selected) {
+export function usePublicMonitoring(selected) {
   const [locations, setLocations] = useState([]);
   const [history, setHistory] = useState([]);
   const [historyError, setHistoryError] = useState(false);
@@ -20,7 +20,6 @@ export function usePublicMonitoring(demo, selected) {
     return () => { clearInterval(clock); window.removeEventListener('online', online); window.removeEventListener('offline', offline); };
   }, []);
   useEffect(() => {
-    if (demo) return;
     let disposed = false, timer, controller;
     let refreshIntervalSeconds = DEFAULT_SAMPLING_INTERVAL_SECONDS;
     setLoading(true);
@@ -57,6 +56,6 @@ export function usePublicMonitoring(demo, selected) {
     refresh();
     document.addEventListener('visibilitychange', visibility);
     return () => { disposed = true; clearTimeout(timer); controller?.abort(); document.removeEventListener('visibilitychange', visibility); };
-  }, [demo, selected, attempt]);
+  }, [selected, attempt]);
   return { locations, history, historyError, loading, error, connected, now, samplingIntervalSeconds, refresh: () => setAttempt(n => n + 1) };
 }

@@ -5,7 +5,7 @@ import LoadingScreen from '../components/LoadingScreen.jsx';
 import { Icon } from '../lib/icons.jsx';
 import { heatCategory } from '../lib/helpers.js';
 import { heatSceneBand } from '../../shared/heatRisk.mjs';
-import { demoReadings, isCurrentReading, PERIODS, windowReadings, historyCoverage } from '../lib/publicMonitoring.mjs';
+import { isCurrentReading, PERIODS, windowReadings, historyCoverage } from '../lib/publicMonitoring.mjs';
 import { usePublicMonitoring } from '../hooks/usePublicMonitoring.js';
 import './PublicDashboard.css';
 
@@ -64,8 +64,7 @@ function MetricCard({ title, icon, value, unit, metric, rows, color, index, feat
 }
 
 export default function PublicDashboard() {
-  const [demo, setDemo] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
-  const [publicReady, setPublicReady] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
+  const [publicReady, setPublicReady] = useState(false);
   const [selected, setSelected] = useState(0);
   const [period, setPeriod] = useState('Live');
   const [active, setActive] = useState('overview');
@@ -74,23 +73,20 @@ export default function PublicDashboard() {
   const navigationTarget = useRef(null);
   const navigationFrame = useRef(null);
   const reduced = useReducedMotion();
-  const data = usePublicMonitoring(demo, selected);
+  const data = usePublicMonitoring(selected);
   useEffect(() => {
-    if (demo || !data.loading) setPublicReady(true);
-  }, [demo, data.loading]);
-  const demoEpoch = Math.floor(data.now / 10000) * 10000;
-  const simulated = useMemo(() => demo ? demoReadings(demoEpoch) : [], [demo, demoEpoch]);
-  const locations = demo ? [{ name: "St. Mary's College of Tagum", status: 'current', ...simulated.at(-1), validUntil: new Date(data.now + 30000).toISOString() }] : data.locations;
+    if (!data.loading) setPublicReady(true);
+  }, [data.loading]);
+  const locations = data.locations;
   const location = locations[selected] || locations[0];
-  const current = isCurrentReading(location, data.now, !demo && (data.error || !data.connected));
+  const current = isCurrentReading(location, data.now, data.error || !data.connected);
   const reading = key => current && Number.isFinite(location?.[key]) ? location[key] : null;
   const category = heatCategory(reading('heatIndex'));
   const heatBand = heatSceneBand(reading('heatIndex'), current);
-  const availableHistory = demo ? simulated : data.history;
-  const rows = useMemo(() => windowReadings(availableHistory, period, demoEpoch + 9999), [availableHistory, period, demoEpoch]);
-  const coverage = historyCoverage(availableHistory, period, data.now);
-  const status = demo ? 'Demo mode' : !data.connected ? 'Offline' : data.loading ? 'Connecting' : data.error ? 'Reconnecting' : current ? 'Live' : 'Sensor unavailable';
-  const statusTone = demo ? 'demo' : !data.connected ? 'offline' : current ? 'online' : data.loading || data.error ? 'waiting' : 'unavailable';
+  const rows = useMemo(() => windowReadings(data.history, period, data.now), [data.history, period, data.now]);
+  const coverage = historyCoverage(data.history, period, data.now);
+  const status = !data.connected ? 'Offline' : data.loading ? 'Connecting' : data.error ? 'Reconnecting' : current ? 'Live' : 'Sensor unavailable';
+  const statusTone = !data.connected ? 'offline' : current ? 'online' : data.loading || data.error ? 'waiting' : 'unavailable';
   const age = location?.observedAt ? Math.max(0, Math.floor((data.now - Date.parse(location.observedAt)) / 1000)) : null;
   const updated = age === null || !Number.isFinite(age) ? 'No reading yet' : age < 60 ? `${age}s ago` : age < 3600 ? `${Math.floor(age / 60)}m ago` : `${Math.floor(age / 3600)}h ago`;
 
@@ -184,12 +180,6 @@ export default function PublicDashboard() {
       window.scrollTo({ top, behavior: 'instant' });
     });
   }
-  function toggleDemo() {
-    setDemo(value => !value); setSelected(0);
-    const url = new URL(window.location.href);
-    if (!demo) url.searchParams.set('demo', '1'); else url.searchParams.delete('demo');
-    window.history.replaceState(null, '', url);
-  }
   const heatValues = rows.map(row => row.heatIndex).filter(Number.isFinite);
   const summary = fn => heatValues.length ? `${fn(heatValues).toFixed(1)}°` : '—';
 
@@ -209,13 +199,12 @@ export default function PublicDashboard() {
         <motion.div initial={reduced ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }}><p className="hs-eyebrow"><span />ST. MARY'S COLLEGE OF TAGUM INC.</p><h1>A clearer view of <span>the heat.</span></h1><p className="hs-subtitle">Real-time heat insights for our school. Stay informed and help protect the school community.</p></motion.div>
         <div className="hs-date"><Icon name="clock" /><div>{pht(data.now, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}<span>{pht(data.now, { hour: '2-digit', minute: '2-digit', hour12: true })} <small>PHILIPPINE STANDARD TIME</small></span></div></div>
       </section>
-      <div className="hs-toolbar"><div className="hs-location"><Icon name="map" /><label className="hs-sr-only" htmlFor="hs-location">Monitoring location</label><select id="hs-location" value={selected < locations.length ? selected : 0} onChange={e => setSelected(Number(e.target.value))}>{locations.length ? locations.map((item, i) => <option value={i} key={`${item.name}-${i}`}>{item.name}</option>) : <option value={0}>No monitoring station available</option>}</select><span className="hs-location-tag">{demo ? 'SIMULATED' : 'SCHOOL CAMPUS'}</span></div><button className={`hs-demo-button ${demo ? 'active' : ''}`} onClick={toggleDemo} aria-pressed={demo}><Icon name="eye" />{demo ? 'Exit demo' : 'Explore demo'}<Icon name="arrowright" /></button></div>
-      {demo && <div className="hs-notice hs-demo-notice" role="status"><Icon name="eye" /><span><strong>Demonstration mode</strong> · Simulated readings for exploring HEATSAFE. These are not live sensor observations.</span></div>}
-      {!demo && (data.error || !data.connected) && <div className="hs-notice" role="alert"><Icon name="wifioff" /><span><strong>{!data.connected ? 'You’re offline.' : 'Connection interrupted.'}</strong> Current conditions are unavailable. We’ll reconnect automatically.</span><button onClick={data.refresh}>Retry <Icon name="refresh" /></button></div>}
+      <div className="hs-toolbar"><div className="hs-location"><Icon name="map" /><label className="hs-sr-only" htmlFor="hs-location">Monitoring location</label><select id="hs-location" value={selected < locations.length ? selected : 0} onChange={e => setSelected(Number(e.target.value))}>{locations.length ? locations.map((item, i) => <option value={i} key={`${item.name}-${i}`}>{item.name}</option>) : <option value={0}>No monitoring station available</option>}</select><span className="hs-location-tag">SCHOOL CAMPUS</span></div></div>
+      {(data.error || !data.connected) && <div className="hs-notice" role="alert"><Icon name="wifioff" /><span><strong>{!data.connected ? 'You’re offline.' : 'Connection interrupted.'}</strong> Current conditions are unavailable. We’ll reconnect automatically.</span><button onClick={data.refresh}>Retry <Icon name="refresh" /></button></div>}
 
-      {current && reading('heatIndex') >= 42 && <div className="hs-notice hs-heat-alert" role="alert"><Icon name="alert" /><span><strong>{demo ? 'Simulated alert · ' : ''}High heat index: {reading('heatIndex').toFixed(1)}°C — {category.label}.</strong> {category.action}</span></div>}
+      {current && reading('heatIndex') >= 42 && <div className="hs-notice hs-heat-alert" role="alert"><Icon name="alert" /><span><strong>High heat index: {reading('heatIndex').toFixed(1)}°C — {category.label}.</strong> {category.action}</span></div>}
       <section id="monitoring" aria-labelledby="hs-current-title">
-        <div className="hs-section-heading"><h2 id="hs-current-title">Current conditions <span className="hs-section-label">{demo ? 'DEMO' : 'LIVE OVERVIEW'}</span></h2><span className="hs-updated"><Icon name="refresh" />{data.loading && !demo ? 'Connecting to monitoring station…' : `Updated ${updated.toLowerCase()}`}</span></div>
+        <div className="hs-section-heading"><h2 id="hs-current-title">Current conditions <span className="hs-section-label">LIVE OVERVIEW</span></h2><span className="hs-updated"><Icon name="refresh" />{data.loading ? 'Connecting to monitoring station…' : `Updated ${updated.toLowerCase()}`}</span></div>
         <div className="hs-metrics">
           <MetricCard title="Air temperature" icon="thermo" metric="temperature" value={reading('temperature')} unit="°C" rows={rows} color="#4D7FE7" index={0} current={current} />
           <MetricCard title="Humidity" icon="droplet" metric="humidity" value={reading('humidity')} unit="%" rows={rows} color="#53cced" index={1} current={current} />
@@ -226,29 +215,29 @@ export default function PublicDashboard() {
       <section id="status" className="hs-station-status" aria-labelledby="hs-status-title">
         <div className="hs-section-heading"><h2 id="hs-status-title">Station status <span className="hs-section-label">CONNECTIVITY &amp; FRESHNESS</span></h2></div>
         <div className="hs-device-strip">
-          <div><span className="hs-strip-icon"><Icon name="nodes" /></span><span>Monitoring station<strong>{demo ? 'Simulated ESP32' : current ? 'Reporting' : 'Awaiting sensor'}</strong></span><span className={`hs-mini-badge ${current ? 'connected' : ''}`}>{demo ? 'DEMO' : current ? 'ONLINE' : 'UNAVAILABLE'}</span></div>
+          <div><span className="hs-strip-icon"><Icon name="nodes" /></span><span>Monitoring station<strong>{current ? 'Reporting' : 'Awaiting sensor'}</strong></span><span className={`hs-mini-badge ${current ? 'connected' : ''}`}>{current ? 'ONLINE' : 'UNAVAILABLE'}</span></div>
           <div><span className="hs-strip-icon"><Icon name="clock" /></span><span>Last observation<strong>{updated}</strong></span></div>
-          <div><span className="hs-strip-icon"><Icon name="wifi" /></span><span>Data connection<strong>{demo ? 'Local demonstration' : data.error || !data.connected ? 'Disconnected' : data.loading ? 'Connecting…' : 'Connected to monitoring API'}</strong></span><i className={`hs-connection-dot ${!demo && !data.error && data.connected && !data.loading ? 'connected' : ''}`} /></div>
-          <div className="hs-auto-update"><Icon name="refresh" /><span>Updates automatically<small>{demo ? 'Simulated every 10 seconds' : `Checks every ${formatInterval(data.samplingIntervalSeconds)}`}</small></span></div>
+          <div><span className="hs-strip-icon"><Icon name="wifi" /></span><span>Data connection<strong>{data.error || !data.connected ? 'Disconnected' : data.loading ? 'Connecting…' : 'Connected to monitoring API'}</strong></span><i className={`${!data.error && data.connected && !data.loading ? 'hs-connection-dot connected' : 'hs-connection-dot'}`} /></div>
+          <div className="hs-auto-update"><Icon name="refresh" /><span>Updates automatically<small>Checks every {formatInterval(data.samplingIntervalSeconds)}</small></span></div>
         </div>
       </section>
 
       <section id="history" className="hs-history" aria-labelledby="hs-history-title">
-        <div className="hs-section-heading"><h2 id="hs-history-title">Environmental trends <span className="hs-section-label">{demo ? 'SIMULATED HISTORY' : 'RECORDED OBSERVATIONS'}</span></h2><div className="hs-periods" role="group" aria-label="Chart time period">{Object.keys(PERIODS).map(item => <button key={item} onClick={() => setPeriod(item)} aria-pressed={period === item} className={period === item ? 'active' : ''}>{item === 'Live' && <i />}{item}</button>)}</div></div>
-        {!demo && ['24 Hours', '7 Days'].includes(period) && <div className="hs-notice hs-history-coverage" role="status">
+        <div className="hs-section-heading"><h2 id="hs-history-title">Environmental trends <span className="hs-section-label">RECORDED OBSERVATIONS</span></h2><div className="hs-periods" role="group" aria-label="Chart time period">{Object.keys(PERIODS).map(item => <button key={item} onClick={() => setPeriod(item)} aria-pressed={period === item} className={period === item ? 'active' : ''}>{item === 'Live' && <i />}{item}</button>)}</div></div>
+        {['24 Hours', '7 Days'].includes(period) && <div className="hs-notice hs-history-coverage" role="status">
           <Icon name="clock" /><span><strong>{coverage.status === 'available' ? 'Recorded timestamp coverage' : coverage.status === 'partial' ? 'Partial history' : 'No retained readings'} for {period}.</strong> Public charts use the latest 720 readings and may contain gaps. Administrators can retrieve archived records in Reports.</span>
           <a href="/admin/reports?view=history">Archive reports <Icon name="arrowright" /></a>
         </div>}
         <div className="hs-chart-grid min-w-0">
-          <article className="hs-card hs-chart-card"><div className="hs-chart-heading"><div><h3><Icon name="chart" />Heat index history</h3><p>The temperature your body experiences</p></div><span className="hs-chart-unit">°C</span></div><Suspense fallback={<div className="hs-chart-placeholder">Loading chart…</div>}><MonitoringChart rows={rows} metrics={heatMetrics} reduced={reduced} period={period} error={!demo && data.historyError} /></Suspense><div className="hs-chart-summary"><div><span>Minimum</span><strong>{summary(v => Math.min(...v))}</strong></div><div><span>Average</span><strong>{summary(v => v.reduce((a, b) => a + b, 0) / v.length)}</strong></div><div><span>Maximum</span><strong>{summary(v => Math.max(...v))}</strong></div><span className="hs-chart-legend"><i />Heat index</span></div></article>
-          <article className="hs-card hs-chart-card"><div className="hs-chart-heading"><div><h3><Icon name="live" />Temperature & humidity</h3><p>A closer look at your environment</p></div></div><Suspense fallback={<div className="hs-chart-placeholder">Loading chart…</div>}><MonitoringChart rows={rows} metrics={environmentMetrics} reduced={reduced} period={period} error={!demo && data.historyError} /></Suspense><div className="hs-secondary-legend"><span><i style={{ background: '#4D7FE7' }} />Temperature (°C)</span><span><i style={{ background: '#53cced' }} />Humidity (%)</span><span className="hs-touch-hint">Tap or hover to inspect</span></div></article>
+          <article className="hs-card hs-chart-card"><div className="hs-chart-heading"><div><h3><Icon name="chart" />Heat index history</h3><p>The temperature your body experiences</p></div><span className="hs-chart-unit">°C</span></div><Suspense fallback={<div className="hs-chart-placeholder">Loading chart…</div>}><MonitoringChart rows={rows} metrics={heatMetrics} reduced={reduced} period={period} error={data.historyError} /></Suspense><div className="hs-chart-summary"><div><span>Minimum</span><strong>{summary(v => Math.min(...v))}</strong></div><div><span>Average</span><strong>{summary(v => v.reduce((a, b) => a + b, 0) / v.length)}</strong></div><div><span>Maximum</span><strong>{summary(v => Math.max(...v))}</strong></div><span className="hs-chart-legend"><i />Heat index</span></div></article>
+          <article className="hs-card hs-chart-card"><div className="hs-chart-heading"><div><h3><Icon name="live" />Temperature & humidity</h3><p>A closer look at your environment</p></div></div><Suspense fallback={<div className="hs-chart-placeholder">Loading chart…</div>}><MonitoringChart rows={rows} metrics={environmentMetrics} reduced={reduced} period={period} error={data.historyError} /></Suspense><div className="hs-secondary-legend"><span><i style={{ background: '#4D7FE7' }} />Temperature (°C)</span><span><i style={{ background: '#53cced' }} />Humidity (%)</span><span className="hs-touch-hint">Tap or hover to inspect</span></div></article>
         </div>
-        <div className="hs-history-caption"><span role="status">{demo ? 'Illustrative data for demonstration.' : data.historyError ? 'History could not be refreshed; any displayed history may be outdated.' : coverage.status === 'unavailable' ? `No retained readings available for ${period}.` : `${coverage.status === 'partial' ? 'Partial coverage' : 'Recorded coverage'} for ${period}: ${coverage.count} readings, ${pht(Date.parse(coverage.from), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} to ${pht(Date.parse(coverage.to), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}. Gaps may exist.`} {!demo && 'Only the latest 720 readings are available here; choosing a longer period does not retrieve the full archive.'} All times in PHT.</span><button onClick={() => setShowTable(!showTable)} aria-expanded={showTable} aria-controls="hs-history-table"><Icon name="table" />{showTable ? 'Hide readings' : 'View readings'}</button></div>
-        {showTable && <div id="hs-history-table" className="hs-card hs-table-wrap" role="region" aria-label="Recorded environmental readings" tabIndex={0}><table><caption>{demo ? 'Simulated' : 'Recorded'} readings · latest 100 in selected period</caption><thead><tr><th scope="col">Time (PHT)</th><th scope="col">Temperature</th><th scope="col">Humidity</th><th scope="col">Heat index</th></tr></thead><tbody>{rows.slice(-100).reverse().map((row, i) => <tr key={`${row.observedAt}-${i}`}><td>{pht(Date.parse(row.observedAt), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>{['temperature', 'humidity', 'heatIndex'].map(key => <td key={key}>{Number.isFinite(row[key]) ? `${row[key].toFixed(1)}${key === 'humidity' ? '%' : '°C'}` : '—'}</td>)}</tr>)}{!rows.length && <tr><td colSpan={4}>No readings in this period.</td></tr>}</tbody></table></div>}
+        <div className="hs-history-caption"><span role="status">{data.historyError ? 'History could not be refreshed; any displayed history may be outdated.' : coverage.status === 'unavailable' ? `No retained readings available for ${period}.` : `${coverage.status === 'partial' ? 'Partial coverage' : 'Recorded coverage'} for ${period}: ${coverage.count} readings, ${pht(Date.parse(coverage.from), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} to ${pht(Date.parse(coverage.to), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}. Gaps may exist.`} Only the latest 720 readings are available here; choosing a longer period does not retrieve the full archive. All times in PHT.</span><button onClick={() => setShowTable(!showTable)} aria-expanded={showTable} aria-controls="hs-history-table"><Icon name="table" />{showTable ? 'Hide readings' : 'View readings'}</button></div>
+        {showTable && <div id="hs-history-table" className="hs-card hs-table-wrap" role="region" aria-label="Recorded environmental readings" tabIndex={0}><table><caption>Recorded readings · latest 100 in selected period</caption><thead><tr><th scope="col">Time (PHT)</th><th scope="col">Temperature</th><th scope="col">Humidity</th><th scope="col">Heat index</th></tr></thead><tbody>{rows.slice(-100).reverse().map((row, i) => <tr key={`${row.observedAt}-${i}`}><td>{pht(Date.parse(row.observedAt), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>{['temperature', 'humidity', 'heatIndex'].map(key => <td key={key}>{Number.isFinite(row[key]) ? `${row[key].toFixed(1)}${key === 'humidity' ? '%' : '°C'}` : '—'}</td>)}</tr>)}{!rows.length && <tr><td colSpan={4}>No readings in this period.</td></tr>}</tbody></table></div>}
       </section>
 
       <section className="hs-bottom-grid">
-        <article className="hs-condition" style={{ '--risk-color': category.color }} aria-labelledby="hs-condition-title"><div className="hs-condition-icon"><Icon name={current ? 'sun' : 'wifi'} /></div><div><p className="hs-eyebrow">YOUR ENVIRONMENT, AT A GLANCE</p><h2 id="hs-condition-title">{current ? `${category.label}. Stay aware.` : 'Ready when your sensor is.'}</h2><p>{current ? category.desc : 'Your dashboard is ready. Current conditions will appear as soon as a monitoring station sends a fresh reading.'}</p><div className="hs-condition-note"><Icon name={current ? 'droplet' : 'live'} /><span>{current ? category.action : 'Explore demo mode to preview the complete experience.'}</span></div></div></article>
+        <article className="hs-condition" style={{ '--risk-color': category.color }} aria-labelledby="hs-condition-title"><div className="hs-condition-icon"><Icon name={current ? 'sun' : 'wifi'} /></div><div><p className="hs-eyebrow">YOUR ENVIRONMENT, AT A GLANCE</p><h2 id="hs-condition-title">{current ? `${category.label}. Stay aware.` : 'Ready when your sensor is.'}</h2><p>{current ? category.desc : 'Your dashboard is ready. Current conditions will appear as soon as a monitoring station sends a fresh reading.'}</p><div className="hs-condition-note"><Icon name={current ? 'droplet' : 'live'} /><span>{current ? category.action : 'This dashboard displays live readings when the monitoring station is online.'}</span></div></div></article>
         <article id="about" className="hs-card hs-about"><div className="hs-about-title"><span className="hs-icon-tile"><Icon name="nodes" /></span><h2>Small sensors. Meaningful insights.</h2></div><p>HEATSAFE brings campus environmental conditions into focus, helping the St. Mary's College community make more informed decisions.</p><div className="hs-architecture"><span>BME280</span><Icon name="arrowright" /><span>ESP32</span><Icon name="arrowright" /><span>Supabase</span><Icon name="arrowright" /><span>You</span></div><div className="hs-about-footer"><span><i />Built for a more aware school community</span><a href="/admin">Manage system <Icon name="arrowright" /></a></div></article>
       </section>
       <footer className="hs-footer"><a href="#overview" onClick={event => navigate(event, 'overview')} className="hs-footer-brand" aria-label="HEATSAFE home"><BrandLogo compact decorative /><span className="hs-footer-brand-name">HEATSAFE</span><small>Feel informed. Stay safe.</small></a><p>St. Mary's College of Tagum Inc. campus sensor observations</p><span>Designed to keep the school community informed <span className="hs-footer-dot">●</span></span></footer>

@@ -103,7 +103,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5179';
     for (const width of [1440, 390, 320]) {
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.goto(`${base}/?demo=1`);
+      await page.goto(base);
       await settled('.hs-toolbar');
       await page.locator('.hs-chart-card').first().scrollIntoViewIfNeeded();
       await settled('.hs-chart-card');

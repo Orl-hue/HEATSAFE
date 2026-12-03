@@ -144,11 +144,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
         check((await page.locator('.hs-reading').allTextContents()).every(value => value.includes('—')), 'empty system never invents measurements');
         check(await page.locator('.hs-public').getAttribute('data-heat-band') === 'unavailable', 'missing readings keep the neutral background');
       }
-      await page.getByRole('button', { name: 'Explore demo' }).click();
-      await page.locator('.hs-demo-notice').waitFor();
-      check(await page.locator('.hs-status').textContent() === 'Demo mode', 'demo distinctly labeled');
-      await page.getByRole('button', { name: 'Exit demo' }).click();
-      check(await page.locator('.hs-demo-notice').count() === 0, 'demo exits');
+      check(await page.getByRole('button', { name: 'Explore demo' }).count() === 0, 'public dashboard has no demo control');
       if (width === 1440) {
         mode = 'live';
         await page.goto(`${base}/admin`);
