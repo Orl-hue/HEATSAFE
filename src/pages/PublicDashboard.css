@@ -208,9 +208,9 @@
  .hs-chart-summary { gap: 18px; } .hs-touch-hint { display: none; }
  .hs-section-label { display: none; } .hs-risk-value { font-size: 24px; }
 }
-@media (max-width: 1023px) {
+@media (max-width: 1150px) {
  .hs-desktop-nav { display: none; } .hs-menu-toggle { display: grid; } .hs-header-inner { height: 76px; }
- .hs-mobile-menu { display: grid; position: absolute; left: 20px; right: 20px; top: 70px; padding: 10px; border: 1px solid #ffffff15; background: #121c2afa; border-radius: 12px; box-shadow: 0 20px 40px #0007; }
+ .hs-mobile-menu { display: grid; position: absolute; top: calc(100% + 8px); left: max(20px, env(safe-area-inset-left)); right: max(20px, env(safe-area-inset-right)); max-height: calc(100dvh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; padding: 10px; border: 1px solid #ffffff15; background: #121c2afa; border-radius: 12px; box-shadow: 0 20px 40px #0007; }
  .hs-mobile-menu a { display: flex; gap: 12px; align-items: center; padding: 13px; border-radius: 6px; color: #c1ccdc; }
  .hs-mobile-menu a:hover { background: #ffffff06; }
  .hs-main { padding-top: 32px; } .hs-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
