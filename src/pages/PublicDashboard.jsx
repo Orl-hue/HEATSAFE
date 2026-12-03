@@ -159,7 +159,7 @@ export default function PublicDashboard() {
       window.removeEventListener('keydown', scrollKey);
       window.removeEventListener('hashchange', release);
     };
-  }, []);
+  }, [publicReady]);
   useEffect(() => {
     if (!menu) return;
     const escape = event => { if (event.key === 'Escape') { setMenu(false); document.getElementById('hs-menu-toggle')?.focus(); } };

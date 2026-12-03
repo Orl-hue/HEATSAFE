@@ -8,10 +8,11 @@ same-origin API; database credentials are never sent to the browser.
 ## Preview
 
 Run `npm run dev` and open `http://127.0.0.1:5173`. Start the existing backend
-separately with `npm start` to use real observations. **Explore demo** (or
-`/?demo=1`) enables an explicitly labeled, browser-only demonstration. Demo mode
-does not write telemetry or contact the sensor API. Exit demo to return to actual
-monitoring; unavailable readings remain blank.
+separately with `npm start` to use live sensor observations. The dashboard has no
+simulated demo mode; unavailable or stale sensor readings remain blank. A separate
+regional weather context uses Open-Meteo estimates for Tagum City: air temperature,
+relative humidity and apparent temperature. It refreshes every 15 minutes and does
+not replace campus sensor readings or determine HEATSAFE risk levels.
 
 The viewer checks for new readings at the saved sampling interval (30 seconds by
 default). Sampling changes take effect after an updated device reports successfully.
@@ -50,9 +51,10 @@ disable decorative animations, chart animation, and number interpolation.
 Run `npm run build` and `npm test`. For the local Chrome fixture check, install
 Playwright into `.tmp-ui-tools` as described in `UI_REQUIREMENTS.md`, run the Vite
 server, then run `node scripts/public-dashboard-ui-check.cjs`.
-The browser check covers five widths from 320 to 1440px, location/period selection,
-history tables, mobile menu, stale/error/empty states, retry, danger alerts and demo
-entry/exit. Screenshots are saved in the ignored `.tmp-ui-results` directory.
+The browser check covers six widths from 320 to 1440px, location/period selection,
+history tables, mobile menu, stale/error/empty states, retry, danger alerts and the
+weather context display. Screenshots are saved in the ignored `.tmp-ui-results`
+directory.
 
 Deployment and a real ESP32-to-Supabase connection still require the environment
 configuration and verification described in `VERCEL.md` and `SUPABASE.md`.
