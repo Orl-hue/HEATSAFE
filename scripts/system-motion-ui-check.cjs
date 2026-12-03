@@ -17,6 +17,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5179';
     state.history = { ...state.history, sampledAt: Array.from({ length: 8 }, (_, i) => now - (7 - i) * 60000), temperature: [30, 31, 32, 31, 32, 33, 32, 33], humidity: [60, 62, 63, 64, 65, 64, 63, 62], heatIndex: [34, 35, 36, 35, 36, 37, 36, 37] };
     await context.route('**/*', route => {
       const url = new URL(route.request().url());
+      if (url.hostname === 'api.open-meteo.com') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ current: { temperature_2m: 29.1, relative_humidity_2m: 72, apparent_temperature: 34.2 } }) });
       if (url.origin !== new URL(base).origin) return route.abort();
       if (!url.pathname.startsWith('/api/')) return route.continue();
       assert.equal(route.request().method(), 'GET', 'Motion never submits writes');

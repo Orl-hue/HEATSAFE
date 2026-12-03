@@ -7,6 +7,7 @@ import { heatCategory } from '../lib/helpers.js';
 import { heatSceneBand } from '../../shared/heatRisk.mjs';
 import { isCurrentReading, PERIODS, windowReadings, historyCoverage } from '../lib/publicMonitoring.mjs';
 import { usePublicMonitoring } from '../hooks/usePublicMonitoring.js';
+import { usePublicWeather } from '../hooks/usePublicWeather.js';
 import './PublicDashboard.css';
 
 const MonitoringChart = lazy(() => import('../components/PublicMonitoringChart.jsx'));
@@ -74,6 +75,7 @@ export default function PublicDashboard() {
   const navigationFrame = useRef(null);
   const reduced = useReducedMotion();
   const data = usePublicMonitoring(selected);
+  const weather = usePublicWeather();
   useEffect(() => {
     if (!data.loading) setPublicReady(true);
   }, [data.loading]);
@@ -85,8 +87,9 @@ export default function PublicDashboard() {
   const heatBand = heatSceneBand(reading('heatIndex'), current);
   const rows = useMemo(() => windowReadings(data.history, period, data.now), [data.history, period, data.now]);
   const coverage = historyCoverage(data.history, period, data.now);
-  const status = !data.connected ? 'Offline' : data.loading ? 'Connecting' : data.error ? 'Reconnecting' : current ? 'Live' : 'Sensor unavailable';
-  const statusTone = !data.connected ? 'offline' : current ? 'online' : data.loading || data.error ? 'waiting' : 'unavailable';
+  const weatherStatus = weather.current
+    ? `Feels like ${Math.round(weather.current.apparent_temperature)}°C`
+    : weather.loading ? 'Loading weather' : 'Weather unavailable';
   const age = location?.observedAt ? Math.max(0, Math.floor((data.now - Date.parse(location.observedAt)) / 1000)) : null;
   const updated = age === null || !Number.isFinite(age) ? 'No reading yet' : age < 60 ? `${age}s ago` : age < 3600 ? `${Math.floor(age / 60)}m ago` : `${Math.floor(age / 3600)}h ago`;
 
@@ -191,7 +194,7 @@ export default function PublicDashboard() {
     <header className="hs-header"><div className="hs-header-inner">
       <a className="hs-brand" href="#overview" onClick={event => navigate(event, 'overview')} aria-label="HEATSAFE home"><BrandLogo compact decorative /><span className="hs-brand-name">HEATSAFE</span></a>
       <nav className="hs-desktop-nav" aria-label="Primary navigation">{navItems.map(([id, , label]) => <a key={id} href={`#${id}`} onClick={event => navigate(event, id)} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined}>{label}</a>)}</nav>
-      <div className="hs-header-actions"><span className={`hs-status hs-${statusTone}`} role="status"><i />{status}</span><a className="hs-admin" href="/admin" aria-label="Administrator sign in"><Icon name="user" /></a><button className="hs-menu-toggle" id="hs-menu-toggle" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="hs-mobile-menu" onClick={() => setMenu(!menu)}><span className="hs-menu-icon" aria-hidden="true"><i /><i /><i /></span></button></div>
+      <div className="hs-header-actions"><span className="hs-status hs-weather" role="status" aria-label={`Weather feels like for Tagum City: ${weather.current ? `${weather.current.apparent_temperature.toFixed(1)} degrees Celsius` : weatherStatus}`}><i />{weatherStatus}</span><a className="hs-admin" href="/admin" aria-label="Administrator sign in"><Icon name="user" /></a><button className="hs-menu-toggle" id="hs-menu-toggle" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="hs-mobile-menu" onClick={() => setMenu(!menu)}><span className="hs-menu-icon" aria-hidden="true"><i /><i /><i /></span></button></div>
     </div>{menu && <nav id="hs-mobile-menu" className="hs-mobile-menu" aria-label="Mobile navigation">{navItems.map(([id, icon, label]) => <a key={id} href={`#${id}`} onClick={event => navigate(event, id)} aria-current={active === id ? 'location' : undefined}><Icon name={icon} />{label}</a>)}<a href="/admin"><Icon name="user" />Administrator sign in</a></nav>}</header>
 
     <main id="public-content" className="hs-main" tabIndex={-1}>
@@ -211,6 +214,15 @@ export default function PublicDashboard() {
           <MetricCard title="Heat index" icon="sun" metric="heatIndex" value={reading('heatIndex')} unit="°C" rows={rows} color="#F4C542" index={2} featured current={current} />
           <motion.article className="hs-card hs-risk" style={{ '--risk-color': category.color }} initial={reduced ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .225, duration: .45 }}><div className="hs-card-label"><span>Risk level</span><span className="hs-icon-tile"><Icon name="alert" /></span></div><div className="hs-risk-value">{category.label}</div><p className="hs-metric-caption">{current ? 'Current heat classification' : 'Awaiting a fresh observation'}</p><div className="hs-risk-scale" aria-hidden="true">{['#45c893', '#e6d166', '#efa648', '#fa774d', '#e95865'].map(color => <i key={color} style={{ background: color }} />)}{Number.isFinite(reading('heatIndex')) && <b style={{ left: `${Math.max(2, Math.min(98, (reading('heatIndex') - 20) / 38 * 100))}%` }} />}</div><div className="hs-scale-labels"><span>Lower heat</span><span>Extreme danger</span></div></motion.article>
         </div>
+      </section>
+      <section className="hs-weather-context" aria-labelledby="hs-weather-context-title">
+        <div className="hs-weather-context-heading"><div><h2 id="hs-weather-context-title">Regional weather context</h2><p>Tagum City · model estimate</p></div><span>Separate from campus sensors</span></div>
+        <div className="hs-weather-context-values">
+          <div><span>Air temperature</span><strong>{weather.current ? `${weather.current.temperature_2m.toFixed(1)}°C` : weather.loading ? 'Loading' : 'Unavailable'}</strong></div>
+          <div><span>Relative humidity</span><strong>{weather.current ? `${Math.round(weather.current.relative_humidity_2m)}%` : weather.loading ? 'Loading' : 'Unavailable'}</strong></div>
+          <div><span>Feels like</span><strong>{weather.current ? `${weather.current.apparent_temperature.toFixed(1)}°C` : weather.loading ? 'Loading' : 'Unavailable'}</strong></div>
+        </div>
+        <p className="hs-weather-context-note">Weather estimates are regional context only; they do not replace campus readings or determine HEATSAFE risk levels.</p>
       </section>
       <section id="status" className="hs-station-status" aria-labelledby="hs-status-title">
         <div className="hs-section-heading"><h2 id="hs-status-title">Station status <span className="hs-section-label">CONNECTIVITY &amp; FRESHNESS</span></h2></div>
@@ -240,7 +252,7 @@ export default function PublicDashboard() {
         <article className="hs-condition" style={{ '--risk-color': category.color }} aria-labelledby="hs-condition-title"><div className="hs-condition-icon"><Icon name={current ? 'sun' : 'wifi'} /></div><div><p className="hs-eyebrow">YOUR ENVIRONMENT, AT A GLANCE</p><h2 id="hs-condition-title">{current ? `${category.label}. Stay aware.` : 'Ready when your sensor is.'}</h2><p>{current ? category.desc : 'Your dashboard is ready. Current conditions will appear as soon as a monitoring station sends a fresh reading.'}</p><div className="hs-condition-note"><Icon name={current ? 'droplet' : 'live'} /><span>{current ? category.action : 'This dashboard displays live readings when the monitoring station is online.'}</span></div></div></article>
         <article id="about" className="hs-card hs-about"><div className="hs-about-title"><span className="hs-icon-tile"><Icon name="nodes" /></span><h2>Small sensors. Meaningful insights.</h2></div><p>HEATSAFE brings campus environmental conditions into focus, helping the St. Mary's College community make more informed decisions.</p><div className="hs-architecture"><span>BME280</span><Icon name="arrowright" /><span>ESP32</span><Icon name="arrowright" /><span>Supabase</span><Icon name="arrowright" /><span>You</span></div><div className="hs-about-footer"><span><i />Built for a more aware school community</span><a href="/admin">Manage system <Icon name="arrowright" /></a></div></article>
       </section>
-      <footer className="hs-footer"><a href="#overview" onClick={event => navigate(event, 'overview')} className="hs-footer-brand" aria-label="HEATSAFE home"><BrandLogo compact decorative /><span className="hs-footer-brand-name">HEATSAFE</span><small>Feel informed. Stay safe.</small></a><p>St. Mary's College of Tagum Inc. campus sensor observations</p><span>Designed to keep the school community informed <span className="hs-footer-dot">●</span></span></footer>
+      <footer className="hs-footer"><a href="#overview" onClick={event => navigate(event, 'overview')} className="hs-footer-brand" aria-label="HEATSAFE home"><BrandLogo compact decorative /><span className="hs-footer-brand-name">HEATSAFE</span><small>Feel informed. Stay safe.</small></a><p>St. Mary's College of Tagum Inc. campus sensor observations · Weather data: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> for Tagum City.</p><span>Designed to keep the school community informed <span className="hs-footer-dot">●</span></span></footer>
     </main>
     <nav className="hs-bottom-nav" aria-label="Quick navigation">{[['overview', 'dashboard', 'Dashboard'], ['status', 'wifi', 'Status'], ['history', 'chart', 'History'], ['about', 'nodes', 'About']].map(([id, icon, label]) => <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} aria-current={active === id ? 'location' : undefined} onClick={event => navigate(event, id)}><Icon name={icon} />{label}</a>)}</nav>
   </div>;
