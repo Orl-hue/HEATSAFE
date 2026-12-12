@@ -491,6 +491,7 @@
 .hs-public .hs-bottom-nav a { color: var(--hs-muted); }
 .hs-public {
   --hs-glass: color-mix(in srgb, #FFFFFF 84%, transparent);
+  --hs-card-glass: color-mix(in srgb, #FFFFFF 78%, transparent);
   --hs-line: #B8CBDD;
 }
 .hs-public :is(.hs-card, .hs-device-strip, .hs-periods, .hs-chart-card, .hs-table-wrap, .hs-condition, .hs-about, .hs-mobile-menu, .hs-bottom-nav) {
@@ -499,14 +500,22 @@
 }
 .hs-public .hs-header { box-shadow: 0 8px 26px #1734420A, inset 0 1px 0 #FFFFFFD9; }
 .hs-public .hs-chart-card { padding: 24px 24px 0; }
-.hs-public .hs-featured {
-  background: linear-gradient(135deg, color-mix(in srgb, #FFFFFF 88%, #FDE68A), var(--hs-glass));
-}
 .hs-public :is(.hs-chart-unit, .hs-architecture span, .hs-periods) {
   background-color: color-mix(in srgb, #FFFFFF 82%, transparent);
 }
+.hs-public :is(.hs-card, .hs-device-strip, .hs-condition) {
+  background: var(--hs-card-glass);
+  border-color: color-mix(in srgb, var(--hs-line) 78%, #FFFFFF);
+  box-shadow: 0 20px 44px #17344224, inset 0 1px 0 #FFFFFFF2;
+  -webkit-backdrop-filter: blur(26px) saturate(145%);
+  backdrop-filter: blur(26px) saturate(145%);
+}
+.hs-public .hs-featured {
+  background: linear-gradient(135deg, color-mix(in srgb, #FFFFFF 80%, #FDE68A), var(--hs-card-glass));
+}
 .hs-public .hs-condition {
-  background: color-mix(in srgb, #FFF7ED 88%, transparent);
+  border-color: #D9770638;
+  background: color-mix(in srgb, #FFF7ED 78%, transparent);
 }
 @media (max-width: 639px) {
   .hs-public .hs-chart-card { padding: 19px 14px 0; }

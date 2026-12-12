@@ -148,7 +148,7 @@
 }
 .app .dashboard-page .card:not(.table-wrap):not([role="alert"]),
 .app .dashboard-page .metric-tile {
-  --glass-surface: color-mix(in srgb, #FFFFFF 84%, transparent);
+  --glass-surface: color-mix(in srgb, #FFFFFF 78%, transparent);
   --card: color-mix(in srgb, #FFFFFF 95%, transparent);
   --text: #173C4E;
   --text-dim: #355D6E;
@@ -164,13 +164,13 @@
   --accent-soft: #185EAB1A;
   background: var(--glass-surface);
   border-color: #C4D6E7;
-  box-shadow: 0 18px 42px #20485826, inset 0 1px 0 #FFFFFFE8;
+  box-shadow: 0 20px 48px #20485830, inset 0 1px 0 #FFFFFFF2;
   color: var(--text);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
-  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(26px) saturate(145%);
+  backdrop-filter: blur(26px) saturate(145%);
 }
 .app .dashboard-page .card.hero-card:not(.table-wrap):not([role="alert"]) {
-  background: linear-gradient(125deg, #FFFFFFE8, #F7FAFFE2 72%, #EFF6FFDC);
+  background: linear-gradient(125deg, #FFFFFFD9, #F7FAFFD2 72%, #EFF6FFCC);
 }
 .app .dashboard-page .hero-card { border-radius: 22px; }
 .app .dashboard-page .dashboard-metrics { gap: 16px; }
