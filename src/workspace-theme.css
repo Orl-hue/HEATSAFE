@@ -14,6 +14,8 @@
   --accent-soft: #0033A014;
   --chart-grid: #E1E9F5;
   --chart-tick: #64748B;
+  --glass-surface: color-mix(in srgb, var(--card) 70%, transparent);
+  --glass-chrome: color-mix(in srgb, var(--card) 82%, transparent);
   background: var(--bg);
   color: var(--text);
 }
@@ -29,15 +31,18 @@
   --accent: #4D7FE7;
   --chart-grid: #ffffff0c;
   --chart-tick: #94a0b3;
+  --border-strong: color-mix(in srgb, #72dce8 48%, transparent);
   --shadow-color: #00000014;
-  --heat-scene-glow: #4D7FE707;
-  --glass-surface: color-mix(in srgb, var(--card) 68%, transparent);
+  --heat-scene-glow: #4D7FE70a;
+  --glass-surface: color-mix(in srgb, #174957 72%, transparent);
+  --glass-chrome: color-mix(in srgb, #103744 78%, transparent);
 }
-.app { --heat-scene-glow: transparent; --glass-surface: color-mix(in srgb, var(--card) 68%, transparent); background: radial-gradient(ellipse at 86% 4%, var(--heat-scene-glow), transparent 58%), radial-gradient(ellipse at 12% 78%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%), var(--bg); transition: background 700ms ease; }
+.app { --heat-scene-glow: transparent; background: radial-gradient(ellipse at 86% 4%, var(--heat-scene-glow), transparent 58%), radial-gradient(ellipse at 12% 78%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%); transition: background 700ms ease; }
 [data-theme="dark"] .app {
   background-color: transparent;
-  background-image: radial-gradient(ellipse at 100% 0%, var(--heat-scene-glow), transparent 45%),
-    radial-gradient(ellipse at 12% 78%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 48%);
+  background-image: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--heat-scene-glow) 70%, #08aebe 30%), transparent 48%),
+    radial-gradient(ellipse at 12% 78%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 48%),
+    radial-gradient(ellipse at 55% 40%, #08798d12, transparent 70%);
 }
 .app[data-heat-band="unavailable"] { --heat-scene-glow: transparent; }
 .app[data-heat-band="below-caution"] { --heat-scene-glow: #4D7FE714; }
@@ -47,7 +52,12 @@
 .app[data-heat-band="extreme-danger"] { --heat-scene-glow: #DC262624; }
 .app :focus-visible, .confirmation-dialog :focus-visible { outline-color: var(--accent) !important; }
 .confirmation-dialog .tb-btn:not(.ghost):not(.confirmation-danger) { background: var(--accent-fill); color: var(--accent-ink); }
-.app .sidebar { background: var(--card); }
+.app .sidebar {
+  background: var(--glass-chrome);
+  border-right-color: color-mix(in srgb, var(--border) 78%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
 .app .sidebar .brand { margin-bottom: 24px; padding: 5px 4px 12px; }
 .workspace-brand { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; }
 .app .sidebar .workspace-brand .brand-logo-compact { display: block; width: 46px; height: 46px; background: transparent; }
@@ -60,12 +70,24 @@
 .app .sidebar.collapsed .workspace-wordmark { display: none; }
 .app .navitem { border: 1px solid transparent; font-size: 13px; }
 .app .navitem.active { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--accent); }
-.app .navbar { background: var(--card); }
+.app .navbar {
+  background: var(--glass-chrome);
+  border-bottom-color: color-mix(in srgb, var(--border) 78%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
 .app .navbar .search { border-radius: 10px; background: var(--card); }
 .app .navbar .icon-btn { border-radius: 12px; }
 .app .status-tag { background: var(--card-2); }
 .app .content { padding-top: 22px; }
-.app .operational-strip { background: var(--card); margin-bottom: 24px; padding: 12px 18px; }
+.app .operational-strip {
+  background: var(--glass-chrome);
+  border-color: color-mix(in srgb, var(--border) 78%, transparent);
+  margin-bottom: 24px;
+  padding: 12px 18px;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
 .app .context-heading { margin-bottom: 4px; }
 .app .context-heading > strong { font-size: 12px; letter-spacing: 0; }
 .app .context-heading .status-tag { font-size: 10px; font-weight: 500; }
@@ -87,6 +109,14 @@
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
+[data-theme="dark"] .app .card:not(.table-wrap):not([role="alert"]),
+[data-theme="dark"] .app .weather-trend-card,
+[data-theme="dark"] .app .metric-tile {
+  border-color: color-mix(in srgb, #72dce8 24%, transparent);
+  box-shadow: 0 16px 38px #00000030, inset 0 1px 0 #ffffff12;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
 .app .card:not(.table-wrap):not([role="alert"]):hover { border-color: var(--border-strong); }
 .app .weather-trend-card .card-header h2,
 .app .weather-trend-card .now-val strong,
@@ -102,6 +132,11 @@
 .app .weather-trend-card.is-empty .chart-wrap { height: 180px; }
 .app .weather-trend-card.is-empty .hist-empty { padding: 24px; line-height: 1.7; }
 .app .mobile-navigation button[aria-current="page"] { background: var(--accent-soft); }
+.app .mobile-navigation, .app .navgroup.all-pages-open {
+  background: var(--glass-chrome);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
 @media (min-width: 721px) and (max-width: 1100px) {
   .app .sidebar .workspace-brand .brand-logo-compact { width: 42px; height: 42px; }
 }
