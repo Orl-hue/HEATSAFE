@@ -88,9 +88,9 @@ const unsigned long NETWORK_TIME_TIMEOUT_MS = 10000UL;
 
 // Enter the surveyed WGS84 location of this device, then enable this flag.
 // Unconfigured nodes report telemetry but do not appear as invented map pins.
-const bool NODE_LOCATION_CONFIGURED = false;
-const float NODE_LAT = 0;
-const float NODE_LNG = 0;
+const bool NODE_LOCATION_CONFIGURED = true;
+const float NODE_LAT = 7.4538;
+const float NODE_LNG = 125.8175;
 
 // Boot fallback. Updated through a validated response to the next report.
 // Deliberately not persisted to flash: reconnect to synchronize after reboot.
