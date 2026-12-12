@@ -44,6 +44,8 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     };
     await page.goto(`${base}/admin`);
     await page.locator('.app[data-heat-band="unavailable"]').waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    assert.equal(await page.locator('#navbar-actions').getByText(/theme/i).count(), 0, 'quick actions have no theme switch');
     await navigate('Historical analytics');
     await page.getByRole('heading', { name: 'Historical analytics', exact: true }).waitFor();
     await page.getByText('Waiting for the first sensor reading', { exact: true }).waitFor();
@@ -52,7 +54,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     assert.match(monitoringDetails, /St\. Mary's College of Tagum Inc\./);
     assert.doesNotMatch(monitoringDetails, /CDRRMO|Tagum City/i);
     await page.locator('.operational-guidance summary').click();
-    assert.equal(await page.locator('.app .stat-card').first().evaluate(el => getComputedStyle(el).backdropFilter), 'blur(12px)');
+    assert.equal(await page.locator('.app .stat-card').first().evaluate(el => getComputedStyle(el).backdropFilter), 'blur(16px)');
     await navigate('Heat map');
     await page.getByRole('heading', { name: 'Heat map', exact: true }).waitFor();
     assert.match(await page.locator('.page-head p').innerText(), /St\. Mary's College campus/);
@@ -64,15 +66,17 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     assert.match(await breach.innerText(), /—/);
     assert.equal(await page.getByText('No live telemetry — historical data only', { exact: true }).count(), 0);
     for (const width of [320, 390, 768, 1024, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
-      for (const theme of ['dark', 'light']) {
-        await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
-        for (const name of ['Dashboard', 'Historical analytics', 'Sensor nodes', 'Settings']) {
-          await navigate(name);
-          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name}: overflow at ${width}/${theme}`);
-        }
-        await navigate('Historical analytics');
-        if ([390, 1440].includes(width)) await page.screenshot({ path: `.tmp-ui-results/workspace-${width}-${theme}.png`, fullPage: true });
+      for (const name of ['Dashboard', 'Historical analytics', 'Sensor nodes', 'Settings']) {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await navigate(name);
+        await page.setViewportSize({ width, height: 900 });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${name}: overflow at ${width}px`);
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await navigate('Historical analytics');
+      if ([390, 1440].includes(width)) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.screenshot({ path: `.tmp-ui-results/workspace-${width}-light.png`, fullPage: true });
       }
     }
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -88,16 +92,19 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     mode = 'heat-danger';
     await page.reload();
     await page.locator('.app[data-heat-band="danger"]').waitFor();
-    assert.equal(await page.locator('.app').evaluate(el => getComputedStyle(el).getPropertyValue('--heat-scene-glow').trim()), '#EF44441c');
+    assert.equal(await page.locator('.app').evaluate(el => getComputedStyle(el).getPropertyValue('--heat-scene-glow').trim()), '#F87171');
+    const dangerScene = await page.locator('.app').evaluate(el => getComputedStyle(el).backgroundColor);
     mode = 'heat-stale';
     await page.reload();
     await page.locator('.app[data-heat-band="unavailable"]').waitFor();
-    assert.equal(await page.locator('.app').evaluate(el => getComputedStyle(el).getPropertyValue('--heat-scene-glow').trim()), 'transparent');
+    assert.equal(await page.locator('.app').evaluate(el => getComputedStyle(el).getPropertyValue('--heat-scene-glow').trim()), '#CBD5E1');
+    const neutralScene = await page.locator('.app').evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.notEqual(dangerScene, neutralScene, 'danger readings change the background scene from neutral');
     await page.locator('#navbar-actions-toggle').click();
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Log out?', exact: true });
     await dialog.waitFor();
-    assert.equal(await dialog.getByRole('button', { name: 'Log out', exact: true }).evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 51, 160)');
+    assert.equal(await dialog.getByRole('button', { name: 'Log out', exact: true }).evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(8, 124, 145)');
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.emulateMedia({ media: 'print' });
     assert.equal(await page.locator('.app').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
@@ -117,6 +124,6 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     await page.getByText('Monitoring connection unavailable', { exact: true }).waitFor();
     assert.deepEqual(errors, []);
     await context.close();
-    console.log('Workspace passed: six widths, both themes, navigation, honest empty/error states, stable heat-index summary and sidebar controls. All APIs mocked.');
+    console.log('Workspace passed: six widths, fixed light appearance, heat-risk backgrounds, navigation, honest empty/error states, stable heat-index summary and sidebar controls. All APIs mocked.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

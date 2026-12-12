@@ -8,7 +8,7 @@ import { useConfirm } from '../hooks/useConfirm.jsx';
 import { useNavigationGuard } from '../hooks/useNavigationGuard.jsx';
 import BrandLogo from './BrandLogo.jsx';
 
-export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }) {
+export default function Navbar({ currentPage, onNavigate }) {
   const { date, time } = useClock();
   const { nodes } = useHeatsafe();
   const { username, role, logout, idleExpiresAt } = useAuth();
@@ -126,7 +126,6 @@ export default function Navbar({ currentPage, onNavigate, theme, onToggleTheme }
         </button>
         <div id="navbar-actions" className="nav-actions-dropdown" hidden={!actionsOpen}>
           <button type="button" className="nav-actions-item" data-nav-icon="bell" aria-current={currentPage === 'alerts' ? 'page' : undefined} aria-label="Open incident queue" onClick={() => { setActionsOpen(false); onNavigate('alerts'); }}><Icon name="bell" /><span>Incident queue</span></button>
-          <button type="button" className="nav-actions-item" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title="Change theme" onClick={() => { setActionsOpen(false); onToggleTheme(); actionsToggleRef.current?.focus(); }}><Icon key={theme} className="theme-toggle-icon" name={theme === 'light' ? 'moon' : 'sun'} /><span>Switch to {theme === 'light' ? 'dark' : 'light'} theme</span></button>
           <button type="button" className="nav-actions-item danger" data-nav-icon="logout" aria-label={loggingOut ? 'Signing out' : 'Log out'} title="Log out of all your sessions" aria-busy={loggingOut} disabled={loggingOut} onClick={handleLogout}>{loggingOut ? <span className="nav-spinner" aria-hidden="true" /> : <Icon name="logout" />}<span>{loggingOut ? 'Signing out…' : 'Log out'}</span></button>
         </div>
       </div>

@@ -88,17 +88,13 @@ const pages = [
     await page.setViewportSize({ width: 1440, height: 900 });
     fs.mkdirSync('.tmp-ui-results', { recursive: true });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    for (const theme of ['dark', 'light']) {
-      await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
-      await dashboardButton.hover();
-      await page.waitForTimeout(350);
-      assert.notEqual(await dashboardButton.evaluate(el => getComputedStyle(el).transform), 'none');
-      await page.screenshot({ path: `.tmp-ui-results/navigation-desktop-${theme}.png` });
-    }
+    await dashboardButton.hover();
+    await page.waitForTimeout(350);
+    assert.notEqual(await dashboardButton.evaluate(el => getComputedStyle(el).transform), 'none');
+    await page.screenshot({ path: '.tmp-ui-results/navigation-desktop-light.png' });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await dashboardButton.evaluate(el => getComputedStyle(el).transform), 'none');
     assert.equal(await dashboardButton.locator('svg').evaluate(el => getComputedStyle(el).animationName), 'none');
-    await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
     for (const width of [320, 390, 480, 720, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       assert.equal(await accountControl.isVisible(), width > 720, `admin identity visibility at ${width}px`);
@@ -244,10 +240,8 @@ const pages = [
     await page.getByRole('heading', { name: 'Alert center', exact: true }).waitFor();
     await quick.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor();
-    for (const theme of ['light', 'dark']) {
-      await chooseAction(`Switch to ${theme} theme`);
-      assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
-    }
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    assert.equal(await page.locator('#navbar-actions').getByText(/theme/i).count(), 0, 'quick actions have no theme switch');
     const search = page.getByRole('textbox', { name: 'Search sensor nodes', exact: true });
     await search.fill('HS-01');
     await search.press('Enter');
@@ -297,7 +291,6 @@ const pages = [
     await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor();
     await page.goForward();
     await page.getByRole('heading', { name: 'Live monitoring', exact: true }).waitFor();
-    await chooseAction('Switch to light theme');
     await page.reload();
     await page.getByRole('heading', { name: 'Live monitoring', exact: true }).waitFor();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
@@ -316,7 +309,7 @@ const pages = [
     await page.waitForURL(`${base}/`);
     await page.getByRole('heading', { name: 'A clearer view of the heat.', exact: true }).waitFor();
     assert.deepEqual(errors, []);
-    console.log('PASS: all 10 pages at six widths; keyboard focus/wrapping, Ctrl/Command+K, search arrows/clear/Escape, motion and reduced motion, mobile quick links, no overflow, theme, navigation guards, logo, logout and public view. All APIs mocked.');
+    console.log('PASS: all 10 pages at six widths; keyboard focus/wrapping, Ctrl/Command+K, search arrows/clear/Escape, motion and reduced motion, mobile quick links, no overflow, light-only appearance, navigation guards, logo, logout and public view. All APIs mocked.');
     await context.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

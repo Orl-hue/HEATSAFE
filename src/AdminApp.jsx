@@ -17,7 +17,6 @@ import Login from './pages/Login.jsx';
 
 import { HeatsafeProvider, useHeatsafe } from './hooks/useHeatsafeState.jsx';
 import { ToastProvider } from './hooks/useToast.jsx';
-import { useTheme } from './hooks/useTheme.js';
 import { AuthProvider, useAuth } from './hooks/useAuth.jsx';
 import { ConfirmProvider } from './hooks/useConfirm.jsx';
 import LoadingScreen from './components/LoadingScreen.jsx';
@@ -78,7 +77,6 @@ function Shell() {
   pageRef.current = page;
   const [collapsed, setCollapsed] = useState(false);
   const [allPagesOpen, setAllPagesOpen] = useState(false);
-  const { theme, toggleTheme } = useTheme();
   const contentRef = useRef(null);
   const firstPage = useRef(true);
   useEffect(() => {
@@ -150,7 +148,7 @@ function Shell() {
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <Sidebar currentPage={page} onNavigate={navigate} collapsed={collapsed} onToggleCollapse={() => setCollapsed(c => !c)} allPagesOpen={allPagesOpen} onCloseAllPages={closeAllPages} />
       <div className="main">
-        <Navbar currentPage={page} onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
+        <Navbar currentPage={page} onNavigate={navigate} />
         <main className="content" id="main-content" ref={contentRef} tabIndex={-1}>
           {startupError && <p className="feedback error" role="alert">Monitoring data could not be loaded. The connection will retry automatically; displayed defaults are not sensor readings.</p>}
           <OperationalStatus onNavigate={navigate}>

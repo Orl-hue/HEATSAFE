@@ -33,7 +33,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         assert.equal(writes, 0); await context.close(); continue;
       }
       await quick.waitFor();
-      for (const theme of ['dark', 'light']) {
+      for (const theme of ['light']) {
         await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
         for (const width of [320, 390, 720]) {
           await page.setViewportSize({ width, height: 844 });
@@ -124,6 +124,6 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     await page.getByRole('link', { name: 'Try connecting again' }).click();
     await page.getByRole('heading', { name: 'A clearer view of the heat.', exact: true }).waitFor();
     await context.close();
-    console.log('Mobile checks passed: quick navigation, roles, touch targets, 320/390/720px themes, refresh/error/offline, install states, manifest/icon decoding, generic offline-only cache and reconnect. APIs mocked; no OS install or live writes.');
+    console.log('Mobile checks passed: quick navigation, roles, touch targets, light appearance at 320/390/720px, refresh/error/offline, install states, manifest/icon decoding, generic offline-only cache and reconnect. APIs mocked; no OS install or live writes.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

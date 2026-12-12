@@ -78,7 +78,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     await page.getByRole('button', { name: 'Hide password' }).click();
     assert.equal(await eyeIcons.nth(0).evaluate(el => el.classList.contains('is-active')), true);
     assert.equal(await eyeIcons.nth(1).evaluate(el => el.classList.contains('is-active')), false);
-    for (const theme of ['light', 'dark']) {
+    for (const theme of ['light']) {
       await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
       for (const [width, height] of [[1440, 950], [768, 1024], [390, 844], [320, 568], [740, 360]]) {
         await page.setViewportSize({ width, height });
@@ -137,6 +137,6 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     assert.equal(await page.title(), "Administrator sign in | HEATSAFE · St. Mary's College of Tagum Inc.");
     assert.deepEqual(errors, []);
     await context.close();
-    console.log('Login checks passed: responsive themes, validation/focus, password toggle, duplicate prevention, API errors, timeouts/retry and successful dashboard transition. All APIs mocked.');
+    console.log('Login checks passed: responsive light appearance, validation/focus, password toggle, duplicate prevention, API errors, timeouts/retry and successful dashboard transition. All APIs mocked.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -158,7 +158,7 @@ const { createInitialConfig } = require('../shared/initialConfig');
     await danger.scrollIntoViewIfNeeded();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'Settings must fit a phone screen');
     const numberStyle = await danger.evaluate(el => ({ background: getComputedStyle(el).backgroundColor, width: el.getBoundingClientRect().width }));
-    assert.notEqual(numberStyle.background, 'rgb(255, 255, 255)', 'numeric inputs use the current dark theme');
+    assert.equal(numberStyle.background, 'rgb(234, 243, 245)', 'numeric inputs use the fixed light surface');
     assert.ok(numberStyle.width > 200 && numberStyle.width < 390);
     await page.screenshot({ path: '.tmp-ui-results/settings-mobile-tested.png' });
     await page.setViewportSize({ width: 1280, height: 720 });

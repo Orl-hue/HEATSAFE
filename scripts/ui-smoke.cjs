@@ -122,8 +122,8 @@ const freshIncidents = () => [{ id: 'test-open', nodeId: 'TEST-01', nodeName: no
       await page.getByRole('heading', { name: 'Monitoring overview' }).waitFor();
       checks++;
       await page.locator('#navbar-actions-toggle').click();
-      await page.getByRole('button', { name: 'Switch to light theme' }).click();
       assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+      assert.equal(await page.locator('#navbar-actions').getByText(/theme/i).count(), 0);
       checks++;
       if (role === 'administrator') await page.screenshot({ path: path.join(folder, 'administrator-dashboard-light.png'), fullPage: true });
       assert.equal(await page.evaluate(() => window.__chartLabels.includes('NOW')), false, 'historical endpoint must not claim NOW');

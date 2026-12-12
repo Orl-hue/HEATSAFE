@@ -11,7 +11,6 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     fs.mkdirSync('.tmp-ui-results', { recursive: true });
     // Hold both startup stages so a fast local server cannot hide regressions.
     const startup = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await startup.addInitScript(() => localStorage.setItem('heatsafe-theme', 'light'));
     let releaseWorkspace, releaseSession;
     const workspaceGate = new Promise(resolve => { releaseWorkspace = resolve; });
     const sessionGate = new Promise(resolve => { releaseSession = resolve; });
@@ -91,7 +90,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         assert.ok(!writes.includes('/api/logout'), 'server expiry clears local access without revoking other sessions');
       } else if (scenario === 'success') {
         await loader.waitFor();
-        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark', 'default theme is ready before the dashboard mounts');
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'light', 'fixed light appearance is ready before the dashboard mounts');
         assert.equal(await nav.count(), 0);
         assert.equal(await page.locator('.loading-brand .brand-logo').isVisible(), true);
         assert.equal(await page.locator('.loading-wordmark').innerText(), 'HEATSAFE');
@@ -107,7 +106,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         assert.ok(Math.abs(orbitBounds.x + orbitBounds.width / 2 - screenBounds.x - screenBounds.width / 2) < 1);
         assert.ok(Math.abs(orbitBounds.y + orbitBounds.height / 2 - screenBounds.y - screenBounds.height / 2) < 1);
         assert.equal(await page.getByRole('main').getAttribute('aria-busy'), 'true');
-        for (const theme of ['light', 'dark']) {
+        for (const theme of ['light']) {
           await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
           for (const width of [1440, 390, 320]) {
             await page.setViewportSize({ width, height: 950 });
@@ -160,6 +159,6 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       assert.ok(writes.every(path => ['/api/login', '/api/logout'].includes(path)));
       await context.close();
     }
-    console.log('Loading checks passed: workspace/session startup, saved/default themes, live announcements, stable slow-loading feedback, successful/failed login, delayed data, empty sensors, background refresh, server errors, 10-second timeout, recovery, expired session, reduced motion and desktop/mobile/landscape layouts. All APIs mocked.');
+    console.log('Loading checks passed: workspace/session startup, fixed light appearance, live announcements, stable slow-loading feedback, successful/failed login, delayed data, empty sensors, background refresh, server errors, 10-second timeout, recovery, expired session, reduced motion and desktop/mobile/landscape layouts. All APIs mocked.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

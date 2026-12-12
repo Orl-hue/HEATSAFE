@@ -138,7 +138,7 @@ export default function Dashboard() {
           available={prediction.available === true}
           quality={prediction.quality}
           sub={prediction.available === true ? `Forecast · ${prediction.time}` : prediction.reason || 'Forecast unavailable'}
-          color="#A78BFA"
+          color="#0D8598"
         />
       </div>
 
@@ -147,75 +147,78 @@ export default function Dashboard() {
         <StatCard icon="thermo" label="Temperature" value={temperature} unit="°C" sub={temperature !== null ? primaryNode.name : sourceFresh ? 'Temperature not reported' : 'Waiting for fresh telemetry'} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" />
         <HumidityBars value={humidity} recentValues={recentHumidity} sub={humidity !== null ? `Relative humidity · ${primaryNode.name}` : sourceFresh ? 'Humidity not reported' : 'Waiting for fresh telemetry'} />
         <BatteryDonut value={batterySummary.average} sub={`${batterySummary.count}/${nodes.length} with fresh battery readings · ${batterySummary.lowCount} low`} />
-        <StatCard icon="wifi" label="Online nodes" value={onlineCount} unit={`/ ${nodes.length}`} sub="Devices reporting to the network" color="#16A6BE" />
+        <StatCard icon="bell" label="Recent alerts" value={alerts.length} sub={alerts.length ? 'Reports to review' : 'No alerts reported'} color="#16A6BE" />
       </div>
 
-      <div className="section-title"><Icon name="chart" />Network trends</div>
-      <div className="card chart-card" style={{ padding: 0 }}>
-        <HistoricalTrendChart
-          metric={histMetric}
-          onMetricChange={setHistMetric}
-          labels={histLabels}
-          series={histSeries[histMetric]}
-          unit={histUnit[histMetric]}
-          dangerThreshold={settings?.dangerThreshold ?? 42}
-          extremeThreshold={settings?.extremeThreshold ?? 52}
-          periodLabel={selectedTrend.granularity === 'hourly' ? 'Hourly averages' : 'Recorded minute readings'}
-          pointLabel={selectedTrend.granularity === 'hourly' ? 'Hours' : 'Readings'}
-          lightSurface
-        />
-      </div>
+      <div className="dashboard-insights">
+        <section className="dashboard-trends" aria-labelledby="dashboard-trends-heading">
+          <h2 className="section-title" id="dashboard-trends-heading"><Icon name="chart" />Network trends</h2>
+          <div className="card chart-card" style={{ padding: 0 }}>
+            <HistoricalTrendChart
+              metric={histMetric}
+              onMetricChange={setHistMetric}
+              labels={histLabels}
+              series={histSeries[histMetric]}
+              unit={histUnit[histMetric]}
+              dangerThreshold={settings?.dangerThreshold ?? 42}
+              extremeThreshold={settings?.extremeThreshold ?? 52}
+              periodLabel={selectedTrend.granularity === 'hourly' ? 'Hourly averages' : 'Recorded minute readings'}
+              pointLabel={selectedTrend.granularity === 'hourly' ? 'Hours' : 'Readings'}
+              lightSurface
+            />
+          </div>
+        </section>
 
-      {/* Replaces the old duplicate "Live monitoring" card (which just
-          repeated the hero's numbers) with new information: a real
-          breakdown of node status, and a preview of recent real alerts. */}
-      <div className="section-title"><Icon name="nodes" />Network status</div>
-      <div className="grid grid-2">
-        <div className="card">
-          <div className="card-title">Nodes by category</div>
-          <div className="node-breakdown">
-            <div className="node-breakdown-row">
-              <span className="dot" style={{ background: 'var(--success)' }} />
-              <span className="lbl">Below configured danger</span>
-              <span className="val">{cautionNodeCount}</span>
+        <section className="dashboard-network" aria-labelledby="dashboard-network-heading">
+          <h2 className="section-title" id="dashboard-network-heading"><Icon name="nodes" />Network status</h2>
+          <div className="grid grid-2">
+            <div className="card">
+              <div className="card-title">Nodes by category</div>
+              <div className="node-breakdown">
+                <div className="node-breakdown-row">
+                  <span className="dot" style={{ background: 'var(--success)' }} />
+                  <span className="lbl">Below configured danger</span>
+                  <span className="val">{cautionNodeCount}</span>
+                </div>
+                <div className="node-breakdown-row">
+                  <span className="dot" style={{ background: 'var(--danger)' }} />
+                  <span className="lbl">Danger</span>
+                  <span className="val">{dangerNodeCount}</span>
+                </div>
+                <div className="node-breakdown-row">
+                  <span className="dot" style={{ background: 'var(--extreme)' }} />
+                  <span className="lbl">Extreme</span>
+                  <span className="val">{extremeNodeCount}</span>
+                </div>
+                <div className="node-breakdown-row">
+                  <span className="dot" style={{ background: 'var(--text-faint)' }} />
+                  <span className="lbl">Offline</span>
+                  <span className="val">{offlineCount}</span>
+                </div>
+              </div>
+              <div className="card-title" style={{ marginTop: 16 }}>Fleet health</div>
+              <div className="live-row"><span className="lbl"><Icon name="wifi" />Online devices</span><span className="val">{onlineCount} / {nodes.length}</span></div>
+              <div className="live-row"><span className="lbl"><Icon name="mail" />Last ingest</span><span className="val">{connection.lastSync}</span></div>
             </div>
-            <div className="node-breakdown-row">
-              <span className="dot" style={{ background: 'var(--danger)' }} />
-              <span className="lbl">Danger</span>
-              <span className="val">{dangerNodeCount}</span>
-            </div>
-            <div className="node-breakdown-row">
-              <span className="dot" style={{ background: 'var(--extreme)' }} />
-              <span className="lbl">Extreme</span>
-              <span className="val">{extremeNodeCount}</span>
-            </div>
-            <div className="node-breakdown-row">
-              <span className="dot" style={{ background: 'var(--text-faint)' }} />
-              <span className="lbl">Offline</span>
-              <span className="val">{offlineCount}</span>
+
+            <div className="card">
+              <div className="card-title">Recent alerts</div>
+              {recentAlerts.length ? recentAlerts.map((a, i) => (
+                <div className="alert-item" key={i} style={{ padding: '10px 0' }}>
+                  <div className="alert-ic" style={{ background: cat.color + '1a' }}>
+                    <Icon name="alert" />
+                  </div>
+                  <div className="alert-body">
+                    <div className="row1"><span className="title">{a.title}</span><span className="time">See receipt details below</span></div>
+                    <div className="desc">{a.desc}</div>
+                  </div>
+                </div>
+              )) : (
+                <div style={{ padding: '20px 0', textAlign: 'center', color: 'var(--text-faint)' }}>No alerts yet.</div>
+              )}
             </div>
           </div>
-          <div className="card-title" style={{ marginTop: 16 }}>Fleet health</div>
-          <div className="live-row"><span className="lbl"><Icon name="wifi" />Online devices</span><span className="val">{onlineCount} / {nodes.length}</span></div>
-          <div className="live-row"><span className="lbl"><Icon name="mail" />Last ingest</span><span className="val">{connection.lastSync}</span></div>
-        </div>
-
-        <div className="card">
-          <div className="card-title">Recent recorded observations</div>
-          {recentAlerts.length ? recentAlerts.map((a, i) => (
-            <div className="alert-item" key={i} style={{ padding: '10px 0' }}>
-              <div className="alert-ic" style={{ background: cat.color + '1a' }}>
-                <Icon name="alert" />
-              </div>
-              <div className="alert-body">
-                <div className="row1"><span className="title">{a.title}</span><span className="time">See receipt details below</span></div>
-                <div className="desc">{a.desc}</div>
-              </div>
-            </div>
-          )) : (
-            <div style={{ padding: '20px 0', textAlign: 'center', color: 'var(--text-faint)' }}>No alerts yet.</div>
-          )}
-        </div>
+          </section>
       </div>
     </div>
   );

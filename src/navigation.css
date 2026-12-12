@@ -54,7 +54,6 @@
 }
 .app .collapse-chevron { transition: transform 240ms var(--nav-ease); }
 .app .collapse-btn[aria-expanded="false"] .collapse-chevron { transform: rotate(180deg); }
-.app .theme-toggle-icon { animation: nav-theme-arrive 320ms var(--nav-ease); }
 .app .nav-action::after {
   content: attr(data-tooltip);
   position: absolute;
@@ -197,7 +196,6 @@
   .app :is(.navitem, .nav-action, .nav-right > button, .nav-right > a):active:not(:disabled) { transform: scale(.97); }
 }
 @keyframes nav-icon-arrive { 50% { transform: scale(1.12); } }
-@keyframes nav-theme-arrive { from { opacity: 0; transform: rotate(-35deg) scale(.75); } to { opacity: 1; transform: rotate(0) scale(1); } }
 @keyframes nav-bell { 25% { transform: rotate(12deg); } 50% { transform: rotate(-10deg); } 75% { transform: rotate(5deg); } }
 @keyframes nav-results-arrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes nav-all-pages-arrive { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }

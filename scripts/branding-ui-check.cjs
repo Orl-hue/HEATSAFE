@@ -27,7 +27,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${base}/admin`);
     await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
-    for (const theme of ['light', 'dark']) {
+    for (const theme of ['light']) {
       await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
       for (const width of [1440, 390, 320]) {
         await page.setViewportSize({ width, height: 950 });
@@ -71,11 +71,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     });
     assert.equal(alpha.outsideShield, 0);
     assert.equal(alpha.insideShield, 255);
-    for (const theme of ['dark', 'light']) {
-      if (theme === 'light') {
-        await page.locator('#navbar-actions-toggle').click();
-        await page.getByRole('button', { name: 'Switch to light theme' }).click();
-      }
+    for (const theme of ['light']) {
       await page.setViewportSize({ width: 1440, height: 950 });
       await page.waitForFunction(() => Math.abs(document.querySelector('.sidebar').getBoundingClientRect().width - 240) < 1);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -109,7 +105,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     }
     assert.equal(writes, 0);
     assert.deepEqual(errors, []);
-    console.log('Branding checks passed: separate HEATSAFE wordmark, transparent PWA icons, login, sidebar, collapse, keyboard navigation, two themes and 1440/390/320px layouts. No live API writes.');
+    console.log('Branding checks passed: separate HEATSAFE wordmark, transparent PWA icons, login, sidebar, collapse, keyboard navigation, light-only appearance and 1440/390/320px layouts. No live API writes.');
     await context.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

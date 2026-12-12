@@ -82,7 +82,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5179';
     await save.hover();
     await page.waitForTimeout(250);
     assert.notEqual(await save.evaluate(el => getComputedStyle(el).transform), 'none');
-    for (const theme of ['dark', 'light']) {
+    for (const theme of ['light']) {
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
       await page.screenshot({ path: `.tmp-ui-results/system-motion-${theme}.png` });
     }

@@ -87,9 +87,9 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     await cancelAction(saveThresholds, 'Save monitoring settings?', true);
     assert.equal(await page.locator('#sampling-interval').inputValue(), '3600');
     assert.equal(state.settings.samplingInterval, 60);
-    // Focus trap and safe Enter default, plus narrow layouts in both themes.
+    // Focus trap and safe Enter default, plus narrow light-mode layouts.
     await saveThresholds.click();
-    for (const theme of ['light', 'dark']) {
+    for (const theme of ['light']) {
       await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
       for (const width of [1440, 390, 320]) {
         await page.setViewportSize({ width, height: 950 });
@@ -184,7 +184,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     assert.equal(await dialog.evaluate(el => getComputedStyle(el).animationName), 'none');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     fs.mkdirSync('.tmp-ui-results', { recursive: true });
-    for (const theme of ['light', 'dark']) {
+    for (const theme of ['light']) {
       await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
       for (const width of [1440, 390, 320]) {
         await page.setViewportSize({ width, height: 950 });
@@ -200,7 +200,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     await approveAction(logout, 'Log out?', 'Log out', '/api/logout');
     await page.getByRole('heading', { name: 'Administrator sign in', exact: true }).waitFor();
     assert.deepEqual(errors, []);
-    console.log('Confirmation checks passed: cancel/Escape/Enter, focus trap/restore, six theme/viewport combinations, settings/removal/accounts/password/test-email/backup/logout, duplicate approval and server errors. All APIs mocked.');
+    console.log('Confirmation checks passed: cancel/Escape/Enter, focus trap/restore, three light-mode viewport sizes, settings/removal/accounts/password/test-email/backup/logout, duplicate approval and server errors. All APIs mocked.');
     await context.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

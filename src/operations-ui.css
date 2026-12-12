@@ -1,11 +1,7 @@
 /* Operational UI: shared tokens, accessible controls and responsive duty workflows. */
 :root { --text-faint: #586780; --chart-tick: #586780; --accent: #0033A0; }
-[data-theme="dark"] { --text-faint: #A6B4D0; --chart-tick: #A6B4D0; --accent: #4D7FE7; }
 body { line-height: 1.5; }
 .app h1, .app h2, .app h3, .app .brand-text .t1 { font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-[data-theme="dark"] .b-extreme, [data-theme="dark"] .b-danger { color: #FDA4AF; }
-[data-theme="dark"] .b-warning { color: #FDE68A; }
-[data-theme="dark"] .b-success { color: #86EFAC; }
 button, input, select, textarea { font: inherit; }
 button { color: inherit; }
 button:disabled { cursor: not-allowed; }
