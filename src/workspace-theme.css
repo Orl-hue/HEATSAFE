@@ -18,7 +18,7 @@
   --heat-scene-base: #F1F6F8;
   --heat-scene-glow: #CBD5E1;
   --heat-scene-wash: #E2E8F0;
-  --glass-surface: color-mix(in srgb, #FFFFFF 88%, transparent);
+  --glass-surface: color-mix(in srgb, #FFFFFF 92%, transparent);
   --glass-chrome: color-mix(in srgb, #FFFFFF 92%, transparent);
   background: var(--bg);
   color: var(--text);
@@ -148,7 +148,7 @@
 }
 .app .dashboard-page .card:not(.table-wrap):not([role="alert"]),
 .app .dashboard-page .metric-tile {
-  --glass-surface: color-mix(in srgb, #FFFFFF 88%, transparent);
+  --glass-surface: color-mix(in srgb, #FFFFFF 93%, transparent);
   --card: color-mix(in srgb, #FFFFFF 95%, transparent);
   --text: #173C4E;
   --text-dim: #355D6E;

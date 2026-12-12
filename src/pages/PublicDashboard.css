@@ -505,7 +505,7 @@
 .hs-public .hs-footer { border-color: var(--hs-line); }
 .hs-public .hs-bottom-nav a { color: var(--hs-muted); }
 .hs-public {
-  --hs-glass: color-mix(in srgb, #FFFFFF 88%, transparent);
+  --hs-glass: color-mix(in srgb, #FFFFFF 93%, transparent);
   --hs-line: #D7E2EE;
 }
 .hs-public :is(.hs-card, .hs-device-strip, .hs-weather-context, .hs-periods, .hs-chart-card, .hs-table-wrap, .hs-condition, .hs-about, .hs-mobile-menu, .hs-bottom-nav) {
@@ -516,6 +516,12 @@
 .hs-public .hs-chart-card { padding: 24px 24px 0; }
 .hs-public .hs-featured {
   background: linear-gradient(135deg, color-mix(in srgb, #FFFFFF 88%, #FDE68A), var(--hs-glass));
+}
+.hs-public :is(.hs-chart-unit, .hs-architecture span, .hs-weather-context-values > div, .hs-periods) {
+  background-color: color-mix(in srgb, #FFFFFF 78%, transparent);
+}
+.hs-public .hs-condition {
+  background: color-mix(in srgb, #FFF7ED 88%, transparent);
 }
 @media (max-width: 639px) {
   .hs-public .hs-chart-card { padding: 19px 14px 0; }
