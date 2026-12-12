@@ -1,10 +1,4 @@
-/* ============================================================
-   HEATSAFE — weather.com-inspired design system
-   Full replacement stylesheet. Covers every class name used
-   across Sidebar, Navbar, Dashboard, Live, HeatMap, AIPrediction,
-   Analytics, Nodes, Alerts, Reports, Settings, and shared
-   components (StatCard, GaugeCards, HistoricalTrendChart, etc).
-   ============================================================ */
+/* HEATSAFE shared light design system for monitoring and administration. */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 

@@ -178,7 +178,7 @@ export default function HistoricalTrendChart({
     responsive: true,
     maintainAspectRatio: false,
     normalized: true,
-    animation: reduced ? false : { duration: 400, easing: 'easeOutQuart' },
+    animation: reduced ? false : { duration: 550, easing: 'easeOutQuart' },
     interaction: { mode: 'index', intersect: false },
     layout: { padding: { top: 28, right: 18, left: 4 } },
     plugins: {

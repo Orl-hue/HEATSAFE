@@ -1,7 +1,7 @@
 .loading-screen {
-  --loading-bg: #F5F8FF;
-  --loading-text: #17243A;
-  --loading-accent: #0033A0;
+  --loading-bg: #F1F6F8;
+  --loading-text: #173442;
+  --loading-accent: #087C91;
   --loading-gold: #F4C542;
   min-height: 100vh;
   min-height: 100dvh;
@@ -12,8 +12,8 @@
   isolation: isolate;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 50%, #4D7FE714, transparent 34%),
-    radial-gradient(ellipse at 50% 62%, #F4C5420b, transparent 48%),
+    radial-gradient(ellipse at 50% 50%, #38BDF81A, transparent 34%),
+    radial-gradient(ellipse at 50% 62%, #FBBF2410, transparent 48%),
     var(--loading-bg);
   color: var(--loading-text);
 }
@@ -32,8 +32,8 @@
   inset: 0;
   border-radius: 0;
   background-image:
-    linear-gradient(#0033A008 1px, transparent 1px),
-    linear-gradient(90deg, #0033A008 1px, transparent 1px);
+    linear-gradient(#087C9108 1px, transparent 1px),
+    linear-gradient(90deg, #087C9108 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse at center, #000 0%, transparent 72%);
   animation: loading-grid-drift 18s linear infinite;
@@ -41,37 +41,45 @@
 .loading-screen::after {
   width: min(90vw, 480px);
   aspect-ratio: 1;
-  border: 1px solid #0033A014;
-  box-shadow: 0 0 0 26px #0033A008, 0 0 0 54px #0033A005;
+  border: 1px solid #087C9120;
+  box-shadow: 0 0 0 26px #087C9108, 0 0 0 54px #087C9105;
   transform: translate(-50%, -50%);
   animation: loading-rings 5s ease-in-out infinite;
 }
 
 .loading-screen-public {
-  --loading-bg: #090e17;
-  --loading-text: #f0f3f8;
-  --loading-accent: #4D7FE7;
-  color-scheme: dark;
+  --loading-bg: #F1F6F8;
+  --loading-text: #173442;
+  --loading-accent: #087C91;
+  color-scheme: light;
   background:
-    radial-gradient(ellipse at 50% 50%, #4D7FE714, transparent 34%),
-    url('/heatsafe-dashboard-bg.svg') center / cover fixed;
+    radial-gradient(ellipse at 50% 50%, #38BDF81A, transparent 34%),
+    radial-gradient(ellipse at 50% 62%, #FBBF2410, transparent 48%),
+    linear-gradient(132deg, #EAF7FC, #F8FBFC 65%, #FFFAEC);
 }
 .loading-screen-public::before {
   background-image:
-    linear-gradient(#4D7FE70a 1px, transparent 1px),
-    linear-gradient(90deg, #4D7FE70a 1px, transparent 1px);
+    linear-gradient(#087C9108 1px, transparent 1px),
+    linear-gradient(90deg, #087C9108 1px, transparent 1px);
 }
 .loading-screen-public::after {
-  border-color: #4D7FE71a;
-  box-shadow: 0 0 0 26px #4D7FE709, 0 0 0 54px #4D7FE705;
+  border-color: #087C9120;
+  box-shadow: 0 0 0 26px #087C9108, 0 0 0 54px #087C9105;
 }
-.loading-screen-public .loading-orbit { border-color: #4D7FE738; border-top-color: var(--loading-gold); border-right-color: transparent; }
+.loading-screen-public .loading-orbit { border-color: #087C9138; border-top-color: var(--loading-gold); border-right-color: transparent; }
 
 .loading-panel {
   margin: 0;
   text-align: center;
   position: relative;
   z-index: 1;
+  padding: clamp(24px, 5vw, 40px);
+  border: 1px solid #FFFFFFB3;
+  border-radius: 28px;
+  background: color-mix(in srgb, #F5FEFF 68%, transparent);
+  box-shadow: 0 20px 60px #20485818, inset 0 1px 0 #FFFFFFC9;
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  backdrop-filter: blur(22px) saturate(130%);
 }
 .loading-lockup {
   position: relative;

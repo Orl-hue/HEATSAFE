@@ -122,7 +122,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     assert.equal(await page.getByRole('navigation').count(), 0);
     await context.setOffline(false);
     await page.getByRole('link', { name: 'Try connecting again' }).click();
-    await page.getByRole('heading', { name: 'A clearer view of the heat.', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Campus heat conditions.', exact: true }).waitFor();
     await context.close();
     console.log('Mobile checks passed: quick navigation, roles, touch targets, light appearance at 320/390/720px, refresh/error/offline, install states, manifest/icon decoding, generic offline-only cache and reconnect. APIs mocked; no OS install or live writes.');
   } finally { await browser.close(); }

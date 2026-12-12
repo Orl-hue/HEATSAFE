@@ -50,8 +50,8 @@ export default function Login() {
       <main className="login-layout" aria-labelledby="login-heading">
         <section className="login-intro" aria-labelledby="login-intro-heading">
           <p className="login-eyebrow"><i />ST. MARY'S COLLEGE OF TAGUM INC.</p>
-          <h2 id="login-intro-heading">A safer school community.<br /><span>Starts with awareness.</span></h2>
-          <p className="login-intro-copy">Your workspace for monitoring school heat conditions, managing sensors, and keeping the school community informed.</p>
+          <h2 id="login-intro-heading">Campus heat<br /><span>monitoring</span></h2>
+          <p className="login-intro-copy">Manage campus sensors, heat thresholds, alerts, and reports.</p>
           <LoginHeatWave />
           <div className="login-features"><span><Icon name="live" />Live monitoring</span><span><Icon name="nodes" />Sensor management</span><span><Icon name="bell" />Heat alerts</span></div>
         </section>
@@ -59,9 +59,7 @@ export default function Login() {
         <div className="login-access-label"><span className="login-access-icon"><Icon name="user" /></span><span>ADMINISTRATOR ACCESS</span></div>
         <h1 className="login-heading" id="login-heading">Administrator sign in</h1>
         {sessionNotice && <p className="login-session-notice" role="status">{sessionNotice}</p>}
-        <p className="login-desc">
-          Welcome back. Sign in to manage your monitoring system.
-        </p>
+        <p className="login-desc">Sign in to manage campus sensors, heat thresholds, alerts, and reports.</p>
 
         <div className="login-field">
           <label htmlFor="login-username">Username</label>
@@ -153,7 +151,7 @@ export default function Login() {
         <div className="login-public-link"><span>Just checking the conditions?</span><a href="/">View public dashboard</a></div>
       </form>
       </main>
-      <footer className="login-footer"><span>HEATSAFE <i /> Environmental monitoring</span><span>Feel informed. Stay safe.</span></footer>
+      <footer className="login-footer"><span>HEATSAFE <i /> Campus monitoring</span><span>St. Mary's College of Tagum Inc.</span></footer>
     </div>
   );
 }

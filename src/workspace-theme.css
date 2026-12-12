@@ -1,25 +1,25 @@
 /* Keep the workspace light while letting heat risk tint its frosted backdrop. */
 .app, .confirmation-dialog {
-  --bg: #F3F8FA;
-  --card: #ffffff;
-  --card-2: #EAF3F5;
-  --border: #D7E5E9;
-  --border-strong: #AFC9D0;
-  --text: #173442;
-  --text-dim: #46616D;
-  --text-faint: #607985;
-  --accent: #087C91;
-  --accent-fill: #087C91;
+  --bg: #F7F9FC;
+  --card: #FFFFFF;
+  --card-2: #F1F5F9;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --text: #1E293B;
+  --text-dim: #475569;
+  --text-faint: #64748B;
+  --accent: #2563EB;
+  --accent-fill: #2563EB;
   --accent-ink: #FFFFFF;
-  --accent-soft: #087C9114;
+  --accent-soft: #2563EB1A;
   --chart-grid: #DCE9EC;
   --chart-tick: #607985;
-  --shadow-color: #20485816;
+  --shadow-color: #0F172A0D;
   --heat-scene-base: #F1F6F8;
   --heat-scene-glow: #CBD5E1;
   --heat-scene-wash: #E2E8F0;
-  --glass-surface: color-mix(in srgb, #F5FEFF 72%, transparent);
-  --glass-chrome: color-mix(in srgb, #FFFFFF 82%, transparent);
+  --glass-surface: color-mix(in srgb, #FFFFFF 88%, transparent);
+  --glass-chrome: color-mix(in srgb, #FFFFFF 92%, transparent);
   background: var(--bg);
   color: var(--text);
 }
@@ -42,8 +42,8 @@
 .app .sidebar {
   background: var(--glass-chrome);
   border-right-color: color-mix(in srgb, var(--border) 78%, transparent);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 .app .sidebar .brand { margin-bottom: 24px; padding: 5px 4px 12px; }
 .workspace-brand { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; }
@@ -64,8 +64,8 @@
 .app .navbar {
   background: var(--glass-chrome);
   border-bottom-color: color-mix(in srgb, var(--border) 78%, transparent);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 .app .navbar .search { border-radius: 10px; background: var(--glass-surface); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .app .navbar .icon-btn { border-radius: 12px; }
@@ -95,8 +95,8 @@
   border-color: color-mix(in srgb, var(--border) 78%, transparent);
   margin-bottom: 18px;
   padding: 10px 16px;
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 .app .context-heading { margin-bottom: 4px; }
 .app .context-heading > strong { font-size: 12px; letter-spacing: 0; }
@@ -107,7 +107,21 @@
 .operational-guidance summary { width: fit-content; padding: 6px 0; }
 .app .operational-guidance p { margin: 0 0 6px; font-size: 11px; }
 .app .tb-btn:not(.ghost):not(.danger) { background: var(--accent-fill); color: var(--accent-ink); }
-.app .tb-btn.ghost { border: 1px solid var(--border); background: var(--glass-surface); }
+.app .tb-btn.ghost {
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: color-mix(in srgb, var(--accent) 5%, var(--glass-surface));
+  color: var(--accent);
+}
+.confirmation-dialog .tb-btn.ghost {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: color-mix(in srgb, var(--accent) 5%, var(--glass-surface));
+  color: var(--accent);
+}
+.app .icon-btn {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+  background: color-mix(in srgb, var(--accent) 5%, var(--glass-surface));
+  color: var(--accent);
+}
 .app .switch.on { background: var(--accent-fill); border-color: var(--accent-fill); }
 .app .weather-trend-card { background: var(--glass-surface); color: var(--text); box-shadow: none; border-radius: var(--radius); }
 .app .card:not(.table-wrap):not([role="alert"]),
@@ -119,16 +133,29 @@
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
+.app .table-wrap,
+.app .search-results,
+.app .nav-actions-dropdown,
+.confirmation-dialog {
+  background: var(--glass-chrome);
+  border-color: color-mix(in srgb, var(--border) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.confirmation-dialog { box-shadow: 0 24px 80px #20485824; }
+.app :is(input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea) {
+  background-color: color-mix(in srgb, #F5FEFF 78%, transparent);
+}
 .app .dashboard-page .card:not(.table-wrap):not([role="alert"]),
 .app .dashboard-page .metric-tile {
-  --glass-surface: color-mix(in srgb, #DDF5F7 76%, transparent);
-  --card: color-mix(in srgb, #F0FAFB 92%, transparent);
+  --glass-surface: color-mix(in srgb, #FFFFFF 88%, transparent);
+  --card: color-mix(in srgb, #FFFFFF 95%, transparent);
   --text: #173C4E;
   --text-dim: #355D6E;
   --text-faint: #527383;
-  --card-2: #CDEBF0;
-  --border: #FFFFFF80;
-  --border-strong: #8ABBC4;
+  --card-2: #EFF4FA;
+  --border: #FFFFFFD9;
+  --border-strong: #C7D5E4;
   --success: #147247;
   --warning: #8C5700;
   --danger: #B84824;
@@ -143,8 +170,15 @@
   backdrop-filter: blur(22px) saturate(135%);
 }
 .app .dashboard-page .card.hero-card:not(.table-wrap):not([role="alert"]) {
-  background: linear-gradient(125deg, #DDF5F7E8, #ECF9F9E8 72%, #F7FCFCE8);
+  background: linear-gradient(125deg, #FFFFFFF2, #F7FAFFF0 72%, #EFF6FFF0);
 }
+.app .dashboard-page .hero-card { border-radius: 22px; }
+.app .dashboard-page .dashboard-metrics { gap: 16px; }
+.app .dashboard-page .dashboard-metrics > * { min-width: 0; }
+.app .dashboard-page .dashboard-metrics > * > .card { height: 100%; }
+.app .dashboard-page .dashboard-insights { gap: 20px; margin-top: 26px; }
+.app .dashboard-page .chart-card { overflow: hidden; border-radius: 18px; }
+.app .dashboard-page .section-title { margin-top: 0; margin-bottom: 14px; letter-spacing: .06em; }
 .app .card:not(.table-wrap):not([role="alert"]):hover { border-color: var(--border-strong); }
 .app .weather-trend-card .card-header h2,
 .app .weather-trend-card .now-val strong,
@@ -164,6 +198,12 @@
   background: var(--glass-chrome);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .app .dashboard-page .card:not(.table-wrap):not([role="alert"]):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px #17344216, inset 0 1px 0 #FFFFFFC0;
+  }
 }
 @media (min-width: 721px) and (max-width: 1100px) {
   .app .sidebar .workspace-brand .brand-logo-compact { width: 42px; height: 42px; }

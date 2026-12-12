@@ -95,8 +95,12 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
         assert.equal(await page.locator('.loading-brand .brand-logo').isVisible(), true);
         assert.equal(await page.locator('.loading-wordmark').innerText(), 'HEATSAFE');
         assert.equal(await page.locator('.loading-spinner').count(), 0);
-        assert.equal(await page.locator('.loading-orbit').evaluate(el => getComputedStyle(el).animationName), 'loading-orbit-spin');
-        assert.equal(await page.locator('.loading-orbit').evaluate(el => getComputedStyle(el).animationTimingFunction), 'ease-in-out');
+        const orbitStyle = await page.locator('.loading-orbit').evaluate(el => {
+          const style = getComputedStyle(el);
+          return { animationName: style.animationName, animationTimingFunction: style.animationTimingFunction };
+        });
+        assert.deepEqual(orbitStyle.animationName.split(',').map(name => name.trim()), ['loading-orbit-spin', 'loading-orbit-pulse']);
+        assert.deepEqual(orbitStyle.animationTimingFunction.split(',').map(timing => timing.trim()), ['linear', 'ease-in-out']);
         const orbitBounds = await page.locator('.loading-orbit').boundingBox();
         const lockupBounds = await page.locator('.loading-brand').boundingBox();
         const screenBounds = await page.locator('.loading-screen').boundingBox();

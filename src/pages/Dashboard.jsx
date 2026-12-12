@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import StatCard from '../components/statcard.jsx';
 import HistoricalTrendChart from '../components/HistoricalTrendChart.jsx';
 import { Icon } from '../lib/icons.jsx';
@@ -7,7 +8,17 @@ import { heatCategory, makeChartFromHistory, computeRealTrend } from '../lib/hel
 import { PredictionRing, HumidityBars, BatteryDonut } from '../components/Gaugecards.jsx';
 import { latestObservation, formatPht, freshBatterySummary, isFreshNode } from '../lib/operationsUi.mjs';
 
+const dashboardSequence = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { staggerChildren: 0.075, delayChildren: 0.04 } },
+};
+const dashboardItem = {
+  hidden: { opacity: 0, y: 14 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] } },
+};
+
 export default function Dashboard() {
+  const reducedMotion = useReducedMotion();
   const { live, prediction, nodes, alerts, connection, history, nodeHistory, settings } = useHeatsafe();
   const [histMetric, setHistMetric] = useState('temperature');
 
@@ -67,34 +78,34 @@ export default function Dashboard() {
 
   if (!nodes.length) {
     return (
-      <div className="page active dashboard-page">
-        <div className="page-head">
+      <motion.div className="page active dashboard-page" variants={dashboardSequence} initial={reducedMotion ? false : 'hidden'} animate="visible">
+        <motion.div className="page-head" variants={dashboardItem}>
           <div><span className="dashboard-eyebrow">Campus heat safety</span><h1>Dashboard overview</h1><p>Live telemetry from the sensor ingest pipeline</p></div>
           <div className="badge b-danger"><Icon name="wifioff" />Telemetry offline</div>
-        </div>
-        <div className="card telemetry-empty-state">
+        </motion.div>
+        <motion.div className="card telemetry-empty-state" variants={dashboardItem}>
           <h2 style={{ marginBottom: 8 }}>Waiting for sensor telemetry</h2>
           <p style={{ color: 'var(--text-faint)', margin: 0 }}>
             No sensor nodes have reported yet. Verify the device URL and sensor API key.
           </p>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     );
   }
 
   return (
-    <div className="page active dashboard-page">
-      <div className="page-head">
+    <motion.div className="page active dashboard-page" variants={dashboardSequence} initial={reducedMotion ? false : 'hidden'} animate="visible">
+      <motion.div className="page-head" variants={dashboardItem}>
         <div><span className="dashboard-eyebrow">Campus heat safety</span><h1>Monitoring overview</h1><p>Latest local observation · {primaryNode.name} ({primaryNode.id}) · {formatPht(primaryNode.lastSeen)}</p></div>
         <div className={`badge ${connection.status === 'online' ? 'b-success' : 'b-danger'}`}>
           <Icon name={connection.status === 'online' ? 'check' : 'wifioff'} style={{ width: 12, height: 12 }} />
           {connection.status === 'online' ? 'Live telemetry connected' : 'Telemetry offline'}
         </div>
-      </div>
+      </motion.div>
 
       {/* Hero: the one number that matters most, given real focal weight instead
           of competing equally with nine other boxes. */}
-      <div className="card hero-card">
+      <motion.div className="card hero-card" variants={dashboardItem}>
         <div className="hero-badge" style={{ background: cat.color + '1a', color: cat.color, position: 'relative' }}>
           <div className="v">{live.heatIndex ?? '—'}</div>
           <span style={{ position: 'absolute', top: 12, right: 14, fontSize: 11, fontWeight: 600, opacity: 0.85 }}>°C</span>
@@ -140,18 +151,18 @@ export default function Dashboard() {
           sub={prediction.available === true ? `Forecast · ${prediction.time}` : prediction.reason || 'Forecast unavailable'}
           color="#0D8598"
         />
-      </div>
+      </motion.div>
 
       {/* Secondary metrics — trimmed to what isn't already in the hero above. */}
-      <div className="grid grid-4" style={{ marginTop: 14 }}>
-        <StatCard icon="thermo" label="Temperature" value={temperature} unit="°C" sub={temperature !== null ? primaryNode.name : sourceFresh ? 'Temperature not reported' : 'Waiting for fresh telemetry'} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" />
-        <HumidityBars value={humidity} recentValues={recentHumidity} sub={humidity !== null ? `Relative humidity · ${primaryNode.name}` : sourceFresh ? 'Humidity not reported' : 'Waiting for fresh telemetry'} />
-        <BatteryDonut value={batterySummary.average} sub={`${batterySummary.count}/${nodes.length} with fresh battery readings · ${batterySummary.lowCount} low`} />
-        <StatCard icon="bell" label="Recent alerts" value={alerts.length} sub={alerts.length ? 'Reports to review' : 'No alerts reported'} color="#16A6BE" />
-      </div>
+      <motion.div className="grid grid-4 dashboard-metrics" style={{ marginTop: 14 }} variants={dashboardSequence}>
+        <motion.div variants={dashboardItem}><StatCard icon="thermo" label="Temperature" value={temperature} unit="°C" sub={temperature !== null ? primaryNode.name : sourceFresh ? 'Temperature not reported' : 'Waiting for fresh telemetry'} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" /></motion.div>
+        <motion.div variants={dashboardItem}><HumidityBars value={humidity} recentValues={recentHumidity} sub={humidity !== null ? `Relative humidity · ${primaryNode.name}` : sourceFresh ? 'Humidity not reported' : 'Waiting for fresh telemetry'} /></motion.div>
+        <motion.div variants={dashboardItem}><BatteryDonut value={batterySummary.average} sub={`${batterySummary.count}/${nodes.length} with fresh battery readings · ${batterySummary.lowCount} low`} /></motion.div>
+        <motion.div variants={dashboardItem}><StatCard icon="bell" label="Recent alerts" value={alerts.length} sub={alerts.length ? 'Reports to review' : 'No alerts reported'} color="#16A6BE" /></motion.div>
+      </motion.div>
 
-      <div className="dashboard-insights">
-        <section className="dashboard-trends" aria-labelledby="dashboard-trends-heading">
+      <motion.div className="dashboard-insights" variants={dashboardSequence}>
+        <motion.section className="dashboard-trends" aria-labelledby="dashboard-trends-heading" variants={dashboardItem}>
           <h2 className="section-title" id="dashboard-trends-heading"><Icon name="chart" />Network trends</h2>
           <div className="card chart-card" style={{ padding: 0 }}>
             <HistoricalTrendChart
@@ -167,9 +178,9 @@ export default function Dashboard() {
               lightSurface
             />
           </div>
-        </section>
+        </motion.section>
 
-        <section className="dashboard-network" aria-labelledby="dashboard-network-heading">
+        <motion.section className="dashboard-network" aria-labelledby="dashboard-network-heading" variants={dashboardItem}>
           <h2 className="section-title" id="dashboard-network-heading"><Icon name="nodes" />Network status</h2>
           <div className="grid grid-2">
             <div className="card">
@@ -218,8 +229,8 @@ export default function Dashboard() {
               )}
             </div>
           </div>
-          </section>
-      </div>
-    </div>
+          </motion.section>
+      </motion.div>
+    </motion.div>
   );
 }

@@ -45,6 +45,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     const publicDashboard = page.getByRole('link', { name: 'View public dashboard', exact: true });
     assert.equal(await heading.evaluate(el => getComputedStyle(el).textAlign), 'center');
     assert.equal(await submit.evaluate(el => getComputedStyle(el).justifyContent), 'center');
+    assert.match(await submit.evaluate(el => getComputedStyle(el).backgroundImage), /rgb\(29, 78, 216\).*rgb\(59, 130, 246\)/, 'sign-in action uses a blue gradient');
     assert.equal(await submit.locator('svg').count(), 0);
     assert.equal(await publicDashboard.evaluate(el => getComputedStyle(el).textAlign), 'center');
     assert.equal(await publicDashboard.locator('svg').count(), 0);

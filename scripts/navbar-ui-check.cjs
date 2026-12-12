@@ -307,7 +307,7 @@ const pages = [
     await page.goto(`${base}/admin`);
     await page.getByRole('link', { name: 'Public view', exact: true }).click();
     await page.waitForURL(`${base}/`);
-    await page.getByRole('heading', { name: 'A clearer view of the heat.', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Campus heat conditions.', exact: true }).waitFor();
     assert.deepEqual(errors, []);
     console.log('PASS: all 10 pages at six widths; keyboard focus/wrapping, Ctrl/Command+K, search arrows/clear/Escape, motion and reduced motion, mobile quick links, no overflow, light-only appearance, navigation guards, logo, logout and public view. All APIs mocked.');
     await context.close();
