@@ -17,6 +17,21 @@ const dashboardItem = {
   visible: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 150, damping: 24 } },
 };
 
+function AnimatedReading({ value }) {
+  const reducedMotion = useReducedMotion();
+  const display = value ?? '—';
+  return (
+    <motion.span
+      key={String(display)}
+      initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reducedMotion ? 0 : 0.3, ease: 'easeOut' }}
+    >
+      {display}
+    </motion.span>
+  );
+}
+
 export default function Dashboard() {
   const reducedMotion = useReducedMotion();
   const { live, prediction, nodes, alerts, connection, history, nodeHistory, settings } = useHeatsafe();
@@ -106,13 +121,13 @@ export default function Dashboard() {
       {/* Hero: the one number that matters most, given real focal weight instead
           of competing equally with nine other boxes. */}
       <motion.div className="card hero-card" variants={dashboardItem}>
-        <div className="hero-badge" style={{ background: cat.color + '1a', color: cat.color, position: 'relative' }}>
-          <div className="v">{live.heatIndex ?? '—'}</div>
+        <motion.div className="hero-badge" style={{ position: 'relative' }} animate={{ backgroundColor: cat.color + '1a', color: cat.color }} transition={{ duration: reducedMotion ? 0 : 0.45, ease: 'easeOut' }}>
+          <div className="v"><AnimatedReading value={live.heatIndex} /></div>
           <span style={{ position: 'absolute', top: 12, right: 14, fontSize: 11, fontWeight: 600, opacity: 0.85 }}>°C</span>
           <div className="u">{sourceFresh ? 'heat index' : 'last recorded index'}</div>
-        </div>
+        </motion.div>
         <div className="hero-body">
-          <div className={`badge ${cat.cls}`} style={{ marginBottom: 10 }}>{cat.label}</div>
+          <motion.div key={cat.label} className={`badge ${cat.cls}`} style={{ marginBottom: 10 }} initial={reducedMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.25, ease: 'easeOut' }}>{cat.label}</motion.div>
           <p className="hero-desc">{cat.desc}</p>
           <p className="hero-action"><strong>Recommended:</strong> {cat.action}</p>
           {sourceFresh && <div className="pagasa-scale">
@@ -155,10 +170,10 @@ export default function Dashboard() {
 
       {/* Secondary metrics — trimmed to what isn't already in the hero above. */}
       <motion.div className="grid grid-4 dashboard-metrics" style={{ marginTop: 14 }} variants={dashboardSequence}>
-        <motion.div variants={dashboardItem}><StatCard icon="thermo" label="Temperature" value={temperature} unit="°C" sub={temperature !== null ? primaryNode.name : sourceFresh ? 'Temperature not reported' : 'Waiting for fresh telemetry'} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" /></motion.div>
+        <motion.div variants={dashboardItem}><StatCard icon="thermo" label="Temperature" value={<AnimatedReading value={temperature} />} unit="°C" sub={temperature !== null ? primaryNode.name : sourceFresh ? 'Temperature not reported' : 'Waiting for fresh telemetry'} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" /></motion.div>
         <motion.div variants={dashboardItem}><HumidityBars value={humidity} recentValues={recentHumidity} sub={humidity !== null ? `Relative humidity · ${primaryNode.name}` : sourceFresh ? 'Humidity not reported' : 'Waiting for fresh telemetry'} /></motion.div>
         <motion.div variants={dashboardItem}><BatteryDonut value={batterySummary.average} sub={`${batterySummary.count}/${nodes.length} with fresh battery readings · ${batterySummary.lowCount} low`} /></motion.div>
-        <motion.div variants={dashboardItem}><StatCard icon="bell" label="Recent alerts" value={alerts.length} sub={alerts.length ? 'Reports to review' : 'No alerts reported'} color="#16A6BE" /></motion.div>
+        <motion.div variants={dashboardItem}><StatCard icon="bell" label="Recent alerts" value={<AnimatedReading value={alerts.length} />} sub={alerts.length ? 'Reports to review' : 'No alerts reported'} color="#16A6BE" /></motion.div>
       </motion.div>
 
       <motion.div className="dashboard-insights" variants={dashboardSequence}>

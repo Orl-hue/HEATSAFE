@@ -205,7 +205,7 @@ input, select { font-family: inherit; }
 .pagasa-scale-marker {
   position: absolute; top: -5px; width: 20px; height: 20px; border-radius: 50%;
   background: var(--card); border: 3px solid var(--text); transform: translateX(-50%);
-  box-shadow: 0 1px 6px rgba(0,0,0,.3);
+  box-shadow: 0 1px 6px rgba(0,0,0,.3); transition: left .65s cubic-bezier(.2,.8,.2,1);
 }
 .pagasa-scale-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-faint); margin-top: 8px; }
 
@@ -669,6 +669,7 @@ tr:hover td { background: var(--card-2); }
 
 /* ---------------- Heat map ---------------- */
 .map-wrap { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+.map-empty { padding: 48px 24px; background: var(--card); color: var(--text-faint); text-align: center; }
 .legend-row { display: flex; align-items: center; gap: 20px; padding: 12px 18px; background: var(--card); font-size: 12px; color: var(--text-dim); flex-wrap: wrap; }
 .legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: -1px; }
 .sensor-pin { display: flex; flex-direction: column; align-items: center; }

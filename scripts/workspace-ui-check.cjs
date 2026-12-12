@@ -28,6 +28,12 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
           state.live = { ...state.live, heatIndex: mode === 'heat-danger' ? 43 : 55 };
           state.nodes = [{ id: 'HS-UI', name: 'Fixture sensor', status: 'online', lastSeen }];
         }
+        if (mode === 'map') {
+          state.nodes = [{
+            id: 'HS-MAP', name: 'Relocated sensor', status: 'online',
+            coordinateSystem: 'WGS84', lat: 7.4512, lng: 125.8123,
+          }];
+        }
         if (mode === 'history') {
           state.history.sampledAt = [new Date(Date.now() - 120000).toISOString(), new Date(Date.now() - 60000).toISOString()];
           state.history.heatIndex = [45, 47]; state.history.temperature = [30, 32]; state.history.humidity = [80, 90];
@@ -58,10 +64,13 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     assert.equal(await page.locator('.app .stat-card').first().evaluate(el => getComputedStyle(el).backdropFilter), 'blur(16px)');
     await navigate('Heat map');
     await page.getByRole('heading', { name: 'Heat map', exact: true }).waitFor();
-    assert.match(await page.locator('.page-head p').innerText(), /St\. Mary's College campus/);
+    assert.match(await page.locator('.page-head p').innerText(), /Verified locations reported by deployed sensor nodes/);
+    await page.getByText('No surveyed coordinates are configured for the current sensor nodes.', { exact: false }).waitFor();
+    assert.equal(await page.locator('.leaflet-container').count(), 0, 'map must not show an old campus reference when nodes lack surveyed coordinates');
+    mode = 'map';
+    await page.reload();
     await page.locator('.leaflet-container').waitFor();
-    await page.locator('.leaflet-interactive').click();
-    await page.getByText("St. Mary's College of Tagum Inc.", { exact: true }).waitFor();
+    assert.deepEqual(await page.locator('.sensor-pin .pin-label').allTextContents(), ['HS-MAP'], 'map displays the configured sensor location without a campus reference pin');
     await navigate('Historical analytics');
     const breach = page.locator('.stat-card').filter({ hasText: 'Threshold breaches' });
     assert.match(await breach.innerText(), /—/);

@@ -1,5 +1,11 @@
 # HEATSAFE — changes in this drop
 
+## Sensor deployment scope — 12 December 2026
+
+- Removed the fixed-location regional weather feed from the public view.
+- The heat map now displays only deployed sensor nodes with surveyed WGS84 coordinates; it no longer uses a fixed campus marker or stale map center.
+- Kept live telemetry, alerts, history, reports and sensor-derived analytics.
+
 ## School-color UI branding — 28 November 2026
 
 - Restored the original shield, rising sun and wave artwork as the HEATSAFE icon in the sidebar, sign-in, public header, loading screen and app icons. The HEATSAFE wordmark is displayed as separate text beside the icon, and the app icon background is transparent outside the shield.
@@ -7,7 +13,7 @@
 - Added subtle heat-index background tints across the public dashboard and administrator workspace. Only current readings set a heat band; stale, offline or missing readings keep the neutral background.
 - Added softly translucent, blurred glass surfaces to the main public and administrator cards so the adaptive backgrounds show through; alerts and data tables remain clear.
 - Reframed public, sign-in, monitoring and offline copy for St. Mary's College of Tagum Inc.; removed city- and CDRRMO-focused operational wording from the UI.
-- Centered the real OpenStreetMap heat map on the user-provided campus coordinates (7.4537528, 125.8174286) and added a distinct school reference marker.
+- Initially centered the OpenStreetMap heat map on a supplied campus coordinate and added a separate school reference marker; the deployment now uses surveyed coordinates reported by each sensor.
 - Kept the requested Royal Blue, White and Gold interface palette. This is the original HEATSAFE logo artwork, not the school's official logo. Heat-risk and device-status colors remain semantic.
 - Verified the production build and mocked branding/public-dashboard browser checks across desktop and mobile layouts.
 

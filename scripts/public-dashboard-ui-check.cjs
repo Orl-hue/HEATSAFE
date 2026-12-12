@@ -13,11 +13,12 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
     for (const width of [1440, 1024, 768, 540, 390, 320]) {
       const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce', hasTouch: width < 640, isMobile: width < 640 });
       const errors = [];
+      const externalWeatherRequests = [];
       let mode = 'live';
       let heat = 39.4;
       await context.route('**/*', async route => {
         const url = new URL(route.request().url());
-        if (url.hostname === 'api.open-meteo.com') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ current: { temperature_2m: 29.1, relative_humidity_2m: 72, apparent_temperature: 34.2 } }) });
+        if (url.hostname === 'api.open-meteo.com') externalWeatherRequests.push(url.hostname);
         if (url.origin !== new URL(base).origin) return route.abort();
         if (!url.pathname.startsWith('/api/')) return route.continue();
         check(route.request().method() === 'GET', 'viewer must never write data');
@@ -43,8 +44,8 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
       check(!(await page.locator('.hs-public').innerText()).toLowerCase().includes('cdrrmo'), 'public dashboard does not present CDRRMO as its focus');
       check(await page.locator('.hs-brand-name').textContent() === 'HEATSAFE', 'public wordmark is displayed as separate text beside the icon');
       check(await page.locator('.hs-brand .brand-logo').isVisible(), 'public brand icon remains visible beside the wordmark');
-      await page.locator('.hs-status.hs-weather').waitFor();
-      check(await page.locator('.hs-weather-context').evaluate(el => getComputedStyle(el).opacity) === '1', 'public content remains visible with reduced motion enabled');
+      check(await page.locator('.hs-weather-context, .hs-status.hs-weather').count() === 0, 'public dashboard does not display regional weather');
+      check(externalWeatherRequests.length === 0, 'public dashboard requests only sensor data');
       check(await page.locator('.hs-auto-update small').textContent() === 'Checks every 30 seconds', 'public refresh matches the saved sampling interval');
       await page.locator('canvas').first().waitFor();
       check(await page.locator('.hs-reading').allTextContents().then(values => values.some(value => value.includes('39.4'))), 'fresh reading displayed');
