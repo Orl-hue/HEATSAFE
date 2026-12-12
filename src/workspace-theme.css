@@ -148,7 +148,7 @@
 }
 .app .dashboard-page .card:not(.table-wrap):not([role="alert"]),
 .app .dashboard-page .metric-tile {
-  --glass-surface: color-mix(in srgb, #FFFFFF 78%, transparent);
+  --glass-surface: color-mix(in srgb, #FFFFFF 44%, transparent);
   --card: color-mix(in srgb, #FFFFFF 95%, transparent);
   --text: #173C4E;
   --text-dim: #355D6E;
@@ -164,13 +164,13 @@
   --accent-soft: #185EAB1A;
   background: var(--glass-surface);
   border-color: #C4D6E7;
-  box-shadow: 0 20px 48px #20485830, inset 0 1px 0 #FFFFFFF2;
+  box-shadow: 0 22px 52px #2048583D, inset 0 1px 0 #FFFFFF, inset 0 0 0 1px #FFFFFF38;
   color: var(--text);
-  -webkit-backdrop-filter: blur(26px) saturate(145%);
-  backdrop-filter: blur(26px) saturate(145%);
+  -webkit-backdrop-filter: blur(30px) saturate(155%);
+  backdrop-filter: blur(30px) saturate(155%);
 }
 .app .dashboard-page .card.hero-card:not(.table-wrap):not([role="alert"]) {
-  background: linear-gradient(125deg, #FFFFFFD9, #F7FAFFD2 72%, #EFF6FFCC);
+  background: linear-gradient(125deg, color-mix(in srgb, #FFFFFF 54%, transparent), color-mix(in srgb, #F7FAFF 48%, transparent) 72%, color-mix(in srgb, #EFF6FF 42%, transparent));
 }
 .app .dashboard-page .hero-card { border-radius: 22px; }
 .app .dashboard-page .dashboard-metrics { gap: 16px; }
