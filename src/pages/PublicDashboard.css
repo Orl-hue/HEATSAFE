@@ -437,8 +437,8 @@
 .hs-public .hs-ambience {
   z-index: -1;
   background:
-    radial-gradient(ellipse at 94% 30%, color-mix(in srgb, var(--hs-heat-glow) 34%, transparent), transparent 48%),
-    radial-gradient(ellipse at 2% 88%, color-mix(in srgb, var(--hs-heat-wash) 28%, transparent), transparent 42%);
+    radial-gradient(ellipse at 94% 30%, color-mix(in srgb, var(--hs-heat-glow) 48%, transparent), transparent 48%),
+    radial-gradient(ellipse at 2% 88%, color-mix(in srgb, var(--hs-heat-wash) 40%, transparent), transparent 42%);
 }
 .hs-public .hs-thermal-rings { border-color: #087C9118; box-shadow: 0 0 0 35px #087C9108, 0 0 0 70px #087C9106, 0 0 0 110px #087C9105, 0 0 0 155px #087C9104; }
 .hs-public .hs-header,
@@ -505,12 +505,12 @@
 .hs-public .hs-footer { border-color: var(--hs-line); }
 .hs-public .hs-bottom-nav a { color: var(--hs-muted); }
 .hs-public {
-  --hs-glass: color-mix(in srgb, #FFFFFF 93%, transparent);
-  --hs-line: #D7E2EE;
+  --hs-glass: color-mix(in srgb, #FFFFFF 84%, transparent);
+  --hs-line: #B8CBDD;
 }
 .hs-public :is(.hs-card, .hs-device-strip, .hs-weather-context, .hs-periods, .hs-chart-card, .hs-table-wrap, .hs-condition, .hs-about, .hs-mobile-menu, .hs-bottom-nav) {
   border-radius: 18px;
-  box-shadow: 0 16px 40px #1734420D, inset 0 1px 0 #FFFFFFC0;
+  box-shadow: 0 16px 40px #17344220, inset 0 1px 0 #FFFFFFE8;
 }
 .hs-public .hs-header { box-shadow: 0 8px 26px #1734420A, inset 0 1px 0 #FFFFFFD9; }
 .hs-public .hs-chart-card { padding: 24px 24px 0; }
@@ -518,7 +518,7 @@
   background: linear-gradient(135deg, color-mix(in srgb, #FFFFFF 88%, #FDE68A), var(--hs-glass));
 }
 .hs-public :is(.hs-chart-unit, .hs-architecture span, .hs-weather-context-values > div, .hs-periods) {
-  background-color: color-mix(in srgb, #FFFFFF 78%, transparent);
+  background-color: color-mix(in srgb, #FFFFFF 82%, transparent);
 }
 .hs-public .hs-condition {
   background: color-mix(in srgb, #FFF7ED 88%, transparent);

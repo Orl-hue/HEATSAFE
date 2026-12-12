@@ -18,7 +18,7 @@
   --heat-scene-base: #F1F6F8;
   --heat-scene-glow: #CBD5E1;
   --heat-scene-wash: #E2E8F0;
-  --glass-surface: color-mix(in srgb, #FFFFFF 92%, transparent);
+  --glass-surface: color-mix(in srgb, #FFFFFF 84%, transparent);
   --glass-chrome: color-mix(in srgb, #FFFFFF 92%, transparent);
   background: var(--bg);
   color: var(--text);
@@ -26,8 +26,8 @@
 .app {
   background-color: var(--heat-scene-base);
   background-image:
-    radial-gradient(ellipse at 86% 4%, color-mix(in srgb, var(--heat-scene-glow) 27%, transparent), transparent 58%),
-    radial-gradient(ellipse at 12% 78%, color-mix(in srgb, var(--heat-scene-wash) 34%, transparent), transparent 48%),
+    radial-gradient(ellipse at 86% 4%, color-mix(in srgb, var(--heat-scene-glow) 44%, transparent), transparent 58%),
+    radial-gradient(ellipse at 12% 78%, color-mix(in srgb, var(--heat-scene-wash) 42%, transparent), transparent 48%),
     linear-gradient(132deg, var(--heat-scene-base), #F8FBFC);
   transition: background-color 700ms ease;
 }
@@ -148,7 +148,7 @@
 }
 .app .dashboard-page .card:not(.table-wrap):not([role="alert"]),
 .app .dashboard-page .metric-tile {
-  --glass-surface: color-mix(in srgb, #FFFFFF 93%, transparent);
+  --glass-surface: color-mix(in srgb, #FFFFFF 84%, transparent);
   --card: color-mix(in srgb, #FFFFFF 95%, transparent);
   --text: #173C4E;
   --text-dim: #355D6E;
@@ -163,14 +163,14 @@
   --accent: #185EAB;
   --accent-soft: #185EAB1A;
   background: var(--glass-surface);
-  border-color: #FFFFFF99;
-  box-shadow: 0 16px 36px #20485820, inset 0 1px 0 #FFFFFFA6;
+  border-color: #C4D6E7;
+  box-shadow: 0 18px 42px #20485826, inset 0 1px 0 #FFFFFFE8;
   color: var(--text);
   -webkit-backdrop-filter: blur(22px) saturate(135%);
   backdrop-filter: blur(22px) saturate(135%);
 }
 .app .dashboard-page .card.hero-card:not(.table-wrap):not([role="alert"]) {
-  background: linear-gradient(125deg, #FFFFFFF2, #F7FAFFF0 72%, #EFF6FFF0);
+  background: linear-gradient(125deg, #FFFFFFE8, #F7FAFFE2 72%, #EFF6FFDC);
 }
 .app .dashboard-page .hero-card { border-radius: 22px; }
 .app .dashboard-page .dashboard-metrics { gap: 16px; }
