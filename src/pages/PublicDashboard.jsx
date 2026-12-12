@@ -23,6 +23,14 @@ const sectionScrollTop = section => Math.max(0, Math.min(
   window.scrollY + section.getBoundingClientRect().top - (document.querySelector('.hs-header')?.getBoundingClientRect().height || 0) - 16,
   document.documentElement.scrollHeight - window.innerHeight
 ));
+const revealMotion = (reduced, delay = 0) => reduced
+  ? { initial: false, whileInView: { opacity: 1, y: 0, scale: 1 }, viewport: { once: true, amount: 0.12 }, transition: { duration: 0 } }
+  : {
+    initial: { opacity: 0, y: 16, scale: 0.99 },
+    whileInView: { opacity: 1, y: 0, scale: 1 },
+    viewport: { once: true, amount: 0.12 },
+    transition: { type: 'spring', stiffness: 150, damping: 24, delay },
+  };
 
 function AnimatedValue({ value }) {
   const reduced = useReducedMotion();
@@ -55,7 +63,7 @@ function MetricCard({ title, icon, value, unit, metric, rows, color, index, feat
   const reduced = useReducedMotion();
   const values = rows.map(row => row[metric]).filter(Number.isFinite);
   const delta = values.length > 1 ? values.at(-1) - values[0] : null;
-  return <motion.article className={`hs-card hs-metric ${featured ? 'hs-featured' : ''} hs-${metric}`} style={{ '--metric-color': color }} initial={reduced ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * .075, duration: .45 }}>
+  return <motion.article className={`hs-card hs-metric ${featured ? 'hs-featured' : ''} hs-${metric}`} style={{ '--metric-color': color }} {...revealMotion(reduced, index * .06)}>
     {current && !reduced && <motion.span key={value} className="hs-reading-flash" initial={{ opacity: .1 }} animate={{ opacity: 0 }} transition={{ duration: 1.2 }} aria-hidden="true" />}
     <div className="hs-card-label"><span>{title}</span><span className="hs-icon-tile"><Icon name={icon} /></span></div>
     <div className="hs-reading"><AnimatedValue value={value} /><span>{unit}</span></div>
@@ -74,9 +82,7 @@ export default function PublicDashboard() {
   const navigationTarget = useRef(null);
   const navigationFrame = useRef(null);
   const reduced = useReducedMotion();
-  const revealOnScroll = reduced
-    ? { initial: false, whileInView: { opacity: 1 }, viewport: { once: true, amount: 0.12 }, transition: { duration: 0 } }
-    : { initial: { opacity: 0 }, whileInView: { opacity: 1 }, viewport: { once: true, amount: 0.12 }, transition: { duration: 0.45, ease: 'easeOut' } };
+  const revealOnScroll = revealMotion(reduced);
   const data = usePublicMonitoring(selected);
   const weather = usePublicWeather();
   useEffect(() => {
@@ -215,7 +221,7 @@ export default function PublicDashboard() {
           <MetricCard title="Air temperature" icon="thermo" metric="temperature" value={reading('temperature')} unit="°C" rows={rows} color="#4D7FE7" index={0} current={current} />
           <MetricCard title="Humidity" icon="droplet" metric="humidity" value={reading('humidity')} unit="%" rows={rows} color="#53cced" index={1} current={current} />
           <MetricCard title="Heat index" icon="sun" metric="heatIndex" value={reading('heatIndex')} unit="°C" rows={rows} color="#F4C542" index={2} featured current={current} />
-          <motion.article className="hs-card hs-risk" style={{ '--risk-color': category.color }} initial={reduced ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .225, duration: .45 }}><div className="hs-card-label"><span>Risk level</span><span className="hs-icon-tile"><Icon name="alert" /></span></div><div className="hs-risk-value">{category.label}</div><p className="hs-metric-caption">{current ? 'Current heat classification' : 'Awaiting a fresh observation'}</p><div className="hs-risk-scale" aria-hidden="true">{['#45c893', '#e6d166', '#efa648', '#fa774d', '#e95865'].map(color => <i key={color} style={{ background: color }} />)}{Number.isFinite(reading('heatIndex')) && <b style={{ left: `${Math.max(2, Math.min(98, (reading('heatIndex') - 20) / 38 * 100))}%` }} />}</div><div className="hs-scale-labels"><span>Lower heat</span><span>Extreme danger</span></div></motion.article>
+          <motion.article className="hs-card hs-risk" style={{ '--risk-color': category.color }} {...revealMotion(reduced, .18)}><div className="hs-card-label"><span>Risk level</span><span className="hs-icon-tile"><Icon name="alert" /></span></div><div className="hs-risk-value">{category.label}</div><p className="hs-metric-caption">{current ? 'Current heat classification' : 'Awaiting a fresh observation'}</p><div className="hs-risk-scale" aria-hidden="true">{['#45c893', '#e6d166', '#efa648', '#fa774d', '#e95865'].map(color => <i key={color} style={{ background: color }} />)}{Number.isFinite(reading('heatIndex')) && <b style={{ left: `${Math.max(2, Math.min(98, (reading('heatIndex') - 20) / 38 * 100))}%` }} />}</div><div className="hs-scale-labels"><span>Lower heat</span><span>Extreme danger</span></div></motion.article>
         </div>
       </section>
       <motion.section className="hs-weather-context" aria-labelledby="hs-weather-context-title" {...revealOnScroll}>

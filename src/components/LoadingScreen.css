@@ -68,18 +68,11 @@
 }
 .loading-screen-public .loading-orbit { border-color: #087C9138; border-top-color: var(--loading-gold); border-right-color: transparent; }
 
-.loading-panel {
+.loading-content {
   margin: 0;
   text-align: center;
   position: relative;
   z-index: 1;
-  padding: clamp(24px, 5vw, 40px);
-  border: 1px solid #FFFFFFB3;
-  border-radius: 28px;
-  background: color-mix(in srgb, #F5FEFF 68%, transparent);
-  box-shadow: 0 20px 60px #20485818, inset 0 1px 0 #FFFFFFC9;
-  -webkit-backdrop-filter: blur(22px) saturate(130%);
-  backdrop-filter: blur(22px) saturate(130%);
 }
 .loading-lockup {
   position: relative;

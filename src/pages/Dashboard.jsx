@@ -10,11 +10,11 @@ import { latestObservation, formatPht, freshBatterySummary, isFreshNode } from '
 
 const dashboardSequence = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.075, delayChildren: 0.04 } },
+  visible: { opacity: 1, transition: { staggerChildren: 0.08, delayChildren: 0.04 } },
 };
 const dashboardItem = {
-  hidden: { opacity: 0, y: 14 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] } },
+  hidden: { opacity: 0, y: 16, scale: 0.99 },
+  visible: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 150, damping: 24 } },
 };
 
 export default function Dashboard() {

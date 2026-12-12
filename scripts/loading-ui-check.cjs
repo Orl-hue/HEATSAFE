@@ -10,7 +10,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
   try {
     fs.mkdirSync('.tmp-ui-results', { recursive: true });
     // Hold both startup stages so a fast local server cannot hide regressions.
-    const startup = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const startup = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
     let releaseWorkspace, releaseSession;
     const workspaceGate = new Promise(resolve => { releaseWorkspace = resolve; });
     const sessionGate = new Promise(resolve => { releaseSession = resolve; });
@@ -30,6 +30,12 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     await startupPage.getByRole('heading', { name: 'Opening your workspace…', exact: true }).waitFor();
     assert.equal(await startupPage.locator('html').getAttribute('data-theme'), 'light');
     assert.equal(await startupPage.locator('.loading-brand').innerText(), 'HEATSAFE');
+    const loadingSurface = startupPage.locator('.loading-content');
+    assert.equal(await loadingSurface.evaluate(el => getComputedStyle(el).borderStyle), 'none');
+    assert.equal(await loadingSurface.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    assert.equal(await loadingSurface.evaluate(el => getComputedStyle(el).boxShadow), 'none');
+    assert.equal(await loadingSurface.evaluate(el => getComputedStyle(el).backdropFilter), 'none');
+    assert.ok(await loadingSurface.evaluate(el => el.getAnimations().some(animation => ['pending', 'running'].includes(animation.playState))), 'loading content fades and scales in');
     assert.equal(await startupPage.locator('.loading-spinner').count(), 0);
     releaseWorkspace();
     await startupPage.getByRole('heading', { name: 'Checking your session…', exact: true }).waitFor();
@@ -121,6 +127,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
           await page.screenshot({ path: `.tmp-ui-results/loading-${theme}-desktop.png`, fullPage: true });
         }
         await page.setViewportSize({ width: 320, height: 568 });
+        await page.locator('.loading-content').evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
         const beforeHint = await page.locator('.loading-brand').boundingBox();
         await page.getByRole('status').filter({ hasText: 'This is taking longer than usual.' }).waitFor({ timeout: 7000 });
         const afterHint = await page.locator('.loading-brand').boundingBox();
