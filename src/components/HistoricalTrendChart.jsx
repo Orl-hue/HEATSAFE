@@ -88,7 +88,9 @@ const latestLinePlugin = {
     const { ctx, chartArea } = chart;
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(248, 250, 252, 0.5)';
+    const labelColor = chart.options.scales?.x?.ticks?.color || '#F8FAFC';
+    ctx.strokeStyle = labelColor;
+    ctx.globalAlpha = 0.5;
     ctx.setLineDash([4, 5]);
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -96,7 +98,8 @@ const latestLinePlugin = {
     ctx.lineTo(point.x, chartArea.bottom);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#F8FAFC';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = labelColor;
     ctx.font = '700 9px Inter, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('LATEST', point.x, chartArea.top + 9);
@@ -114,6 +117,7 @@ export default function HistoricalTrendChart({
   extremeThreshold = 52,
   periodLabel = 'Observed conditions',
   pointLabel = 'Points',
+  lightSurface = false,
 }) {
   const reduced = useReducedMotionPreference();
   const tabs = [
@@ -202,7 +206,7 @@ export default function HistoricalTrendChart({
         grid: { display: false },
         border: { display: false },
         ticks: {
-          color: '#AAB6CC',
+          color: lightSurface ? '#496977' : '#AAB6CC',
           font: { family: 'Inter', size: 11, weight: '500' },
           maxRotation: 0,
           autoSkip: false,
@@ -218,10 +222,10 @@ export default function HistoricalTrendChart({
       y: {
         ...yBounds,
         grace: '8%',
-        grid: { color: 'rgba(148, 163, 184, 0.13)', drawTicks: false },
+        grid: { color: lightSurface ? 'rgba(71, 126, 140, 0.18)' : 'rgba(148, 163, 184, 0.13)', drawTicks: false },
         border: { display: false },
         ticks: {
-          color: '#8FA0BA',
+          color: lightSurface ? '#557484' : '#8FA0BA',
           font: { family: 'JetBrains Mono', size: 10 },
           padding: 8,
           maxTicksLimit: 6,
@@ -229,7 +233,7 @@ export default function HistoricalTrendChart({
         },
       },
     },
-  }), [color, dangerThreshold, extremeThreshold, isHeatIndex, primary, unit, yBounds, labels, reduced]);
+  }), [color, dangerThreshold, extremeThreshold, isHeatIndex, lightSurface, primary, unit, yBounds, labels, reduced]);
 
   const riskText = isHeatIndex && values.length
     ? Number(values[values.length - 1]) >= extremeThreshold

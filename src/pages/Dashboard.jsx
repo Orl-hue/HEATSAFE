@@ -67,9 +67,9 @@ export default function Dashboard() {
 
   if (!nodes.length) {
     return (
-      <div className="page active">
+      <div className="page active dashboard-page">
         <div className="page-head">
-          <div><h1>Dashboard overview</h1><p>Live telemetry from the sensor ingest pipeline</p></div>
+          <div><span className="dashboard-eyebrow">Campus heat safety</span><h1>Dashboard overview</h1><p>Live telemetry from the sensor ingest pipeline</p></div>
           <div className="badge b-danger"><Icon name="wifioff" />Telemetry offline</div>
         </div>
         <div className="card telemetry-empty-state">
@@ -83,9 +83,9 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="page active">
+    <div className="page active dashboard-page">
       <div className="page-head">
-        <div><h1>Monitoring overview</h1><p>Latest local observation · {primaryNode.name} ({primaryNode.id}) · {formatPht(primaryNode.lastSeen)}</p></div>
+        <div><span className="dashboard-eyebrow">Campus heat safety</span><h1>Monitoring overview</h1><p>Latest local observation · {primaryNode.name} ({primaryNode.id}) · {formatPht(primaryNode.lastSeen)}</p></div>
         <div className={`badge ${connection.status === 'online' ? 'b-success' : 'b-danger'}`}>
           <Icon name={connection.status === 'online' ? 'check' : 'wifioff'} style={{ width: 12, height: 12 }} />
           {connection.status === 'online' ? 'Live telemetry connected' : 'Telemetry offline'}
@@ -143,10 +143,11 @@ export default function Dashboard() {
       </div>
 
       {/* Secondary metrics — trimmed to what isn't already in the hero above. */}
-      <div className="grid grid-3" style={{ marginTop: 14 }}>
+      <div className="grid grid-4" style={{ marginTop: 14 }}>
         <StatCard icon="thermo" label="Temperature" value={temperature} unit="°C" sub={temperature !== null ? primaryNode.name : sourceFresh ? 'Temperature not reported' : 'Waiting for fresh telemetry'} trend={tempTrend.direction} trendVal={tempTrend.label} color="#F97316" />
         <HumidityBars value={humidity} recentValues={recentHumidity} sub={humidity !== null ? `Relative humidity · ${primaryNode.name}` : sourceFresh ? 'Humidity not reported' : 'Waiting for fresh telemetry'} />
         <BatteryDonut value={batterySummary.average} sub={`${batterySummary.count}/${nodes.length} with fresh battery readings · ${batterySummary.lowCount} low`} />
+        <StatCard icon="wifi" label="Online nodes" value={onlineCount} unit={`/ ${nodes.length}`} sub="Devices reporting to the network" color="#16A6BE" />
       </div>
 
       <div className="section-title"><Icon name="chart" />Network trends</div>
@@ -161,6 +162,7 @@ export default function Dashboard() {
           extremeThreshold={settings?.extremeThreshold ?? 52}
           periodLabel={selectedTrend.granularity === 'hourly' ? 'Hourly averages' : 'Recorded minute readings'}
           pointLabel={selectedTrend.granularity === 'hourly' ? 'Hours' : 'Readings'}
+          lightSurface
         />
       </div>
 
