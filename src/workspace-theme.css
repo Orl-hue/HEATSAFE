@@ -172,6 +172,13 @@
 .app .dashboard-page .card.hero-card:not(.table-wrap):not([role="alert"]) {
   background: linear-gradient(125deg, color-mix(in srgb, #FFFFFF 54%, transparent), color-mix(in srgb, #F7FAFF 48%, transparent) 72%, color-mix(in srgb, #EFF6FF 42%, transparent));
 }
+.app .dashboard-page .stat-card .stat-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  opacity: .78;
+}
+.app .dashboard-page .stat-card .stat-icon svg { width: 14px; height: 14px; }
 .app .dashboard-page .hero-card { border-radius: 22px; }
 .app .dashboard-page .dashboard-metrics { gap: 16px; }
 .app .dashboard-page .dashboard-metrics > * { min-width: 0; }

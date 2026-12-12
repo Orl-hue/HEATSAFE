@@ -53,6 +53,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5173';
       check(await page.locator('.hs-public').evaluate(el => getComputedStyle(el).getPropertyValue('--hs-heat-glow').trim()) === '#FB923C', 'public heat band applies its warm background tint');
       check(await page.locator('.hs-heatIndex').evaluate(el => getComputedStyle(el).backdropFilter.includes('blur(30px)')), 'public metric cards use a frosted glass blur');
       check(await page.locator('.hs-public').evaluate(el => getComputedStyle(el).getPropertyValue('--hs-card-glass').includes('42%')), 'public cards remain translucent over the heat-index backdrop');
+      check(await page.locator('.hs-temperature .hs-icon-tile').evaluate(el => Number.parseFloat(getComputedStyle(el).width) <= 28 && Number(getComputedStyle(el.querySelector('svg')).opacity) <= 0.8), 'metric card icons stay small and subdued');
       check(await page.locator('.hs-periods').evaluate(el => getComputedStyle(el).borderRadius === '999px' && getComputedStyle(el).backdropFilter.includes('blur(24px)')), 'time-range control uses a frosted capsule');
       check(await page.locator('.hs-periods button.active').evaluate(el => getComputedStyle(el).borderRadius === '999px'), 'selected time range uses a rounded blue pill');
       if (width >= 1024) check(await page.locator('.hs-desktop-nav a.active').evaluate(el => getComputedStyle(el).borderRadius === '14px' && getComputedStyle(el).boxShadow.includes('inset')), 'active desktop navigation uses a rounded blue glass pill');
