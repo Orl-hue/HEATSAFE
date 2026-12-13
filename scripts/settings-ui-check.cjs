@@ -74,8 +74,8 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     assert.ok(requests > priorRequests, 'server settings should be polled within 10 seconds');
     await page.waitForTimeout(100);
     assert.equal(await page.locator('#danger-threshold').inputValue(), '70', 'polls must not overwrite an unsaved edit');
-    page.once('dialog', dialog => dialog.accept());
     await nav.getByRole('button', { name: 'Dashboard', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Leave without saving', exact: true }).click();
     const battery = page.getByText('Avg battery (fresh nodes)', { exact: true }).locator('..');
     assert.match(await battery.textContent(), /20%/);
     assert.match(await battery.textContent(), /1\/2 with fresh battery readings/);
@@ -131,7 +131,6 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     await liveCard.locator('.badge').filter({ hasText: /^offline$/ }).waitFor();
     assert.equal(await liveValue('Solar').textContent(), 'Unknown');
     assert.equal(await liveValue('Battery').textContent(), 'Unknown');
-    page.once('dialog', dialog => dialog.accept());
     await nav.getByRole('button', { name: 'Dashboard', exact: true }).click();
     assert.match(await humidity.textContent(), /Waiting for fresh telemetry/);
     // Recovery with no per-node history must not reuse either cached bars or

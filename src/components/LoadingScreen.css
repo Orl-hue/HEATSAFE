@@ -73,6 +73,7 @@
   text-align: center;
   position: relative;
   z-index: 1;
+  animation: loading-content-arrive 700ms cubic-bezier(.2, .8, .2, 1) both;
 }
 .loading-lockup {
   position: relative;
@@ -211,12 +212,17 @@
   50% { opacity: 1; }
 }
 @keyframes loading-grid-drift { to { background-position: 48px 48px, 48px 48px; } }
+@keyframes loading-content-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
   .loading-screen::after,
   .loading-mark::before,
   .loading-mark::after,
   .loading-mark .brand-logo,
   .loading-orbit,
-  .loading-wordmark { animation: none; }
+  .loading-wordmark,
+  .loading-content { animation: none; }
   .loading-screen::before { animation: none; }
 }

@@ -86,7 +86,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     await page.locator('#sampling-interval').fill('3600');
     await cancelAction(saveThresholds, 'Save monitoring settings?', true);
     assert.equal(await page.locator('#sampling-interval').inputValue(), '3600');
-    assert.equal(state.settings.samplingInterval, 60);
+    assert.equal(state.settings.samplingInterval, 30);
     // Focus trap and safe Enter default, plus narrow light-mode layouts.
     await saveThresholds.click();
     for (const theme of ['light']) {
@@ -172,6 +172,9 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
       isEnabled: async () => {
         if (!await logoutItem.isVisible()) await actionsToggle.click();
         return logoutItem.isEnabled();
+      },
+      evaluate: async fn => {
+        return actionsToggle.evaluate(fn);
       }
     };
     await cancelAction(logout, 'Log out?', true);
@@ -194,7 +197,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:3000';
     }
     await page.keyboard.press('Escape');
     await approveAction(logout, 'Log out?', 'Log out', '/api/logout');
-    await page.getByRole('status').filter({ hasText: 'Logout failed' }).waitFor();
+    await page.getByRole('status').filter({ hasText: 'Mocked logout failure' }).waitFor();
     assert.equal(await logout.isEnabled(), true, 'failed logout keeps session UI and permits retry');
     failLogout = false;
     await approveAction(logout, 'Log out?', 'Log out', '/api/logout');

@@ -13,6 +13,7 @@ export function ConfirmProvider({ children }) {
   const pending = useRef(null);
   const dialog = useRef(null);
   const cancelButton = useRef(null);
+  const returnFocus = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
   const detailId = useId();
@@ -21,6 +22,7 @@ export function ConfirmProvider({ children }) {
     if (pending.current) return Promise.resolve(false);
     return new Promise(resolve => {
       pending.current = resolve;
+      returnFocus.current = document.activeElement;
       setActionError('');
       setBusyAction(null);
       setRequest(options);
@@ -33,6 +35,12 @@ export function ConfirmProvider({ children }) {
     dialog.current?.close();
     setRequest(null);
     resolve(approved);
+    requestAnimationFrame(() => {
+      const target = returnFocus.current;
+      if (target?.isConnected && target.getClientRects().length) target.focus();
+      else target?.closest('.nav-actions-menu')?.querySelector('#navbar-actions-toggle')?.focus();
+      returnFocus.current = null;
+    });
   }, []);
   async function selectAction(action, button) {
     if (working.current || !pending.current) return;

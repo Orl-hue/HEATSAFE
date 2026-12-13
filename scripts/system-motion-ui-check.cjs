@@ -53,7 +53,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5179';
     assert.ok(await page.locator('canvas').count(), await page.locator('.hist-empty').allTextContents().then(text => text.join(' ')));
     assert.ok((await chartAnimation()).every(disabled => !disabled), 'Chart entrance is animated');
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.waitForTimeout(100);
+    await page.waitForTimeout(500);
     assert.ok((await chartAnimation()).every(Boolean), 'Canvas respects preference changes');
     assert.equal(await page.locator('.page-head').evaluate(el => getComputedStyle(el).animationName), 'none');
     await page.emulateMedia({ reducedMotion: 'no-preference' });

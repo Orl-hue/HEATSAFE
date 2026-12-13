@@ -157,7 +157,7 @@ const base = process.env.UI_TEST_URL || 'http://127.0.0.1:5179';
     await page.clock.resume();
     await page.goto(base);
     await page.getByRole('navigation', { name: 'Primary navigation', exact: true }).getByRole('link', { name: 'Status', exact: true }).click();
-    assert.ok(page.url().endsWith('#status'));
+    assert.ok(page.url().endsWith('#status'), page.url());
     await page.getByRole('button', { name: '7 Days', exact: true }).click();
     await page.getByRole('status').filter({ hasText: 'Partial history for 7 Days' }).waitFor();
     assert.equal(await page.getByRole('link', { name: 'Archive reports', exact: true }).getAttribute('href'), '/admin/reports?view=history');

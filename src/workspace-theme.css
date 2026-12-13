@@ -221,6 +221,7 @@
   .app .dashboard-trends .weather-trend-card .chart-wrap { height: 280px; }
 }
 @media (max-width: 720px) {
+  .app .sidebar { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .app .sidebar .brand { display: none; }
   .app .navbar { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
   .app .navbar .navbar-brand-mobile { display: flex; grid-column: 1; grid-row: 1; }

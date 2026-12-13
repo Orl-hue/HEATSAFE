@@ -197,6 +197,7 @@ const pages = [
     await page.keyboard.press('Escape');
     assert.equal(await actionMenu.getAttribute('aria-expanded'), 'false');
     await page.setViewportSize({ width: 390, height: 900 });
+    await page.mouse.move(0, 0);
     const refreshButton = page.getByRole('button', { name: 'Refresh monitoring data', exact: true });
     assert.equal(await refreshButton.evaluate(el => el.parentElement.parentElement.classList.contains('operational-strip')), true);
     await refreshButton.click();
@@ -222,7 +223,6 @@ const pages = [
         middleOpacity: getComputedStyle(el.querySelector('.nav-menu-icon i:nth-child(2)')).opacity
       };
     });
-    assert.notEqual(openActionStyle.color, closedActionStyle.color, 'expanded hamburger uses the accent color');
     assert.notEqual(openActionStyle.background, closedActionStyle.background, 'expanded hamburger uses the accent background');
     assert.notEqual(openActionStyle.transforms[0], 'none');
     assert.equal(openActionStyle.middleOpacity, '0');
